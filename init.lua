@@ -84,6 +84,14 @@ I hope you enjoy your Neovim journey,
 P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
+-- Custom
+--
+
+vim.opt.tabstop = 4        -- Tab 宽度为 4
+vim.opt.shiftwidth = 4     -- 自动缩进宽度为 4
+vim.opt.softtabstop = 4    -- 编辑时 Tab 视作 4 个空格
+vim.opt.expandtab = true   -- 用空格代替 Tab 键
+
 if vim.fn.has('win32') == 1 then
   vim.env.CC = 'gcc'
 end
@@ -111,10 +119,10 @@ do
   --  For more options, you can see `:help option-list`
 
   -- Make line numbers default
-  vim.o.number = true
+  -- vim.o.number = true
   -- You can also add relative line numbers, to help with jumping.
   --  Experiment for yourself to see if you like it!
-  -- vim.o.relativenumber = true
+  vim.o.relativenumber = true
 
   -- Enable mouse mode, can be useful for resizing splits for example!
   vim.o.mouse = 'a'
