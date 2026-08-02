@@ -85,7 +85,6 @@ P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
 -- Custom
---
 
 vim.opt.tabstop = 4        -- Tab 宽度为 4
 vim.opt.shiftwidth = 4     -- 自动缩进宽度为 4
@@ -95,6 +94,42 @@ vim.opt.expandtab = true   -- 用空格代替 Tab 键
 if vim.fn.has('win32') == 1 then
   vim.env.CC = 'gcc'
 end
+
+vim.opt.fileencodings = 'utf-8,gb18030,gbk,bucs-bom,big5,latin1'
+
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('format-on-paste-type', { clear = true }),
+  callback = function(event)
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if not client then return end
+    local bufnr = event.buf
+
+    -- editor.formatOnPaste: 粘贴后格式化粘贴区域
+    if client:supports_method('textDocument/rangeFormatting') then
+      vim.keymap.set({ 'n', 'x' }, 'p', function()
+        vim.cmd.normal { 'p', bang = true }
+        local start = vim.api.nvim_buf_get_mark(bufnr, '[')
+        local stop = vim.api.nvim_buf_get_mark(bufnr, ']')
+        vim.lsp.buf.format { bufnr = bufnr, range = { start = start, ['end'] = stop } }
+      end, { buffer = bufnr })
+    end
+
+    -- editor.formatOnType: 输入触发字符时自动格式化当前行
+    if client:supports_method('textDocument/onTypeFormatting') then
+      vim.lsp.on_type_formatting.enable(true, { client_id = client.id })
+    end
+  end,
+})
+
+
+-- Custom Macro
+vim.fn.setreg("l", table.concat({
+    [[:%s/\v\[.{-}\]\(.{-}\)//g]],          -- 1. 删除 markdown 链接 [text](url)
+    [[:%s/\v\\\[/$$/ge]],                 -- 2a. \[  → $$
+    [[:%s/\v\\\]/$$/ge]],                 -- 2b. \]  → $$
+    [[:%s/\v\\\(/$/ge]],                   -- 3a. \(  → $
+    [[:%s/\v\\\)/$/ge]],                   -- 3b. \)  → $
+},"\r"))
 
 -- ============================================================
 -- SECTION 1: OPTIONS
@@ -981,11 +1016,11 @@ do
   --  Here are some example plugins that I've included in the Kickstart repository.
   --  Uncomment any of the lines below to enable them (you will need to restart nvim).
   --
-  -- require 'kickstart.plugins.debug'
-  -- require 'kickstart.plugins.indent_line'
-  -- require 'kickstart.plugins.lint'
-  -- require 'kickstart.plugins.autopairs'
-  -- require 'kickstart.plugins.neo-tree'
+  require 'kickstart.plugins.debug'
+  require 'kickstart.plugins.indent_line'
+  require 'kickstart.plugins.lint'
+  require 'kickstart.plugins.autopairs'
+  require 'kickstart.plugins.neo-tree'
   -- require 'kickstart.plugins.gitsigns' -- adds gitsigns recommended keymaps
 
   -- NOTE: You can add your own plugins, configuration, etc from `lua/custom/plugins/*.lua`
