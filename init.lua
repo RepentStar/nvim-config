@@ -84,6 +84,32 @@ I hope you enjoy your Neovim journey,
 P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
+-- Terminal
+local shell = 'pwsh.exe'
+vim.pack.add({
+  'https://github.com/akinsho/toggleterm.nvim',
+})
+
+require('toggleterm').setup({
+  open_mapping = [[<C-t>]],
+  direction = 'float',
+  start_in_insert = true,
+  insert_mappings = true,
+  terminal_mappings = true,
+  persist_size = true,
+  close_on_exit = true,
+  shell = vim.o.shell,
+  float_opts = {
+    border = 'curved',
+    width = function() return math.floor(vim.o.columns * 0.85) end,
+    height = function() return math.floor(vim.o.lines * 0.8) end,
+  },
+})
+
+vim.keymap.set('n', '<leader>tf', '<cmd>ToggleTerm direction=float<cr>', { desc = '浮动终端' })
+vim.keymap.set('n', '<leader>th', '<cmd>ToggleTerm direction=horizontal<cr>', { desc = '水平终端' })
+vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical size=80<cr>', { desc = '垂直终端' })
+
 -- Custom
 
 vim.opt.tabstop = 4        -- Tab 宽度为 4
