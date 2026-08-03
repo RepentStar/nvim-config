@@ -85,6 +85,17 @@ P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
 -- Terminal
+if vim.fn.has("win32") == 1 then
+    local shell = vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell"
+    vim.opt.shell = shell
+    vim.opt.shellcmdflag =
+    "-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
+    vim.opt.shellredir = "-RedirectStandardOutput %s -NoNewWindow -Wait"
+    vim.opt.shellpipe = "2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode"
+    vim.opt.shellquote = ""
+    vim.opt.shellxquote = ""
+end
+
 local shell = 'pwsh.exe'
 vim.pack.add({
   'https://github.com/akinsho/toggleterm.nvim',
