@@ -84,90 +84,6 @@ I hope you enjoy your Neovim journey,
 P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
--- Terminal
-if vim.fn.has("win32") == 1 then
-    local shell = vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell"
-    vim.opt.shell = shell
-    vim.opt.shellcmdflag =
-    "-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
-    vim.opt.shellredir = "-RedirectStandardOutput %s -NoNewWindow -Wait"
-    vim.opt.shellpipe = "2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode"
-    vim.opt.shellquote = ""
-    vim.opt.shellxquote = ""
-end
-
-local shell = 'pwsh.exe'
-vim.pack.add({
-  'https://github.com/akinsho/toggleterm.nvim',
-})
-
-require('toggleterm').setup({
-  open_mapping = [[<C-t>]],
-  direction = 'float',
-  start_in_insert = true,
-  insert_mappings = true,
-  terminal_mappings = true,
-  persist_size = true,
-  close_on_exit = true,
-  shell = vim.o.shell,
-  float_opts = {
-    border = 'curved',
-    width = function() return math.floor(vim.o.columns * 0.85) end,
-    height = function() return math.floor(vim.o.lines * 0.8) end,
-  },
-})
-
-vim.keymap.set('n', '<leader>tf', '<cmd>ToggleTerm direction=float<cr>', { desc = '浮动终端' })
-vim.keymap.set('n', '<leader>th', '<cmd>ToggleTerm direction=horizontal<cr>', { desc = '水平终端' })
-vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical size=80<cr>', { desc = '垂直终端' })
-
--- Custom
-
-vim.opt.tabstop = 4        -- Tab 宽度为 4
-vim.opt.shiftwidth = 4     -- 自动缩进宽度为 4
-vim.opt.softtabstop = 4    -- 编辑时 Tab 视作 4 个空格
-vim.opt.expandtab = true   -- 用空格代替 Tab 键
-
-if vim.fn.has('win32') == 1 then
-  vim.env.CC = 'gcc'
-end
-
-vim.opt.fileencodings = 'utf-8,gb18030,gbk,bucs-bom,big5,latin1'
-
-vim.api.nvim_create_autocmd('LspAttach', {
-  group = vim.api.nvim_create_augroup('format-on-paste-type', { clear = true }),
-  callback = function(event)
-    local client = vim.lsp.get_client_by_id(event.data.client_id)
-    if not client then return end
-    local bufnr = event.buf
-
-    -- editor.formatOnPaste: 粘贴后格式化粘贴区域
-    if client:supports_method('textDocument/rangeFormatting') then
-      vim.keymap.set({ 'n', 'x' }, 'p', function()
-        vim.cmd.normal { 'p', bang = true }
-        local start = vim.api.nvim_buf_get_mark(bufnr, '[')
-        local stop = vim.api.nvim_buf_get_mark(bufnr, ']')
-        vim.lsp.buf.format { bufnr = bufnr, range = { start = start, ['end'] = stop } }
-      end, { buffer = bufnr })
-    end
-
-    -- editor.formatOnType: 输入触发字符时自动格式化当前行
-    if client:supports_method('textDocument/onTypeFormatting') then
-      vim.lsp.on_type_formatting.enable(true, { client_id = client.id })
-    end
-  end,
-})
-
-
--- Custom Macro
-vim.fn.setreg("l", table.concat({
-    [[:%s/\v\[.{-}\]\(.{-}\)//g]],          -- 1. 删除 markdown 链接 [text](url)
-    [[:%s/\v\\\[/$$/ge]],                 -- 2a. \[  → $$
-    [[:%s/\v\\\]/$$/ge]],                 -- 2b. \]  → $$
-    [[:%s/\v\\\(/$/ge]],                   -- 3a. \(  → $
-    [[:%s/\v\\\)/$/ge]],                   -- 3b. \)  → $
-},"\r"))
-
 -- ============================================================
 -- SECTION 1: OPTIONS
 -- Core Neovim settings, leaders, options
@@ -341,6 +257,8 @@ end
 -- SECTION 3: PLUGIN MANAGER INTRO
 -- vim.pack intro, build hooks
 -- ============================================================
+local function gh(repo) return 'https://github.com/' .. repo end
+
 do
   -- [[ Intro to `vim.pack` ]]
   -- `vim.pack` is a new plugin manager built into Neovim,
@@ -407,7 +325,6 @@ end
 ---function to have less repetition in the following sections.
 ---@param repo string
 ---@return string
-local function gh(repo) return 'https://github.com/' .. repo end
 
 -- ============================================================
 -- SECTION 4: UI / CORE UX PLUGINS
@@ -1067,3 +984,145 @@ do
 end
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
+
+-- Terminal
+if vim.fn.has("win32") == 1 then
+    local shell = vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell"
+    vim.opt.shell = shell
+    vim.opt.shellcmdflag =
+    "-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
+    vim.opt.shellredir = "-RedirectStandardOutput %s -NoNewWindow -Wait"
+    vim.opt.shellpipe = "2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode"
+    vim.opt.shellquote = ""
+    vim.opt.shellxquote = ""
+end
+
+local shell = 'pwsh.exe'
+vim.pack.add({
+  'https://github.com/akinsho/toggleterm.nvim',
+})
+
+require('toggleterm').setup({
+  open_mapping = [[<C-t>]],
+  direction = 'float',
+  start_in_insert = true,
+  insert_mappings = true,
+  terminal_mappings = true,
+  persist_size = true,
+  close_on_exit = true,
+  shell = vim.o.shell,
+  float_opts = {
+    border = 'curved',
+    width = function() return math.floor(vim.o.columns * 0.85) end,
+    height = function() return math.floor(vim.o.lines * 0.8) end,
+  },
+})
+
+vim.keymap.set('n', '<leader>tf', '<cmd>ToggleTerm direction=float<cr>', { desc = '浮动终端' })
+vim.keymap.set('n', '<leader>th', '<cmd>ToggleTerm direction=horizontal<cr>', { desc = '水平终端' })
+vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical size=80<cr>', { desc = '垂直终端' })
+
+-- Custom
+
+vim.opt.tabstop = 4        -- Tab 宽度为 4
+vim.opt.shiftwidth = 4     -- 自动缩进宽度为 4
+vim.opt.softtabstop = 4    -- 编辑时 Tab 视作 4 个空格
+vim.opt.expandtab = true   -- 用空格代替 Tab 键
+
+if vim.fn.has('win32') == 1 then
+  vim.env.CC = 'gcc'
+end
+
+vim.opt.fileencodings = 'utf-8,gb18030,gbk,bucs-bom,big5,latin1'
+
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('format-on-paste-type', { clear = true }),
+  callback = function(event)
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if not client then return end
+    local bufnr = event.buf
+
+    -- editor.formatOnPaste: 粘贴后格式化粘贴区域
+    if client:supports_method('textDocument/rangeFormatting') then
+      vim.keymap.set({ 'n', 'x' }, 'p', function()
+        vim.cmd.normal { 'p', bang = true }
+        local start = vim.api.nvim_buf_get_mark(bufnr, '[')
+        local stop = vim.api.nvim_buf_get_mark(bufnr, ']')
+        vim.lsp.buf.format { bufnr = bufnr, range = { start = start, ['end'] = stop } }
+      end, { buffer = bufnr })
+    end
+
+    -- editor.formatOnType: 输入触发字符时自动格式化当前行
+    if client:supports_method('textDocument/onTypeFormatting') then
+      vim.lsp.on_type_formatting.enable(true, { client_id = client.id })
+    end
+  end,
+})
+
+-- flash
+vim.pack.add({gh 'folke/flash.nvim'})
+do
+    local ok, flash = pcall(require, 'flash')
+    if ok then
+        flash.setup({
+            -- 需要时再打开：/ 搜索时也显示跳转标签
+            -- modes = { search = { enabled = true } },
+        })
+
+        -- 主跳转：按 s，再输入字符，再按标签键跳过去
+        vim.keymap.set({ 'n', 'x', 'o' }, '<leader>j', function()
+            require('flash').jump()
+        end, { desc = 'Flash jump' })
+
+        -- Treesitter 选节点（选词/选块很方便）
+        vim.keymap.set({ 'n', 'x', 'o' }, 'S', function()
+            require('flash').treesitter()
+        end, { desc = 'Flash Treesitter' })
+
+        -- 操作符等待模式：远程操作，例如 yr + 标签 + iw
+        vim.keymap.set('o', 'r', function()
+            require('flash').remote()
+        end, { desc = 'Remote Flash' })
+
+        -- 可视 / 操作符：Treesitter 搜索
+        vim.keymap.set({ 'o', 'x' }, 'R', function()
+            require('flash').treesitter_search()
+        end, { desc = 'Treesitter Search' })
+
+        -- 命令行搜索时开关 flash 标签
+        vim.keymap.set('c', '<C-s>', function()
+            require('flash').toggle()
+        end, { desc = 'Toggle Flash Search' })
+    end
+end
+
+-- pangu
+vim.pack.add({ gh 'hotoo/pangu.vim' })
+vim.g.pangu_rule_date = 1  -- 日期旁是否加空格：1=按规则加，0=日期不加
+
+-- surround
+vim.pack.add({
+  'https://github.com/kylechui/nvim-surround',
+})
+require('nvim-surround').setup({})
+
+-- 保存 md/txt 时自动规范化（仅纯文本/ Markdown 推荐）
+vim.api.nvim_create_autocmd('BufWritePre', {
+  pattern = { '*.md', '*.markdown', '*.txt', '*.text', '*.wiki' },
+  callback = function()
+    -- 插件提供的 Vimscript 函数
+    if vim.fn.exists('*PanGuSpacing') == 1 then
+      vim.fn.PanGuSpacing('ALL')
+    end
+  end,
+})
+
+-- Custom Macro
+vim.fn.setreg("l", table.concat({
+    [[:%s/\v\[.{-}\]\(.{-}\)//g]],          -- 1. 删除 markdown 链接 [text](url)
+    [[:%s/\v\\\[/$$/ge]],                 -- 2a. \[  → $$
+    [[:%s/\v\\\]/$$/ge]],                 -- 2b. \]  → $$
+    [[:%s/\v\\\(/$/ge]],                   -- 3a. \(  → $
+    [[:%s/\v\\\)/$/ge]],                   -- 3b. \)  → $
+},"\r"))
+
