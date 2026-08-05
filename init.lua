@@ -688,13 +688,52 @@ do
     end,
   })
 
+-- Detect py venv
+---@param workspace string 项目根目录
+---@return string|nil
+local function get_python_path(workspace)
+  local is_win = vim.fn.has 'win32' == 1
+  local bin_dir = is_win and 'Scripts' or 'bin'
+  local py_name = is_win and 'python.exe' or 'python'
+
+  -- 1) 已经 activate 过的虚拟环境 (VIRTUAL_ENV) 或 conda 环境 (CONDA_PREFIX)
+  local active_env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
+  if active_env then
+    local py = vim.fs.joinpath(active_env, bin_dir, py_name)
+    if vim.fn.executable(py) == 1 then return py end
+  end
+
+  -- 2) uv / venv 默认会在项目根目录建一个 .venv, 从 workspace 向上逐级查找
+  --    (兼容 monorepo: 子目录打开 nvim 时也能找到根目录的 .venv)
+  local venv_dir = vim.fs.find('.venv', { path = workspace, upward = true, type = 'directory' })[1]
+  if venv_dir then
+    local py = vim.fs.joinpath(venv_dir, bin_dir, py_name)
+    if vim.fn.executable(py) == 1 then return py end
+  end
+
+  -- 3) uv 有时会把某些工具环境放在 uv 的 tool 目录, 或者项目用 `uv venv --python xxx` 指定了别的名字
+  --    这里再兜底找一次常见的 `venv` / `env` 目录名
+  for _, name in ipairs { 'venv', 'env' } do
+    local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
+    if dir then
+      local py = vim.fs.joinpath(dir, bin_dir, py_name)
+      if vim.fn.executable(py) == 1 then return py end
+    end
+  end
+
+  -- 4) 都没找到, 回退到 PATH 里的 python
+  local fallback = vim.fn.exepath 'python3'
+  if fallback == '' then fallback = vim.fn.exepath 'python' end
+  return fallback ~= '' and fallback or nil
+end
+
   -- Enable the following language servers
   --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
-    -- clangd = {},
-    -- gopls = {},
+    clangd = {},
+    gopls = {},
     -- pyright = {},
     -- rust_analyzer = {},
     --
@@ -736,6 +775,34 @@ do
           format = { enable = false }, -- Disable formatting (formatting is done by stylua)
         },
       },
+    },
+    basedpyright = {
+      settings = {
+        basedpyright = {
+          analysis = {
+            diagnosticMode = 'workspace',
+            useLibraryCodeForTypes = true,
+            autoImportCompletions = true,
+            typeCheckingMode = 'standard',
+          },
+        },
+      },
+      on_init = function(client)
+        local root = (client.workspace_folders and client.workspace_folders[1] and client.workspace_folders[1].name) or vim.fn.getcwd()
+        local python_path = get_python_path(root)
+        if python_path then
+          client.config.settings = vim.tbl_deep_extend('force', client.config.settings or {}, {
+            python = { pythonPath = python_path },
+          })
+          -- 主动推送一次配置, 确保 basedpyright 立刻用新路径重新解析依赖
+          client:notify('workspace/didChangeConfiguration', { settings = client.config.settings })
+        end
+      end,
+    },
+
+    ruff = {
+      on_attach = function(client)     client.server_capabilities.hoverProvider = false
+      end,
     },
   }
 
