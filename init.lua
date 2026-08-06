@@ -688,47 +688,47 @@ do
     end,
   })
 
--- inlay hint
-vim.lsp.inlay_hint.enable(true)
+  -- inlay hint
+  vim.lsp.inlay_hint.enable(true)
 
--- Detect py venv
----@param workspace string 项目根目录
----@return string|nil
-local function get_python_path(workspace)
-  local is_win = vim.fn.has 'win32' == 1
-  local bin_dir = is_win and 'Scripts' or 'bin'
-  local py_name = is_win and 'python.exe' or 'python'
+  -- Detect py venv
+  ---@param workspace string 项目根目录
+  ---@return string|nil
+  local function get_python_path(workspace)
+    local is_win = vim.fn.has 'win32' == 1
+    local bin_dir = is_win and 'Scripts' or 'bin'
+    local py_name = is_win and 'python.exe' or 'python'
 
-  -- 1) 已经 activate 过的虚拟环境 (VIRTUAL_ENV) 或 conda 环境 (CONDA_PREFIX)
-  local active_env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-  if active_env then
-    local py = vim.fs.joinpath(active_env, bin_dir, py_name)
-    if vim.fn.executable(py) == 1 then return py end
-  end
-
-  -- 2) uv / venv 默认会在项目根目录建一个 .venv, 从 workspace 向上逐级查找
-  --    (兼容 monorepo: 子目录打开 nvim 时也能找到根目录的 .venv)
-  local venv_dir = vim.fs.find('.venv', { path = workspace, upward = true, type = 'directory' })[1]
-  if venv_dir then
-    local py = vim.fs.joinpath(venv_dir, bin_dir, py_name)
-    if vim.fn.executable(py) == 1 then return py end
-  end
-
-  -- 3) uv 有时会把某些工具环境放在 uv 的 tool 目录, 或者项目用 `uv venv --python xxx` 指定了别的名字
-  --    这里再兜底找一次常见的 `venv` / `env` 目录名
-  for _, name in ipairs { 'venv', 'env' } do
-    local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
-    if dir then
-      local py = vim.fs.joinpath(dir, bin_dir, py_name)
+    -- 1) 已经 activate 过的虚拟环境 (VIRTUAL_ENV) 或 conda 环境 (CONDA_PREFIX)
+    local active_env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
+    if active_env then
+      local py = vim.fs.joinpath(active_env, bin_dir, py_name)
       if vim.fn.executable(py) == 1 then return py end
     end
-  end
 
-  -- 4) 都没找到, 回退到 PATH 里的 python
-  local fallback = vim.fn.exepath 'python3'
-  if fallback == '' then fallback = vim.fn.exepath 'python' end
-  return fallback ~= '' and fallback or nil
-end
+    -- 2) uv / venv 默认会在项目根目录建一个 .venv, 从 workspace 向上逐级查找
+    --    (兼容 monorepo: 子目录打开 nvim 时也能找到根目录的 .venv)
+    local venv_dir = vim.fs.find('.venv', { path = workspace, upward = true, type = 'directory' })[1]
+    if venv_dir then
+      local py = vim.fs.joinpath(venv_dir, bin_dir, py_name)
+      if vim.fn.executable(py) == 1 then return py end
+    end
+
+    -- 3) uv 有时会把某些工具环境放在 uv 的 tool 目录, 或者项目用 `uv venv --python xxx` 指定了别的名字
+    --    这里再兜底找一次常见的 `venv` / `env` 目录名
+    for _, name in ipairs { 'venv', 'env' } do
+      local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
+      if dir then
+        local py = vim.fs.joinpath(dir, bin_dir, py_name)
+        if vim.fn.executable(py) == 1 then return py end
+      end
+    end
+
+    -- 4) 都没找到, 回退到 PATH 里的 python
+    local fallback = vim.fn.exepath 'python3'
+    if fallback == '' then fallback = vim.fn.exepath 'python' end
+    return fallback ~= '' and fallback or nil
+  end
 
   -- Enable the following language servers
   --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
@@ -804,8 +804,7 @@ end
     },
 
     ruff = {
-      on_attach = function(client)     client.server_capabilities.hoverProvider = false
-      end,
+      on_attach = function(client) client.server_capabilities.hoverProvider = false end,
     },
   }
 
@@ -965,7 +964,8 @@ do
       window = {
         border = 'rounded',
         show_documentation = true, -- true：连文档一起；false：只显示签名
-      }},
+      },
+    },
   }
 end
 
@@ -983,7 +983,25 @@ do
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
   -- Ensure basic parsers are installed
-  local parsers = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' }
+  local parsers = {
+    'bash',
+    'c',
+    'diff',
+    'html',
+    'lua',
+    'luadoc',
+    'markdown',
+    'markdown_inline',
+    'query',
+    'vim',
+    'vimdoc',
+    'python',
+    'javascript',
+    'json',
+    'yaml',
+    'toml',
+    'cpp',
+  }
   require('nvim-treesitter').install(parsers)
 
   ---@param buf integer
@@ -1082,9 +1100,7 @@ local function runner_python()
     local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
     if dir then
       local py = vim.fs.joinpath(dir, bin_dir, py_name)
-      if vim.fn.executable(py) == 1 then
-        return ('"%s" -u'):format(py)
-      end
+      if vim.fn.executable(py) == 1 then return ('"%s" -u'):format(py) end
     end
   end
 
@@ -1112,9 +1128,7 @@ require('code_runner').setup {
     border = 'curved', -- 与 toggleterm float_opts 风格一致
   },
   -- 保存后再跑，避免跑到未保存内容
-  before_run_filetype = function()
-    vim.cmd.write()
-  end,
+  before_run_filetype = function() vim.cmd.write() end,
   filetype = {
     -- Python：走 venv
     python = runner_python,
@@ -1189,23 +1203,21 @@ pcall(function()
 end)
 
 -- Terminal
-if vim.fn.has("win32") == 1 then
-    local shell = vim.fn.executable("pwsh") == 1 and "pwsh" or "powershell"
-    vim.opt.shell = shell
-    vim.opt.shellcmdflag =
-    "-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;"
-    vim.opt.shellredir = "-RedirectStandardOutput %s -NoNewWindow -Wait"
-    vim.opt.shellpipe = "2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode"
-    vim.opt.shellquote = ""
-    vim.opt.shellxquote = ""
+if vim.fn.has 'win32' == 1 then
+  local shell = vim.fn.executable 'pwsh' == 1 and 'pwsh' or 'powershell'
+  vim.opt.shell = shell
+  vim.opt.shellcmdflag = '-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;'
+  vim.opt.shellredir = '-RedirectStandardOutput %s -NoNewWindow -Wait'
+  vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode'
+  vim.opt.shellquote = ''
+  vim.opt.shellxquote = ''
 end
 
-local shell = 'pwsh.exe'
-vim.pack.add({
+vim.pack.add {
   'https://github.com/akinsho/toggleterm.nvim',
-})
+}
 
-require('toggleterm').setup({
+require('toggleterm').setup {
   open_mapping = [[<C-t>]],
   direction = 'float',
   start_in_insert = true,
@@ -1219,22 +1231,25 @@ require('toggleterm').setup({
     width = function() return math.floor(vim.o.columns * 0.85) end,
     height = function() return math.floor(vim.o.lines * 0.8) end,
   },
-})
+}
 
 vim.keymap.set('n', '<leader>tf', '<cmd>ToggleTerm direction=float<cr>', { desc = '浮动终端' })
 vim.keymap.set('n', '<leader>th', '<cmd>ToggleTerm direction=horizontal<cr>', { desc = '水平终端' })
 vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical size=80<cr>', { desc = '垂直终端' })
 
+-- Tabeline
+-- 顶部缓冲标签栏
+require('mini.tabline').setup()
+
 -- Custom
 
-vim.opt.tabstop = 4        -- Tab 宽度为 4
-vim.opt.shiftwidth = 4     -- 自动缩进宽度为 4
-vim.opt.softtabstop = 4    -- 编辑时 Tab 视作 4 个空格
-vim.opt.expandtab = true   -- 用空格代替 Tab 键
+vim.opt.tabstop = 4 -- Tab 宽度为 4
+vim.opt.shiftwidth = 4 -- 自动缩进宽度为 4
+vim.opt.softtabstop = 4 -- 编辑时 Tab 视作 4 个空格
+vim.opt.expandtab = true -- 用空格代替 Tab 键
+vim.opt.nrformats = {"bin", "hex", "alpha"}
 
-if vim.fn.has('win32') == 1 then
-  vim.env.CC = 'gcc'
-end
+if vim.fn.has 'win32' == 1 then vim.env.CC = 'gcc' end
 
 vim.opt.fileencodings = 'utf-8,gb18030,gbk,bucs-bom,big5,latin1'
 
@@ -1246,7 +1261,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
     local bufnr = event.buf
 
     -- editor.formatOnPaste: 粘贴后格式化粘贴区域
-    if client:supports_method('textDocument/rangeFormatting') then
+    if client:supports_method 'textDocument/rangeFormatting' then
       vim.keymap.set({ 'n', 'x' }, 'p', function()
         vim.cmd.normal { 'p', bang = true }
         local start = vim.api.nvim_buf_get_mark(bufnr, '[')
@@ -1256,67 +1271,53 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end
 
     -- editor.formatOnType: 输入触发字符时自动格式化当前行
-    if client:supports_method('textDocument/onTypeFormatting') then
-      vim.lsp.on_type_formatting.enable(true, { client_id = client.id })
-    end
+    if client:supports_method 'textDocument/onTypeFormatting' then vim.lsp.on_type_formatting.enable(true, { client_id = client.id }) end
   end,
 })
 
 -- flash
-vim.pack.add({gh 'folke/flash.nvim'})
+vim.pack.add { gh 'folke/flash.nvim' }
 do
-    local ok, flash = pcall(require, 'flash')
-    if ok then
-        flash.setup({
-            -- 需要时再打开：/ 搜索时也显示跳转标签
-            -- modes = { search = { enabled = true } },
-        })
+  local ok, flash = pcall(require, 'flash')
+  if ok then
+    flash.setup {
+      -- 需要时再打开：/ 搜索时也显示跳转标签
+      -- modes = { search = { enabled = true } },
+    }
 
-        -- 主跳转：按 s，再输入字符，再按标签键跳过去
-        vim.keymap.set({ 'n', 'x', 'o' }, '<leader>j', function()
-            require('flash').jump()
-        end, { desc = 'Flash jump' })
+    -- 主跳转：按 s，再输入字符，再按标签键跳过去
+    vim.keymap.set({ 'n', 'x', 'o' }, '<leader>j', function() require('flash').jump() end, { desc = 'Flash jump' })
 
-        -- Treesitter 选节点（选词/选块很方便）
-        vim.keymap.set({ 'n', 'x', 'o' }, 'S', function()
-            require('flash').treesitter()
-        end, { desc = 'Flash Treesitter' })
+    -- Treesitter 选节点（选词/选块很方便）
+    vim.keymap.set({ 'n', 'x', 'o' }, '<leader>S', function() require('flash').treesitter() end, { desc = 'Flash Treesitter' })
 
-        -- 操作符等待模式：远程操作，例如 yr + 标签 + iw
-        vim.keymap.set('o', 'r', function()
-            require('flash').remote()
-        end, { desc = 'Remote Flash' })
+    -- 操作符等待模式：远程操作，例如 yr + 标签 + iw
+    vim.keymap.set('o', 'r', function() require('flash').remote() end, { desc = 'Remote Flash' })
 
-        -- 可视 / 操作符：Treesitter 搜索
-        vim.keymap.set({ 'o', 'x' }, 'R', function()
-            require('flash').treesitter_search()
-        end, { desc = 'Treesitter Search' })
+    -- 可视 / 操作符：Treesitter 搜索
+    vim.keymap.set({ 'o', 'x' }, 'R', function() require('flash').treesitter_search() end, { desc = 'Treesitter Search' })
 
-        -- 命令行搜索时开关 flash 标签
-        vim.keymap.set('c', '<C-s>', function()
-            require('flash').toggle()
-        end, { desc = 'Toggle Flash Search' })
-    end
+    -- 命令行搜索时开关 flash 标签
+    vim.keymap.set('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle Flash Search' })
+  end
 end
 
 -- pangu
-vim.pack.add({ gh 'hotoo/pangu.vim' })
-vim.g.pangu_rule_date = 1  -- 日期旁是否加空格：1=按规则加，0=日期不加
+vim.pack.add { gh 'hotoo/pangu.vim' }
+vim.g.pangu_rule_date = 1 -- 日期旁是否加空格：1=按规则加，0=日期不加
 
 -- surround
-vim.pack.add({
+vim.pack.add {
   'https://github.com/kylechui/nvim-surround',
-})
-require('nvim-surround').setup({})
+}
+require('nvim-surround').setup {}
 
 -- 保存 md/txt 时自动规范化（仅纯文本/ Markdown 推荐）
 vim.api.nvim_create_autocmd('BufWritePre', {
   pattern = { '*.md', '*.markdown', '*.txt', '*.text', '*.wiki' },
   callback = function()
     -- 插件提供的 Vimscript 函数
-    if vim.fn.exists('*PanGuSpacing') == 1 then
-      vim.fn.PanGuSpacing('ALL')
-    end
+    if vim.fn.exists '*PanGuSpacing' == 1 then vim.fn.PanGuSpacing 'ALL' end
   end,
 })
 
@@ -1324,11 +1325,13 @@ vim.api.nvim_create_autocmd('BufWritePre', {
 vim.g.loaded_node_provider = 0
 
 -- Custom Macro
-vim.fn.setreg("l", table.concat({
-    [[:%s/\v\[.{-}\]\(.{-}\)//g]],          -- 1. 删除 markdown 链接 [text](url)
-    [[:%s/\v\\\[/$$/ge]],                 -- 2a. \[  → $$
-    [[:%s/\v\\\]/$$/ge]],                 -- 2b. \]  → $$
-    [[:%s/\v\\\(/$/ge]],                   -- 3a. \(  → $
-    [[:%s/\v\\\)/$/ge]],                   -- 3b. \)  → $
-},"\r"))
-
+vim.fn.setreg(
+  'l',
+  table.concat({
+    [[:%s/\v\[.{-}\]\(.{-}\)//g]], -- 1. 删除 markdown 链接 [text](url)
+    [[:%s/\v\\\[/$$/ge]], -- 2a. \[  → $$
+    [[:%s/\v\\\]/$$/ge]], -- 2b. \]  → $$
+    [[:%s/\v\\\(/$/ge]], -- 3a. \(  → $
+    [[:%s/\v\\\)/$/ge]], -- 3b. \)  → $
+  }, '\r')
+)
