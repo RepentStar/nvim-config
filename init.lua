@@ -1199,6 +1199,7 @@ vim.keymap.set('n', '<leader>rt', ':RunFile tab<CR>', { desc = '[R]un file [T]ab
 pcall(function()
   require('which-key').add {
     { '<leader>r', group = '[R]un' },
+    { '<leader>b', group = 'Buffer' }
   }
 end)
 
@@ -1240,6 +1241,17 @@ vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical size=80<cr
 -- Tabeline
 -- 顶部缓冲标签栏
 require('mini.tabline').setup()
+require('mini.bufremove').setup()
+
+vim.keymap.set('n', '<leader>bd', function()
+  require('mini.bufremove').delete(0, false)
+end, { desc = 'Close buffer' })
+
+-- 未保存时强制关
+vim.keymap.set('n', '<leader>bD', function()
+  require('mini.bufremove').delete(0, true)
+end, { desc = 'Force close buffer' })
+
 
 -- Custom
 
@@ -1323,15 +1335,3 @@ vim.api.nvim_create_autocmd('BufWritePre', {
 
 -- Other
 vim.g.loaded_node_provider = 0
-
--- Custom Macro
-vim.fn.setreg(
-  'l',
-  table.concat({
-    [[:%s/\v\[.{-}\]\(.{-}\)//g]], -- 1. 删除 markdown 链接 [text](url)
-    [[:%s/\v\\\[/$$/ge]], -- 2a. \[  → $$
-    [[:%s/\v\\\]/$$/ge]], -- 2b. \]  → $$
-    [[:%s/\v\\\(/$/ge]], -- 3a. \(  → $
-    [[:%s/\v\\\)/$/ge]], -- 3b. \)  → $
-  }, '\r')
-)
