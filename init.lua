@@ -3,78 +3,77 @@
 =====================================================================
 ==================== READ THIS BEFORE CONTINUING ====================
 =====================================================================
-========                                    .-----.          ========
-========         .----------------------.   | === |          ========
-========         |.-""""""""""""""""""-.|   |-----|          ========
-========         ||                    ||   | === |          ========
-========         ||   KICKSTART.NVIM   ||   |-----|          ========
-========         ||                    ||   | === |          ========
-========         ||                    ||   |-----|          ========
-========         ||:Tutor              ||   |:::::|          ========
-========         |'-..................-'|   |____o|          ========
-========         `"")----------------(""`   ___________      ========
-========        /::::::::::|  |::::::::::\  \ no mouse \     ========
-========       /:::========|  |==hjkl==:::\  \ required \    ========
-========      '""""""""""""'  '""""""""""""'  '""""""""""'   ========
-========                                                     ========
+======== .-----. ========
+======== .----------------------. | === | ========
+======== |.-""""""""""""""""""""-.| |-----| ========
+======== || || | === | ========
+======== || KICKSTART.NVIM || |-----| ========
+======== || || |-----| ========
+======== ||:Tutor || |:::::| ========
+======== |'-..................-'| |____o| ========
+======== `"")----------------("")` ___________ ========
+======== /::::::::::| |::::::::::\ \ no mouse \ ========
+======== /:::========| |==hjkl==:::\ \ required \ ========
+======== '""""""""""""' '""""""""""""' '""""""""""' ========
+======== ========
 =====================================================================
 =====================================================================
 
 What is Kickstart?
 
-  Kickstart.nvim is *not* a distribution.
+Kickstart.nvim is *not* a distribution.
 
-  Kickstart.nvim is a starting point for your own configuration.
-    The goal is that you can read every line of code, top-to-bottom, understand
-    what your configuration is doing, and modify it to suit your needs.
+Kickstart.nvim is a starting point for your own configuration.
+The goal is that you can read every line of code, top-to-bottom, understand
+what your configuration is doing, and modify it to suit your needs.
 
-    Once you've done that, you can start exploring, configuring and tinkering to
-    make Neovim your own! That might mean leaving Kickstart just the way it is for a while
-    or immediately breaking it into modular pieces. It's up to you!
+Once you've done that, you can start exploring, configuring and tinkering to
+make Neovim your own! That might mean leaving Kickstart just the way it is for a while
+or immediately breaking it into modular pieces. It's up to you!
 
-    If you don't know anything about Lua, I recommend taking some time to read through
-    a guide. One possible example which will only take 10-15 minutes:
-      - https://learnxinyminutes.com/docs/lua/
+If you don't know anything about Lua, I recommend taking some time to read through
+a guide. One possible example which will only take 10-15 minutes:
+- https://learnxinyminutes.com/docs/lua/
 
-    After understanding a bit more about Lua, you can use `:help lua-guide` as a
-    reference for how Neovim integrates Lua.
-    - :help lua-guide
-    - (or HTML version): https://neovim.io/doc/user/lua-guide.html
+After understanding a bit more about Lua, you can use `:help lua-guide` as a
+reference for how Neovim integrates Lua.
+- :help lua-guide
+- (or HTML version): https://neovim.io/doc/user/lua-guide.html
 
 Kickstart Guide:
 
-  TODO: The very first thing you should do is to run the command `:Tutor` in Neovim.
+TODO: The very first thing you should do is to run the command `:Tutor` in Neovim.
 
-    If you don't know what this means, type the following:
-      - <escape key>
-      - :
-      - Tutor
-      - <enter key>
+If you don't know what this means, type the following:
+- <ESC>
+- :
+- Tutor
+- <ENTER>
 
-    (If you already know the Neovim basics, you can skip this step.)
+(If you already know the Neovim basics, you can skip this step.)
 
-  Once you've completed that, you can continue working through **AND READING** the rest
-  of the kickstart init.lua.
+Once you've completed that, you can continue working through **AND READING** the rest
+of the kickstart init.lua.
 
-  Next, run AND READ `:help`.
-    This will open up a help window with some basic information
-    about reading, navigating and searching the builtin help documentation.
+Next, run AND READ `:help`.
+This will open up a help window with some basic information
+about reading, navigating and searching the builtin help documentation.
 
-    This should be the first place you go to look when you're stuck or confused
-    with something. It's one of my favorite Neovim features.
+This should be the first place you go to look when you're stuck or confused
+with something. It's one of my favorite Neovim features.
 
-    MOST IMPORTANTLY, we provide a keymap "<space>sh" to [s]earch the [h]elp documentation,
-    which is very useful when you're not exactly sure of what you're looking for.
+MOST IMPORTANTLY, we provide a keymap "<space>sh" to [s]earch the [h]elp documentation,
+which is very useful when you're not exactly sure of what you're looking for.
 
-  I have left several `:help X` comments throughout the init.lua
-    These are hints about where to find more information about the relevant settings,
-    plugins or Neovim features used in Kickstart.
+I have left several `:help X` comments throughout the init.lua
+These are hints about where to find more information about the relevant settings,
+plugins or Neovim features used in Kickstart.
 
-   NOTE: Look for lines like this
+NOTE: Look for lines like this
 
-    Throughout the file. These are for you, the reader, to help you understand what is happening.
-    Feel free to delete them once you know what you're doing, but they should serve as a guide
-    for when you are first encountering a few different constructs in your Neovim config.
+Throughout the file. These are for you, the reader, to help you understand what is happening.
+Feel free to delete them once you know what you're doing, but they should serve as a guide
+for when you are first encountering a few different constructs in your Neovim config.
 
 If you experience any errors while trying to install kickstart, run `:checkhealth` for more info.
 
@@ -94,7 +93,7 @@ do
 
   -- Set <space> as the leader key
   -- See `:help mapleader`
-  --  NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
+  -- NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
   vim.g.mapleader = ' '
   vim.g.maplocalleader = ' '
 
@@ -102,14 +101,14 @@ do
   vim.g.have_nerd_font = true
 
   -- [[ Setting options ]]
-  --  See `:help vim.o`
+  -- See `:help vim.o`
   -- NOTE: You can change these options as you wish!
-  --  For more options, you can see `:help option-list`
+  -- For more options, you can see `:help option-list`
 
   -- Make line numbers default
   vim.o.number = true
   -- You can also add relative line numbers, to help with jumping.
-  --  Experiment for yourself to see if you like it!
+  -- Experiment for yourself to see if you like it!
   vim.o.relativenumber = false
 
   -- Enable mouse mode, can be useful for resizing splits for example!
@@ -119,9 +118,9 @@ do
   vim.o.showmode = false
 
   -- Sync clipboard between OS and Neovim.
-  --  Schedule the setting after `UiEnter` because it can increase startup-time.
-  --  Remove this option if you want your OS clipboard to remain independent.
-  --  See `:help 'clipboard'`
+  -- Schedule the setting after `UiEnter` because it can increase startup-time.
+  -- Remove this option if you want your OS clipboard to remain independent.
+  -- See `:help 'clipboard'`
   vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
 
   -- Enable break indent
@@ -148,13 +147,13 @@ do
   vim.o.splitbelow = true
 
   -- Sets how neovim will display certain whitespace characters in the editor.
-  --  See `:help 'list'`
-  --  and `:help 'listchars'`
+  -- See `:help 'list'`
+  -- and `:help 'listchars'`
   --
-  --  Notice listchars is set using `vim.opt` instead of `vim.o`.
-  --  It is very similar to `vim.o` but offers an interface for conveniently interacting with tables.
-  --   See `:help lua-options`
-  --   and `:help lua-guide-options`
+  -- Notice listchars is set using `vim.opt` instead of `vim.o`.
+  -- It is very similar to `vim.o` but offers an interface for conveniently interacting with tables.
+  -- See `:help lua-options`
+  -- and `:help lua-guide-options`
   vim.o.list = true
   vim.opt.listchars = { tab = '» ', trail = '·', nbsp = '␣' }
 
@@ -179,14 +178,14 @@ end
 -- ============================================================
 do
   -- [[ Basic Keymaps ]]
-  --  See `:help vim.keymap.set()`
+  -- See `:help vim.keymap.set()`
 
   -- Clear highlights on search when pressing <Esc> in normal mode
-  --  See `:help hlsearch`
+  -- See `:help hlsearch`
   vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
   -- Diagnostic Config & Keymaps
-  --  See `:help vim.diagnostic.Opts`
+  -- See `:help vim.diagnostic.Opts`
   vim.diagnostic.config {
     update_in_insert = false,
     severity_sort = true,
@@ -226,9 +225,9 @@ do
   -- vim.keymap.set('n', '<down>', '<cmd>echo "Use j to move!!"<CR>')
 
   -- Keybinds to make split navigation easier.
-  --  Use CTRL+<hjkl> to switch between windows
+  -- Use CTRL+<hjkl> to switch between windows
   --
-  --  See `:help wincmd` for a list of all window commands
+  -- See `:help wincmd` for a list of all window commands
   vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
   vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
   vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
@@ -241,11 +240,11 @@ do
   -- vim.keymap.set("n", "<C-S-k>", "<C-w>K", { desc = "Move window to the upper" })
 
   -- [[ Basic Autocommands ]]
-  --  See `:help lua-guide-autocommands`
+  -- See `:help lua-guide-autocommands`
 
   -- Highlight when yanking (copying) text
-  --  Try it with `yap` in normal mode
-  --  See `:help vim.hl.on_yank()`
+  -- Try it with `yap` in normal mode
+  -- See `:help vim.hl.on_yank()`
   vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
     group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
@@ -257,29 +256,34 @@ end
 -- SECTION 3: PLUGIN MANAGER INTRO
 -- vim.pack intro, build hooks
 -- ============================================================
+
+---Because most plugins are hosted on GitHub, you can use the helper
+---function to have less repetition in the following sections.
+---@param repo string
+---@return string
 local function gh(repo) return 'https://github.com/' .. repo end
 
 do
   -- [[ Intro to `vim.pack` ]]
   -- `vim.pack` is a new plugin manager built into Neovim,
-  --  which provides a Lua interface for installing and managing plugins.
+  -- which provides a Lua interface for installing and managing plugins.
   --
-  --  See `:help vim.pack`, `:help vim.pack-examples` or the
-  --  excellent blog post from the creator of vim.pack and mini.nvim:
-  --  https://echasnovski.com/blog/2026-03-13-a-guide-to-vim-pack
+  -- See `:help vim.pack`, `:help vim.pack-examples` or the
+  -- excellent blog post from the creator of vim.pack and mini.nvim:
+  -- https://echasnovski.com/blog/2026-03-13-a-guide-to-vim-pack
   --
-  --  To inspect plugin state and pending updates, run
-  --    :lua vim.pack.update(nil, { offline = true })
+  -- To inspect plugin state and pending updates, run
+  -- :lua vim.pack.update(nil, { offline = true })
   --
-  --  To update plugins, run
-  --    :lua vim.pack.update()
+  -- To update plugins, run
+  -- :lua vim.pack.update()
   --
   --
-  --  Throughout the rest of the config there will be examples
-  --  of how to install and configure plugins using `vim.pack`.
+  -- Throughout the rest of the config there will be examples
+  -- of how to install and configure plugins using `vim.pack`.
   --
-  --  In this section we set up some autocommands to run build
-  --  steps for certain plugins after they are installed or updated.
+  -- In this section we set up some autocommands to run build
+  -- steps for certain plugins after they are installed or updated.
 
   local function run_build(name, cmd, cwd)
     local result = vim.system(cmd, { cwd = cwd }):wait()
@@ -293,7 +297,7 @@ do
   end
 
   -- This autocommand runs after a plugin is installed or updated and
-  --  runs the appropriate build command for that plugin if necessary.
+  -- runs the appropriate build command for that plugin if necessary.
   --
   -- See `:help vim.pack-events`
   vim.api.nvim_create_autocmd('PackChanged', {
@@ -320,11 +324,6 @@ do
     end,
   })
 end
-
----Because most plugins are hosted on GitHub, you can use the helper
----function to have less repetition in the following sections.
----@param repo string
----@return string
 
 -- ============================================================
 -- SECTION 4: UI / CORE UX PLUGINS
@@ -401,7 +400,7 @@ do
   require('todo-comments').setup { signs = false }
 
   -- [[ mini.nvim ]]
-  --  A collection of various small independent plugins/modules
+  -- A collection of various small independent plugins/modules
   vim.pack.add { gh 'nvim-mini/mini.nvim' }
 
   -- If a nerd font is available, load the icons module for pretty icons in various plugins.
@@ -414,9 +413,9 @@ do
   -- Better Around/Inside textobjects
   --
   -- Examples:
-  --  - va)  - [V]isually select [A]round [)]paren
-  --  - yiiq - [Y]ank [I]nside [I]+1 [Q]uote
-  --  - ci'  - [C]hange [I]nside [']quote
+  -- - va) - [V]isually select [A]round [)]paren
+  -- - yiiq - [Y]ank [I]nside [I]+1 [Q]uote
+  -- - ci' - [C]hange [I]nside [']quote
   require('mini.ai').setup {
     -- NOTE: Avoid conflicts with the built-in incremental selection mappings on Neovim>=0.12 (see `:help treesitter-incremental-selection`)
     mappings = {
@@ -429,13 +428,13 @@ do
   -- Add/delete/replace surroundings (brackets, quotes, etc.)
   --
   -- - saiw) - [S]urround [A]dd [I]nner [W]ord [)]Paren
-  -- - sd'   - [S]urround [D]elete [']quotes
-  -- - sr)'  - [S]urround [R]eplace [)] [']
+  -- - sd' - [S]urround [D]elete [']quotes
+  -- - sr)' - [S]urround [R]eplace [)] [']
   require('mini.surround').setup()
 
   -- Simple and easy statusline.
-  --  You could remove this setup call if you don't like it,
-  --  and try some other statusline plugin
+  -- You could remove this setup call if you don't like it,
+  -- and try some other statusline plugin
   local statusline = require 'mini.statusline'
   -- Set `use_icons` to true if you have a Nerd Font
   statusline.setup { use_icons = vim.g.have_nerd_font }
@@ -447,7 +446,7 @@ do
   statusline.section_location = function() return '%2l:%-2v' end
 
   -- ... and there is more!
-  --  Check out: https://github.com/nvim-mini/mini.nvim
+  -- Check out: https://github.com/nvim-mini/mini.nvim
 end
 
 -- ============================================================
@@ -465,15 +464,15 @@ do
   -- so feel free to experiment and see what you like!
   --
   -- The easiest way to use Telescope, is to start by doing something like:
-  --  :Telescope help_tags
+  -- :Telescope help_tags
   --
   -- After running this command, a window will open up and you're able to
   -- type in the prompt window. You'll see a list of `help_tags` options and
   -- a corresponding preview of the help.
   --
   -- Two important keymaps to use while in Telescope are:
-  --  - Insert mode: <c-/>
-  --  - Normal mode: ?
+  -- - Insert mode: <c-/>
+  -- - Normal mode: ?
   --
   -- This opens a window that shows you all of the keymaps for the current
   -- Telescope picker. This is really useful to discover what Telescope can
@@ -493,7 +492,7 @@ do
   -- See `:help telescope` and `:help telescope.setup()`
   require('telescope').setup {
     -- You can put your default mappings / updates / etc. in here
-    --  All the info you're looking for is in `:help telescope.setup()`
+    -- All the info you're looking for is in `:help telescope.setup()`
     --
     -- defaults = {
     --   mappings = {
@@ -568,7 +567,7 @@ do
   end, { desc = '[/] Fuzzily search in current buffer' })
 
   -- It's also possible to pass additional configuration options.
-  --  See `:help telescope.builtin.live_grep()` for information about particular keys
+  -- See `:help telescope.builtin.live_grep()` for information about particular keys
   vim.keymap.set(
     'n',
     '<leader>s/',
@@ -604,11 +603,11 @@ do
   -- processes that communicate with some "client" - in this case, Neovim!
   --
   -- LSP provides Neovim with features like:
-  --  - Go to definition
-  --  - Find references
-  --  - Autocompletion
-  --  - Symbol Search
-  --  - and more!
+  -- - Go to definition
+  -- - Find references
+  -- - Autocompletion
+  -- - Symbol Search
+  -- - and more!
   --
   -- Thus, Language Servers are external tools that must be installed separately from
   -- Neovim. This is where `mason` and related plugins come into play.
@@ -620,10 +619,10 @@ do
   vim.pack.add { gh 'j-hui/fidget.nvim' }
   require('fidget').setup {}
 
-  --  This function gets run when an LSP attaches to a particular buffer.
-  --    That is to say, every time a new file is opened that is associated with
-  --    an lsp (for example, opening `main.rs` is associated with `rust_analyzer`) this
-  --    function will be executed to configure the current buffer
+  -- This function gets run when an LSP attaches to a particular buffer.
+  -- That is to say, every time a new file is opened that is associated with
+  -- an lsp (for example, opening `main.rs` is associated with `rust_analyzer`) this
+  -- function will be executed to configure the current buffer
   vim.api.nvim_create_autocmd('LspAttach', {
     group = vim.api.nvim_create_augroup('kickstart-lsp-attach', { clear = true }),
     callback = function(event)
@@ -638,7 +637,7 @@ do
       end
 
       -- Rename the variable under your cursor.
-      --  Most Language Servers support renaming across files, etc.
+      -- Most Language Servers support renaming across files, etc.
       map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
 
       -- Execute a code action, usually your cursor needs to be on top of an error
@@ -646,12 +645,12 @@ do
       map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
 
       -- WARN: This is not Goto Definition, this is Goto Declaration.
-      --  For example, in C this would take you to the header.
+      -- For example, in C this would take you to the header.
       map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
 
       -- The following two autocommands are used to highlight references of the
       -- word under your cursor when your cursor rests there for a little while.
-      --    See `:help CursorHold` for information about when this is executed
+      -- See `:help CursorHold` for information about when this is executed
       --
       -- When you move your cursor, the highlights will be cleared (the second autocommand).
       local client = vim.lsp.get_client_by_id(event.data.client_id)
@@ -683,7 +682,7 @@ do
       --
       -- This may be unwanted, since they displace some of your code
       if client and client:supports_method('textDocument/inlayHint', event.buf) then
-        map('<leader>th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
+        map('<leader>tH', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
       end
     end,
   })
@@ -691,48 +690,12 @@ do
   -- inlay hint
   vim.lsp.inlay_hint.enable(true)
 
-  -- Detect py venv
-  ---@param workspace string 项目根目录
-  ---@return string|nil
-  local function get_python_path(workspace)
-    local is_win = vim.fn.has 'win32' == 1
-    local bin_dir = is_win and 'Scripts' or 'bin'
-    local py_name = is_win and 'python.exe' or 'python'
-
-    -- 1) 已经 activate 过的虚拟环境 (VIRTUAL_ENV) 或 conda 环境 (CONDA_PREFIX)
-    local active_env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-    if active_env then
-      local py = vim.fs.joinpath(active_env, bin_dir, py_name)
-      if vim.fn.executable(py) == 1 then return py end
-    end
-
-    -- 2) uv / venv 默认会在项目根目录建一个 .venv, 从 workspace 向上逐级查找
-    --    (兼容 monorepo: 子目录打开 nvim 时也能找到根目录的 .venv)
-    local venv_dir = vim.fs.find('.venv', { path = workspace, upward = true, type = 'directory' })[1]
-    if venv_dir then
-      local py = vim.fs.joinpath(venv_dir, bin_dir, py_name)
-      if vim.fn.executable(py) == 1 then return py end
-    end
-
-    -- 3) uv 有时会把某些工具环境放在 uv 的 tool 目录, 或者项目用 `uv venv --python xxx` 指定了别的名字
-    --    这里再兜底找一次常见的 `venv` / `env` 目录名
-    for _, name in ipairs { 'venv', 'env' } do
-      local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
-      if dir then
-        local py = vim.fs.joinpath(dir, bin_dir, py_name)
-        if vim.fn.executable(py) == 1 then return py end
-      end
-    end
-
-    -- 4) 都没找到, 回退到 PATH 里的 python
-    local fallback = vim.fn.exepath 'python3'
-    if fallback == '' then fallback = vim.fn.exepath 'python' end
-    return fallback ~= '' and fallback or nil
-  end
+  -- Detect py venv (共用逻辑见 lua/custom/util.lua)
+  local get_python_path = require('custom.util').get_python_path
 
   -- Enable the following language servers
-  --  Feel free to add/remove any LSPs that you want here. They will automatically be installed.
-  --  See `:help lsp-config` for information about keys and how to configure
+  -- Feel free to add/remove any LSPs that you want here. They will automatically be installed.
+  -- See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
     clangd = {},
@@ -740,8 +703,9 @@ do
     -- pyright = {},
     -- rust_analyzer = {},
     --
+
     -- Some languages (like typescript) have entire language plugins that can be useful:
-    --    https://github.com/pmizio/typescript-tools.nvim
+    -- https://github.com/pmizio/typescript-tools.nvim
     --
     -- But for many setups, the LSP (`ts_ls`) will work just fine
     -- ts_ls = {},
@@ -767,8 +731,11 @@ do
           workspace = {
             checkThirdParty = false,
             -- NOTE: this is a lot slower and will cause issues when working on your own configuration.
-            --  See https://github.com/neovim/nvim-lspconfig/issues/3189
-            library = vim.api.nvim_get_runtime_file('', true),
+            -- See https://github.com/neovim/nvim-lspconfig/issues/3189
+            library = vim.tbl_extend('force', vim.api.nvim_get_runtime_file('', true), {
+              '${3rd}/luv/library',
+              '${3rd}/busted/library',
+            }),
           },
         })
       end,
@@ -827,7 +794,7 @@ do
   --
   -- To check the current status of installed tools and/or manually install
   -- other tools, you can run
-  --    :Mason
+  --   :Mason
   --
   -- You can press `g?` for help in this menu.
   local ensure_installed = vim.tbl_keys(servers or {})
@@ -889,13 +856,13 @@ do
   -- [[ Snippet Engine ]]
 
   -- NOTE: You can also specify plugin using a version range for its git tag.
-  --  See `:help vim.version.range()` for more info
+  -- See `:help vim.version.range()` for more info
   vim.pack.add { { src = gh 'L3MON4D3/LuaSnip', version = vim.version.range '2.*' } }
   require('luasnip').setup {}
 
   -- `friendly-snippets` contains a variety of premade snippets.
-  --    See the README about individual language/framework/plugin snippets:
-  --    https://github.com/rafamadriz/friendly-snippets
+  -- See the README about individual language/framework/plugin snippets:
+  -- https://github.com/rafamadriz/friendly-snippets
   --
   -- vim.pack.add { gh 'rafamadriz/friendly-snippets' }
   -- require('luasnip.loaders.from_vscode').lazy_load()
@@ -905,9 +872,9 @@ do
   require('blink.cmp').setup {
     keymap = {
       -- 'default' (recommended) for mappings similar to built-in completions
-      --   <c-y> to accept ([y]es) the completion.
-      --    This will auto-import if your LSP supports it.
-      --    This will expand snippets if the LSP sent a snippet.
+      -- <c-y> to accept ([y]es) the completion.
+      -- This will auto-import if your LSP supports it.
+      -- This will expand snippets if the LSP sent a snippet.
       -- 'super-tab' for tab to accept
       -- 'enter' for enter to accept
       -- 'none' for no mappings
@@ -926,9 +893,22 @@ do
       --
       -- See `:help blink-cmp-config-keymap` for defining your own keymap
       preset = 'super-tab',
-
+      -- 顶层映射只对 insert/select 模式生效
+      ['<Tab>']   = { 'accept', 'fallback' },        -- Tab 接受补全
+      ['<Up>']    = { 'select_prev', 'fallback' },   -- 上键选上一项
+      ['<Down>']  = { 'select_next', 'fallback' },   -- 下键选下一项
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
-      --    https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
+      -- https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
+    },
+
+    cmdline = {
+      keymap = {
+        preset = 'inherit',        -- 继承顶层 keymap（含你刚加的 Tab/Up/Down）
+        -- 或者 preset = 'none' 然后把上面三行完整复制一份进来
+      },
+      completion = {
+        menu = { auto_show = true },   -- 命令行补全菜单自动显示
+      },
     },
 
     appearance = {
@@ -975,9 +955,9 @@ end
 -- ============================================================
 do
   -- [[ Configure Treesitter ]]
-  --  Used to highlight, edit, and navigate code
+  -- Used to highlight, edit, and navigate code
   --
-  --  See `:help nvim-treesitter-intro`
+  -- See `:help nvim-treesitter-intro`
 
   -- NOTE: You can also specify a branch or a specific commit
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
@@ -1060,8 +1040,8 @@ do
 
   -- NOTE: Next step on your Neovim journey: Add/Configure additional plugins for Kickstart
   --
-  --  Here are some example plugins that I've included in the Kickstart repository.
-  --  Uncomment any of the lines below to enable them (you will need to restart nvim).
+  -- Here are some example plugins that I've included in the Kickstart repository.
+  -- Uncomment any of the lines below to enable them (you will need to restart nvim).
   --
   require 'kickstart.plugins.debug'
   require 'kickstart.plugins.indent_line'
@@ -1072,266 +1052,29 @@ do
 
   -- NOTE: You can add your own plugins, configuration, etc from `lua/custom/plugins/*.lua`
   --
-  --  Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
+  -- Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
   -- require 'custom.plugins'
 end
+
+-- ============================================================
+-- SECTION 11: CUSTOM MODULES
+-- 个人自定义配置，按功能/插件拆分到 lua/custom/*.lua，方便单独维护
+--   custom/util.lua     公共小工具 (gh helper、python venv 探测)
+--   custom/options.lua  额外编辑器选项 (缩进、编码等)
+--   custom/runner.lua   code_runner.nvim (一键运行)
+--   custom/terminal.lua shell 设置 + toggleterm.nvim
+--   custom/buffers.lua  mini.tabline / mini.bufremove
+--   custom/format.lua   格式化 on-paste / on-type 补充逻辑
+--   custom/motion.lua   flash.nvim
+--   custom/editing.lua  nvim-surround、pangu.vim
+-- ============================================================
+require 'custom.options'
+require 'custom.runner'
+require 'custom.terminal'
+require 'custom.buffers'
+require 'custom.format'
+require 'custom.motion'
+require 'custom.editing'
+
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
-
--- code_runner.nvim  —  单文件/脚本一键运行
-vim.pack.add { gh 'CRAG666/code_runner.nvim' }
-
--- 与 basedpyright 那段逻辑对齐：优先 venv / CONDA / .venv
-local function runner_python()
-  local is_win = vim.fn.has 'win32' == 1
-  local bin_dir = is_win and 'Scripts' or 'bin'
-  local py_name = is_win and 'python.exe' or 'python'
-  local workspace = vim.fn.getcwd()
-
-  local active = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-  if active then
-    local py = vim.fs.joinpath(active, bin_dir, py_name)
-    if vim.fn.executable(py) == 1 then
-      return ('"%s" -u'):format(py) -- Windows 路径含空格时加引号
-    end
-  end
-
-  for _, name in ipairs { '.venv', 'venv', 'env' } do
-    local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
-    if dir then
-      local py = vim.fs.joinpath(dir, bin_dir, py_name)
-      if vim.fn.executable(py) == 1 then return ('"%s" -u'):format(py) end
-    end
-  end
-
-  local fallback = vim.fn.exepath 'python3'
-  if fallback == '' then fallback = vim.fn.exepath 'python' end
-  if fallback ~= '' then return ('& "%s" -u'):format(fallback) end
-  return 'python -u'
-end
-
-local is_win = vim.fn.has 'win32' == 1
--- Windows 没有 /tmp，用 TEMP；Unix 用 /tmp
-local tmp = is_win and (vim.env.TEMP or vim.env.TMP or '.') or '/tmp'
--- 路径分隔：code_runner 变量里用 $dir，shell 由 pwsh/cmd 解释
-local exe_suffix = is_win and '.exe' or ''
-
-require('code_runner').setup {
-  mode = 'toggleterm',
-  focus = true,
-  startinsert = true,
-  term = {
-    position = 'bot',
-    size = 15,
-  },
-  float = {
-    border = 'curved', -- 与 toggleterm float_opts 风格一致
-  },
-  -- 保存后再跑，避免跑到未保存内容
-  before_run_filetype = function() vim.cmd.write() end,
-  filetype = {
-    -- Python：走 venv
-    python = runner_python,
-
-    -- Lua（配置/小脚本）
-    lua = 'nvim -l',
-
-    -- Shell
-    sh = 'bash',
-    bash = 'bash',
-    zsh = 'zsh',
-    ps1 = is_win and 'pwsh -NoProfile -File' or 'pwsh -File',
-
-    -- C / C++（单文件）
-    c = {
-      'cd $dir &&',
-      ('gcc $fileName -o %s/$fileNameWithoutExt%s &&'):format(tmp, exe_suffix),
-      ('%s/$fileNameWithoutExt%s'):format(tmp, exe_suffix),
-    },
-    cpp = {
-      'cd $dir &&',
-      ('g++ $fileName -std=c++17 -O2 -o %s/$fileNameWithoutExt%s &&'):format(tmp, exe_suffix),
-      ('%s/$fileNameWithoutExt%s'):format(tmp, exe_suffix),
-    },
-
-    -- Go
-    go = 'go run',
-
-    -- JS / TS
-    javascript = 'node',
-    typescript = 'npx tsx', -- 或 deno run / ts-node，按你环境改
-
-    -- Rust 单文件
-    rust = {
-      'cd $dir &&',
-      'rustc $fileName -o',
-      ('%s/$fileNameWithoutExt%s &&'):format(tmp, exe_suffix),
-      ('%s/$fileNameWithoutExt%s'):format(tmp, exe_suffix),
-    },
-  },
-
-  -- 项目级：路径用 Lua pattern，目录末尾写 /.- ；- . 等要 % 转义
-  project = {
-    -- 示例：某个 ML 项目用 uv run
-    -- [ [[D:/work/my%-train/.-]] ] = {
-    --   name = 'train',
-    --   description = 'uv run train',
-    --   command = 'uv run python train.py',
-    -- },
-    -- 示例：CMake 构建目录
-    -- [ [[~/proj/foo/.-]] ] = {
-    --   name = 'foo-build',
-    --   command = 'cmake --build build && ./build/main',
-    -- },
-  },
-}
-
--- 键位：leader=Space，与 which-key 的 r 分组对齐
--- 注意：不要占用你已有的 <leader>t*（终端）和 LSP gr*
-vim.keymap.set('n', '<leader>rr', ':RunCode<CR>', { desc = '[R]un code (ft/project)' })
-vim.keymap.set('n', '<leader>rf', ':RunFile<CR>', { desc = '[R]un [F]ile' })
-vim.keymap.set('n', '<leader>rp', ':RunProject<CR>', { desc = '[R]un [P]roject' })
-vim.keymap.set('n', '<leader>rc', ':RunClose<CR>', { desc = '[R]un [C]lose' })
-vim.keymap.set('n', '<leader>rF', ':RunFile float<CR>', { desc = '[R]un file [F]loat' })
-vim.keymap.set('n', '<leader>rt', ':RunFile tab<CR>', { desc = '[R]un file [T]ab' })
-
--- which-key
-pcall(function()
-  require('which-key').add {
-    { '<leader>r', group = '[R]un' },
-    { '<leader>b', group = 'Buffer' }
-  }
-end)
-
--- Terminal
-if vim.fn.has 'win32' == 1 then
-  local shell = vim.fn.executable 'pwsh' == 1 and 'pwsh' or 'powershell'
-  vim.opt.shell = shell
-  vim.opt.shellcmdflag = '-NoLogo -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;'
-  vim.opt.shellredir = '-RedirectStandardOutput %s -NoNewWindow -Wait'
-  vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode'
-  vim.opt.shellquote = ''
-  vim.opt.shellxquote = ''
-end
-
-vim.pack.add {
-  'https://github.com/akinsho/toggleterm.nvim',
-}
-
-require('toggleterm').setup {
-  open_mapping = [[<C-t>]],
-  direction = 'float',
-  start_in_insert = true,
-  insert_mappings = true,
-  terminal_mappings = true,
-  persist_size = true,
-  close_on_exit = true,
-  shell = vim.o.shell,
-  float_opts = {
-    border = 'curved',
-    width = function() return math.floor(vim.o.columns * 0.85) end,
-    height = function() return math.floor(vim.o.lines * 0.8) end,
-  },
-}
-
-vim.keymap.set('n', '<leader>tf', '<cmd>ToggleTerm direction=float<cr>', { desc = '浮动终端' })
-vim.keymap.set('n', '<leader>th', '<cmd>ToggleTerm direction=horizontal<cr>', { desc = '水平终端' })
-vim.keymap.set('n', '<leader>tv', '<cmd>ToggleTerm direction=vertical size=80<cr>', { desc = '垂直终端' })
-
--- Tabeline
--- 顶部缓冲标签栏
-require('mini.tabline').setup()
-require('mini.bufremove').setup()
-
-vim.keymap.set('n', '<leader>bd', function()
-  require('mini.bufremove').delete(0, false)
-end, { desc = 'Close buffer' })
-
--- 未保存时强制关
-vim.keymap.set('n', '<leader>bD', function()
-  require('mini.bufremove').delete(0, true)
-end, { desc = 'Force close buffer' })
-
-
--- Custom
-
-vim.opt.tabstop = 4 -- Tab 宽度为 4
-vim.opt.shiftwidth = 4 -- 自动缩进宽度为 4
-vim.opt.softtabstop = 4 -- 编辑时 Tab 视作 4 个空格
-vim.opt.expandtab = true -- 用空格代替 Tab 键
-vim.opt.nrformats = {"bin", "hex", "alpha"}
-
-if vim.fn.has 'win32' == 1 then vim.env.CC = 'gcc' end
-
-vim.opt.fileencodings = 'utf-8,gb18030,gbk,bucs-bom,big5,latin1'
-
-vim.api.nvim_create_autocmd('LspAttach', {
-  group = vim.api.nvim_create_augroup('format-on-paste-type', { clear = true }),
-  callback = function(event)
-    local client = vim.lsp.get_client_by_id(event.data.client_id)
-    if not client then return end
-    local bufnr = event.buf
-
-    -- editor.formatOnPaste: 粘贴后格式化粘贴区域
-    if client:supports_method 'textDocument/rangeFormatting' then
-      vim.keymap.set({ 'n', 'x' }, 'p', function()
-        vim.cmd.normal { 'p', bang = true }
-        local start = vim.api.nvim_buf_get_mark(bufnr, '[')
-        local stop = vim.api.nvim_buf_get_mark(bufnr, ']')
-        vim.lsp.buf.format { bufnr = bufnr, range = { start = start, ['end'] = stop } }
-      end, { buffer = bufnr })
-    end
-
-    -- editor.formatOnType: 输入触发字符时自动格式化当前行
-    if client:supports_method 'textDocument/onTypeFormatting' then vim.lsp.on_type_formatting.enable(true, { client_id = client.id }) end
-  end,
-})
-
--- flash
-vim.pack.add { gh 'folke/flash.nvim' }
-do
-  local ok, flash = pcall(require, 'flash')
-  if ok then
-    flash.setup {
-      -- 需要时再打开：/ 搜索时也显示跳转标签
-      -- modes = { search = { enabled = true } },
-    }
-
-    -- 主跳转：按 s，再输入字符，再按标签键跳过去
-    vim.keymap.set({ 'n', 'x', 'o' }, '<leader>j', function() require('flash').jump() end, { desc = 'Flash jump' })
-
-    -- Treesitter 选节点（选词/选块很方便）
-    vim.keymap.set({ 'n', 'x', 'o' }, '<leader>S', function() require('flash').treesitter() end, { desc = 'Flash Treesitter' })
-
-    -- 操作符等待模式：远程操作，例如 yr + 标签 + iw
-    vim.keymap.set('o', 'r', function() require('flash').remote() end, { desc = 'Remote Flash' })
-
-    -- 可视 / 操作符：Treesitter 搜索
-    vim.keymap.set({ 'o', 'x' }, 'R', function() require('flash').treesitter_search() end, { desc = 'Treesitter Search' })
-
-    -- 命令行搜索时开关 flash 标签
-    vim.keymap.set('c', '<C-s>', function() require('flash').toggle() end, { desc = 'Toggle Flash Search' })
-  end
-end
-
--- pangu
-vim.pack.add { gh 'hotoo/pangu.vim' }
-vim.g.pangu_rule_date = 1 -- 日期旁是否加空格：1=按规则加，0=日期不加
-
--- surround
-vim.pack.add {
-  'https://github.com/kylechui/nvim-surround',
-}
-require('nvim-surround').setup {}
-
--- 保存 md/txt 时自动规范化（仅纯文本/ Markdown 推荐）
-vim.api.nvim_create_autocmd('BufWritePre', {
-  pattern = { '*.md', '*.markdown', '*.txt', '*.text', '*.wiki' },
-  callback = function()
-    -- 插件提供的 Vimscript 函数
-    if vim.fn.exists '*PanGuSpacing' == 1 then vim.fn.PanGuSpacing 'ALL' end
-  end,
-})
-
--- Other
-vim.g.loaded_node_provider = 0
