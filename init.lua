@@ -367,12 +367,25 @@ do
     -- Delay between pressing a key and opening which-key (milliseconds)
     delay = 0,
     icons = { mappings = vim.g.have_nerd_font },
+    triggers = {
+      { "<auto>", mode = "nxso" },
+      { "s", mode = { "n", "x" } },
+    },
+
     -- Document existing key chains
     spec = {
       { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
       { '<leader>t', group = '[T]oggle' },
       { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
       { 'gr', group = 'LSP Actions', mode = { 'n' } },
+      { "s", group = "surround", mode = { "n", "x" } },
+      { "sa", desc = "Add surrounding", mode = { "n", "x" } },
+      { "sd", desc = "Delete surrounding" },
+      { "sr", desc = "Replace surrounding" },
+      { "sf", desc = "Find right" },
+      { "sF", desc = "Find left" },
+      { "sh", desc = "Highlight" },
+      { "sn", desc = "Update n_lines" },
     },
   }
 
@@ -1075,6 +1088,7 @@ require 'custom.buffers'
 require 'custom.format'
 require 'custom.motion'
 require 'custom.editing'
+require 'custom.whichkey'
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
