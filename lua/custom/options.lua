@@ -13,3 +13,9 @@ if vim.fn.has 'win32' == 1 then vim.env.CC = 'gcc' end
 
 -- 未使用 Node 相关插件时关闭内置 node provider，减少启动检测开销
 vim.g.loaded_node_provider = 0
+
+-- 折叠
+vim.wo.foldmethod = 'expr'
+vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+vim.wo.foldlevel = 99          -- 默认全展开
+vim.wo.foldenable = true

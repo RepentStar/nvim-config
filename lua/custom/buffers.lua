@@ -11,7 +11,7 @@ vim.keymap.set('n', '<leader>bd', function() require('mini.bufremove').delete(0,
 -- 未保存时强制关
 vim.keymap.set('n', '<leader>bD', function() require('mini.bufremove').delete(0, true) end, { desc = 'Force close buffer' })
 
-pcall(function() require('which-key').add { { '<leader>b', group = 'Buffer' } } end)
+pcall(function() require('which-key').add { { '<leader>b', group = '[B]uffer' } } end)
 
 vim.api.nvim_create_autocmd('QuitPre', {
   desc = '退出窗口时删除当前 buffer，同步刷新 mini.tabline',
