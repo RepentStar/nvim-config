@@ -368,8 +368,8 @@ do
     delay = 0,
     icons = { mappings = vim.g.have_nerd_font },
     triggers = {
-      { "<auto>", mode = "nxso" },
-      { "s", mode = { "n", "x" } },
+      { '<auto>', mode = 'nxso' },
+      { 's', mode = { 'n', 'x' } },
     },
 
     -- Document existing key chains
@@ -378,14 +378,14 @@ do
       { '<leader>t', group = '[T]oggle' },
       { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
       { 'gr', group = 'LSP Actions', mode = { 'n' } },
-      { "s", group = "surround", mode = { "n", "x" } },
-      { "sa", desc = "Add surrounding", mode = { "n", "x" } },
-      { "sd", desc = "Delete surrounding" },
-      { "sr", desc = "Replace surrounding" },
-      { "sf", desc = "Find right" },
-      { "sF", desc = "Find left" },
-      { "sh", desc = "Highlight" },
-      { "sn", desc = "Update n_lines" },
+      { 's', group = 'surround', mode = { 'n', 'x' } },
+      { 'sa', desc = 'Add surrounding', mode = { 'n', 'x' } },
+      { 'sd', desc = 'Delete surrounding' },
+      { 'sr', desc = 'Replace surrounding' },
+      { 'sf', desc = 'Find right' },
+      { 'sF', desc = 'Find left' },
+      { 'sh', desc = 'Highlight' },
+      { 'sn', desc = 'Update n_lines' },
     },
   }
 
@@ -835,8 +835,9 @@ do
     format_on_save = function(bufnr)
       -- You can specify filetypes to autoformat on save here:
       local enabled_filetypes = {
-        -- lua = true,
-        -- python = true,
+        lua = true,
+        python = true,
+        markdown = true,
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
         return { timeout_ms = 500 }
@@ -851,10 +852,25 @@ do
     formatters_by_ft = {
       -- rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
-      -- python = { "isort", "black" },
+      python = { 'isort', 'black' },
+      c = { 'clang_format' },
+      cpp = { 'clang_format' },
+      sh = { 'shfmt' },
+      markdown = { 'prettierd', 'prettier', stop_after_first = true },
+      javascript = { 'prettierd', 'prettier', stop_after_first = true },
       --
       -- You can use 'stop_after_first' to run the first available formatter from the list
-      -- javascript = { "prettierd", "prettier", stop_after_first = true },
+    },
+    formatters = {
+      stylua = {
+        prepend_args = { '--indent-type', 'Spaces', '--indent-width', '2' },
+      },
+      clang_format = {
+        prepend_args = { '--style=file' }, -- 读项目里的 .clang-format
+      },
+      prettier = {
+        prepend_args = { '--tab-width', '4', '--single-quote' },
+      },
     },
   }
 
@@ -907,20 +923,20 @@ do
       -- See `:help blink-cmp-config-keymap` for defining your own keymap
       preset = 'super-tab',
       -- 顶层映射只对 insert/select 模式生效
-      ['<Tab>']   = { 'accept', 'fallback' },        -- Tab 接受补全
-      ['<Up>']    = { 'select_prev', 'fallback' },   -- 上键选上一项
-      ['<Down>']  = { 'select_next', 'fallback' },   -- 下键选下一项
+      ['<Tab>'] = { 'accept', 'fallback' }, -- Tab 接受补全
+      ['<Up>'] = { 'select_prev', 'fallback' }, -- 上键选上一项
+      ['<Down>'] = { 'select_next', 'fallback' }, -- 下键选下一项
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       -- https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
     },
 
     cmdline = {
       keymap = {
-        preset = 'inherit',        -- 继承顶层 keymap（含你刚加的 Tab/Up/Down）
+        preset = 'inherit', -- 继承顶层 keymap（含你刚加的 Tab/Up/Down）
         -- 或者 preset = 'none' 然后把上面三行完整复制一份进来
       },
       completion = {
-        menu = { auto_show = true },   -- 命令行补全菜单自动显示
+        menu = { auto_show = true }, -- 命令行补全菜单自动显示
       },
     },
 
