@@ -852,7 +852,7 @@ do
     formatters_by_ft = {
       -- rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
-      python = { 'isort', 'black' },
+      python = { 'black' },
       c = { 'clang_format' },
       cpp = { 'clang_format' },
       sh = { 'shfmt' },
