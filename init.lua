@@ -377,6 +377,7 @@ do
       { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
       { '<leader>t', group = '[T]oggle' },
       { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
+      { '<leader>d', group = '[D]ebug', mode = { 'n' } },
       { 'gr', group = 'LSP Actions', mode = { 'n' } },
       { 's', group = 'surround', mode = { 'n', 'x' } },
       { 'sa', desc = 'Add surrounding', mode = { 'n', 'x' } },
@@ -1115,6 +1116,7 @@ require 'custom.whichkey'
 require 'custom.git'
 require 'custom.clipboard'
 require 'custom.minimap'
+require 'custom.debug_python'
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
