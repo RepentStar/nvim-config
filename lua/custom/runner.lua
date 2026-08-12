@@ -7,7 +7,7 @@ vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
 -- 与 LSP 配置里 basedpyright 的探测逻辑对齐：优先 venv / CONDA / .venv
 local function runner_python()
-  local is_win = vim.fn.has('win32') == 1
+  local is_win = vim.fn.has 'win32' == 1
   local bin_dir = is_win and 'Scripts' or 'bin'
   local py_name = is_win and 'python.exe' or 'python'
   local workspace = vim.fn.getcwd()
@@ -34,7 +34,7 @@ local function runner_python()
   return 'python -u'
 end
 
-local is_win = vim.fn.has('win32') == 1
+local is_win = vim.fn.has 'win32' == 1
 -- Windows 没有 /tmp，用 TEMP；Unix 用 /tmp
 local tmp = is_win and (vim.env.TEMP or vim.env.TMP or '.') or '/tmp'
 -- 路径分隔：code_runner 变量里用 $dir，shell 由 pwsh/cmd 解释
