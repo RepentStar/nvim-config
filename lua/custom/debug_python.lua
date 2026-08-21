@@ -18,10 +18,12 @@ dap.configurations.python = {
   },
 }
 
--- debugpy 由 mason ensure_installed 安装，取其虚拟环境中的 python
-local mason_registry = require 'mason-registry'
-local debugpy_python = mason_registry.get_package('debugpy'):get_install_path() .. '/venv/Scripts/python.exe'
-
+-- debugpy 由 mason ensure_installed 安装。
+-- 若不希望反复调用第 4 个参数，这里可用 debugpy 自带 venv 的解释器（跨平台写法）：
+--   local is_win = vim.fn.has 'win32' == 1
+--   local debugpy_python = vim.fs.joinpath(
+--     require('mason-registry').get_package('debugpy'):get_install_path(),
+--     'venv', is_win and 'Scripts' or 'bin', is_win and 'python.exe' or 'python')
 require('dap-python').setup 'python'
 
 -- 如果想用项目自己的 venv 而不是 debugpy 的 venv，改成：

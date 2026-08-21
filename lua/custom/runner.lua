@@ -2,35 +2,14 @@
 -- code_runner.nvim：单文件 / 项目一键运行
 
 local gh = require('custom.util').gh
+local get_python_path = require('custom.util').get_python_path
 
 vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
--- 与 LSP 配置里 basedpyright 的探测逻辑对齐：优先 venv / CONDA / .venv
+-- runner 命令里需要带引号（Windows 路径可能含空格），且 -u 走非缓冲输出
 local function runner_python()
-  local is_win = vim.fn.has 'win32' == 1
-  local bin_dir = is_win and 'Scripts' or 'bin'
-  local py_name = is_win and 'python.exe' or 'python'
-  local workspace = vim.fn.getcwd()
-
-  local active = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-  if active then
-    local py = vim.fs.joinpath(active, bin_dir, py_name)
-    if vim.fn.executable(py) == 1 then
-      return ('"%s" -u'):format(py) -- Windows 路径含空格时加引号
-    end
-  end
-
-  for _, name in ipairs { '.venv', 'venv', 'env' } do
-    local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
-    if dir then
-      local py = vim.fs.joinpath(dir, bin_dir, py_name)
-      if vim.fn.executable(py) == 1 then return ('"%s" -u'):format(py) end
-    end
-  end
-
-  local fallback = vim.fn.exepath 'python3'
-  if fallback == '' then fallback = vim.fn.exepath 'python' end
-  if fallback ~= '' then return ('& "%s" -u'):format(fallback) end
+  local py = get_python_path(vim.fn.getcwd())
+  if py then return ('"%s" -u'):format(py) end
   return 'python -u'
 end
 

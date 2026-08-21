@@ -934,6 +934,8 @@ do
       ['<Tab>'] = { 'accept', 'fallback' }, -- Tab 接受补全
       ['<Up>'] = { 'select_prev', 'fallback' }, -- 上键选上一项
       ['<Down>'] = { 'select_next', 'fallback' }, -- 下键选下一项
+      ['<C-j>'] = { 'select_next', 'fallback' }, -- 补全列表向下选择（菜单关闭时回退为默认行为）
+      ['<C-k>'] = { 'select_prev', 'fallback' }, -- 补全列表向上选择（覆盖 super-tab 的 signature help）
       -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
       -- https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
     },
@@ -984,6 +986,12 @@ do
       },
     },
   }
+
+  -- 签名帮助统一入口：<leader>ts 显示 / 隐藏（<C-k> 已让位给补全向上选择）
+  vim.keymap.set('n', '<leader>ts', function()
+    local blink = require('blink.cmp')
+    if blink.is_signature_visible() then blink.hide_signature() else blink.show_signature() end
+  end, { desc = '[T]oggle [S]ignature help' })
 end
 
 -- ============================================================
@@ -1029,10 +1037,13 @@ do
     -- Enable syntax highlighting and other treesitter features
     vim.treesitter.start(buf, language)
 
-    -- Enable treesitter based folds
-    -- For more info on folds see `:help folds`
-    -- vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
-    -- vim.wo.foldmethod = 'expr'
+    -- 仅在可解析该语言的 buffer 上启用 treesitter 折叠（原来在 options.lua 全局设置会导致
+    -- 无 parser 的文件计算 foldexpr 报错）。foldmethod 等为 window 选项，用 vim.wo 设置在
+    -- 当前窗口（attach 时当前窗口即该 buffer 所在窗口）
+    vim.wo.foldmethod = 'expr'
+    vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+    vim.wo.foldlevel = 99 -- 默认全展开
+    vim.wo.foldenable = true
 
     -- Check if treesitter indentation is available for this language, and if so enable it
     -- in case there is no indent query, the indentexpr will fallback to the vim's built in one
@@ -1096,7 +1107,7 @@ end
 -- ============================================================
 -- SECTION 11: CUSTOM MODULES
 -- 个人自定义配置，按功能/插件拆分到 lua/custom/*.lua，方便单独维护
---   custom/util.lua     公共小工具 (gh helper、python venv 探测)
+--   custom/util.lua     公共工具 (gh helper、python venv 探测)
 --   custom/options.lua  额外编辑器选项 (缩进、编码等)
 --   custom/runner.lua   code_runner.nvim (一键运行)
 --   custom/terminal.lua shell 设置 + toggleterm.nvim
@@ -1104,6 +1115,12 @@ end
 --   custom/format.lua   格式化 on-paste / on-type 补充逻辑
 --   custom/motion.lua   flash.nvim
 --   custom/editing.lua  nvim-surround、pangu.vim
+--   custom/whichkey.lua which-key 配置
+--   custom/git.lua      git-conflict
+--   custom/clipboard.lua 删除/修改不写剪贴板
+--   custom/minimap.lua  mini.map 代码地图
+--   custom/debug_*.lua  dap / dap-ui 调试 (python、cpp)
+--   custom/spectre.lua  nvim-spectre 项目级搜索替换
 -- ============================================================
 require 'custom.options'
 require 'custom.runner'

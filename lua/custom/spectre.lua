@@ -28,4 +28,4 @@ local opts = { noremap = true, silent = true }
 -- Open Spectre (cwd / project)
 map('n', '<leader>sR', function() require('spectre').open() end, vim.tbl_extend('force', opts, { desc = '[S]earch and [R]eplace' }))
 
-require('which-key').add { { '<leader>R', desc = '确认全局替换', mode = 'n' } }
+require('which-key').add { { '<leader>sR', desc = '[S]earch and [R]eplace' } }
