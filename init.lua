@@ -715,7 +715,7 @@ do
     clangd = {},
     gopls = {},
     -- pyright = {},
-    -- rust_analyzer = {},
+    rust_analyzer = {},
     --
 
     -- Some languages (like typescript) have entire language plugins that can be useful:
@@ -846,6 +846,7 @@ do
         lua = true,
         python = true,
         markdown = true,
+        rust = true,
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
         return { timeout_ms = 500 }
@@ -858,7 +859,7 @@ do
     },
     -- You can also specify external formatters in here.
     formatters_by_ft = {
-      -- rust = { 'rustfmt' },
+      rust = { 'rustfmt' },
       -- Conform can also run multiple formatters sequentially
       python = { 'black' },
       c = { 'clang_format' },
@@ -1026,6 +1027,7 @@ do
     'yaml',
     'toml',
     'cpp',
+    'rust',
   }
   require('nvim-treesitter').install(parsers)
 
@@ -1098,10 +1100,8 @@ do
   require 'kickstart.plugins.neo-tree'
   -- require 'kickstart.plugins.gitsigns' -- adds gitsigns recommended keymaps
 
-  -- NOTE: You can add your own plugins, configuration, etc from `lua/custom/plugins/*.lua`
-  --
-  -- Uncomment the following line and add your plugins to `lua/custom/plugins/*.lua` to get going.
-  -- require 'custom.plugins'
+  -- Load additional plugin modules from `lua/custom/plugins/*.lua`.
+  require 'custom.plugins'
 end
 
 -- ============================================================
