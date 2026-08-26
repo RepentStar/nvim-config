@@ -990,8 +990,12 @@ do
 
   -- 签名帮助统一入口：<leader>ts 显示 / 隐藏（<C-k> 已让位给补全向上选择）
   vim.keymap.set('n', '<leader>ts', function()
-    local blink = require('blink.cmp')
-    if blink.is_signature_visible() then blink.hide_signature() else blink.show_signature() end
+    local blink = require 'blink.cmp'
+    if blink.is_signature_visible() then
+      blink.hide_signature()
+    else
+      blink.show_signature()
+    end
   end, { desc = '[T]oggle [S]ignature help' })
 end
 
@@ -1121,6 +1125,7 @@ end
 --   custom/minimap.lua  mini.map 代码地图
 --   custom/debug_*.lua  dap / dap-ui 调试 (python、cpp)
 --   custom/spectre.lua  nvim-spectre 项目级搜索替换
+--   custom/macro.lua    自定义持久化宏
 -- ============================================================
 require 'custom.options'
 require 'custom.runner'
@@ -1136,6 +1141,7 @@ require 'custom.minimap'
 require 'custom.debug_python'
 require 'custom.debug_cpp'
 require 'custom.spectre'
+require 'custom.macro'
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
