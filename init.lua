@@ -1130,8 +1130,8 @@ end
 -- ============================================================
 require 'custom.options'
 require 'custom.encoding'
-require 'custom.runner'
 require 'custom.terminal'
+require 'custom.runner'
 require 'custom.buffers'
 require 'custom.format'
 require 'custom.motion'

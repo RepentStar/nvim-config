@@ -20,7 +20,9 @@ require('toggleterm').setup {
   insert_mappings = true,
   terminal_mappings = true,
   persist_size = true,
-  close_on_exit = true,
+  -- code_runner 使用 ToggleTerm 承载一次性命令；自动关闭会让输出在
+  -- Python/PowerShell 等命令结束后瞬间消失，看起来像“没有运行”。
+  close_on_exit = false,
   shell = vim.o.shell,
   float_opts = {
     border = 'curved',
