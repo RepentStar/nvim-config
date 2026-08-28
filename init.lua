@@ -1113,6 +1113,7 @@ end
 -- 个人自定义配置，按功能/插件拆分到 lua/custom/*.lua，方便单独维护
 --   custom/util.lua     公共工具 (gh helper、python venv 探测)
 --   custom/options.lua  额外编辑器选项 (缩进、编码等)
+--   custom/encoding.lua 编码处理
 --   custom/runner.lua   code_runner.nvim (一键运行)
 --   custom/terminal.lua shell 设置 + toggleterm.nvim
 --   custom/buffers.lua  mini.tabline / mini.bufremove
@@ -1128,6 +1129,7 @@ end
 --   custom/macro.lua    自定义持久化宏
 -- ============================================================
 require 'custom.options'
+require 'custom.encoding'
 require 'custom.runner'
 require 'custom.terminal'
 require 'custom.buffers'
