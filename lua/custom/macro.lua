@@ -8,3 +8,5 @@ vim.fn.setreg(
     [[:%s/\v\\\)/$$/ge]], -- 3b. \)  → $
   }, '\r')
 )
+
+vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
