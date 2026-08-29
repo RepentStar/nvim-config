@@ -360,6 +360,7 @@ do
       changedelete = { text = '~' }, ---@diagnostic disable-line: missing-fields
     },
   }
+  require 'kickstart.plugins.gitsigns' -- adds gitsigns recommended keymaps
 
   -- Useful plugin to show you pending keybinds.
   vim.pack.add { gh 'folke/which-key.nvim' }
@@ -1102,7 +1103,7 @@ do
   require 'kickstart.plugins.lint'
   require 'kickstart.plugins.autopairs'
   require 'kickstart.plugins.neo-tree'
-  -- require 'kickstart.plugins.gitsigns' -- adds gitsigns recommended keymaps
+  -- Git signs and keymaps are loaded earlier with the core UI plugins.
 
   -- Load additional plugin modules from `lua/custom/plugins/*.lua`.
   require 'custom.plugins'
