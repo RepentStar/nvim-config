@@ -10,6 +10,11 @@ if ok then
   flash.setup {
     -- 需要时再打开：'/' 搜索时也显示跳转标签
     -- modes = { search = { enabled = true } },
+    modes = {
+      char = {
+        keys = { 'f', 'F', 'T', ';', ',' },
+      },
+    },
   }
 
   -- 主跳转：按 <leader>j，再输入字符，再按标签键跳过去
