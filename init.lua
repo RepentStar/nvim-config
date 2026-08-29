@@ -1115,6 +1115,7 @@ end
 --   custom/util.lua     公共工具 (gh helper、python venv 探测)
 --   custom/options.lua  额外编辑器选项 (缩进、编码等)
 --   custom/encoding.lua 编码处理
+--   custom/hex.lua      可切换的十六进制编辑模式
 --   custom/runner.lua   code_runner.nvim (一键运行)
 --   custom/terminal.lua shell 设置 + toggleterm.nvim
 --   custom/buffers.lua  mini.tabline / mini.bufremove
@@ -1131,6 +1132,7 @@ end
 -- ============================================================
 require 'custom.options'
 require 'custom.encoding'
+require 'custom.hex'
 require 'custom.terminal'
 require 'custom.runner'
 require 'custom.buffers'
