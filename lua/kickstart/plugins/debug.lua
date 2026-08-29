@@ -15,21 +15,18 @@ vim.pack.add {
   'https://github.com/leoluz/nvim-dap-go',
 }
 
--- Basic debugging keymaps, feel free to change to your liking!
-vim.keymap.set('n', '<leader>ds', function() require('dap').continue() end, { desc = 'Debug: Start/Continue' })
-vim.keymap.set('n', '<leader>di', function() require('dap').step_into() end, { desc = 'Debug: Step Into' })
-vim.keymap.set('n', '<leader>do', function() require('dap').step_over() end, { desc = 'Debug: Step Over' })
-vim.keymap.set('n', '<leader>dO', function() require('dap').step_out() end, { desc = 'Debug: Step Out' })
-vim.keymap.set('n', '<leader>dd', function() require('dap').toggle_breakpoint() end, { desc = 'Debug: Toggle Breakpoint' })
-vim.keymap.set('n', '<leader>dD', function() require('dap').set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
-vim.keymap.set('n', '<leader>dr', function() dap.repl.open() end, { desc = 'Debug: Open REPL' })
-vim.keymap.set('n', '<leader>du', function() dapui.toggle() end, { desc = 'Debug: Toggle UI' })
-
--- Toggle to see last session result. Without this, you can't see session output in case of unhandled exception.
-vim.keymap.set('n', '<leader>dr', function() require('dapui').toggle() end, { desc = 'Debug: See last session result.' })
-
 local dap = require 'dap'
 local dapui = require 'dapui'
+
+-- Basic debugging keymaps, feel free to change to your liking!
+vim.keymap.set('n', '<leader>ds', dap.continue, { desc = 'Debug: Start/Continue' })
+vim.keymap.set('n', '<leader>di', dap.step_into, { desc = 'Debug: Step Into' })
+vim.keymap.set('n', '<leader>do', dap.step_over, { desc = 'Debug: Step Over' })
+vim.keymap.set('n', '<leader>dO', dap.step_out, { desc = 'Debug: Step Out' })
+vim.keymap.set('n', '<leader>dd', dap.toggle_breakpoint, { desc = 'Debug: Toggle Breakpoint' })
+vim.keymap.set('n', '<leader>dD', function() dap.set_breakpoint(vim.fn.input 'Breakpoint condition: ') end, { desc = 'Debug: Set Breakpoint' })
+vim.keymap.set('n', '<leader>dr', function() dap.repl.open() end, { desc = 'Debug: Open REPL' })
+vim.keymap.set('n', '<leader>du', function() dapui.toggle() end, { desc = 'Debug: Toggle UI' })
 
 require('mason-nvim-dap').setup {
   -- Makes a best effort to setup the various debuggers with
@@ -47,7 +44,6 @@ require('mason-nvim-dap').setup {
     'delve',
     'debugpy',
     'codelldb',
-    'clangd',
   },
 }
 
