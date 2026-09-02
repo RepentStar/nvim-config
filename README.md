@@ -1,17 +1,18 @@
-# Install 
+# Install
 
 External Requirements:
+
 - Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`), zoxide etc
 - [ripgrep](https://github.com/BurntSushi/ripgrep#installation),
   [fd-find](https://github.com/sharkdp/fd#installation)
 - [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/blob/master/crates/cli/README.md#installation)
 - Clipboard tool (xclip/xsel/win32yank or other depending on the platform)
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
-  - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
+    - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
 - Language Setup:
-  - If you want to write Typescript, you need `npm`
-  - If you want to write Golang, you will need `go`
-  - etc.
+    - If you want to write Typescript, you need `npm`
+    - If you want to write Golang, you will need `go`
+    - etc.
 
 ```bash
 git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
@@ -32,7 +33,7 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 
 ```json
 {
-  "command": "cmake -S . -B build && cmake --build build && & .\\build\\my_app.exe"
+    "command": "cmake -S . -B build && cmake --build build && & .\\build\\my_app.exe"
 }
 ```
 
@@ -40,9 +41,12 @@ Rust 发布版示例：
 
 ```json
 {
-  "command": "cargo run --release"
+    "command": "cargo run --release"
 }
 ```
 
 命令会在该配置文件所在的项目根目录执行。路径含空格时，PowerShell 中的可执行文件路径需以 `&` 调用，例如 `& "C:\\path with spaces\\app.exe"`。
 
+## 外部依赖
+
+`tree-sitter`、`npm`、`python` ...
