@@ -17,8 +17,10 @@ if ok then
     },
   }
 
-  -- 主跳转：按 <leader>j，再输入字符，再按标签键跳过去
-  vim.keymap.set({ 'n', 'x', 'o' }, '<leader>j', function() require('flash').jump() end, { desc = 'Flash jump' })
+  -- 主跳转：按 f 或 <leader>j，再输入字符，再按标签键跳过去
+  local function flash_jump() require('flash').jump() end
+  vim.keymap.set({ 'n', 'x', 'o' }, '<leader>j', flash_jump, { desc = 'Flash jump' })
+  vim.keymap.set({ 'n', 'x', 'o' }, 'f', flash_jump, { desc = 'Flash jump' })
 
   -- Treesitter 选节点（选词/选块很方便）
   vim.keymap.set({ 'n', 'x', 'o' }, '<leader>S', function() require('flash').treesitter() end, { desc = 'Flash Treesitter' })
