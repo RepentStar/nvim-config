@@ -9,7 +9,7 @@ vim.opt.nrformats = { 'bin', 'hex', 'alpha' }
 
 vim.opt.fileencodings = 'utf-8,gb18030,gbk,ucs-bom,big5,latin1'
 
-if vim.fn.has 'win32' == 1 then vim.env.CC = 'gcc' end
+if vim.fn.has 'win32' == 1 and not vim.env.CC and vim.fn.executable 'gcc' == 1 then vim.env.CC = 'gcc' end
 
 -- 未使用 Node 相关插件时关闭内置 node provider，减少启动检测开销
 vim.g.loaded_node_provider = 0

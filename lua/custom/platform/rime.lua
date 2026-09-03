@@ -16,8 +16,7 @@ local state = {
 local notified_missing = false
 
 local function version_from_path(path)
-  local version = path:match '[Ww]easel%-([^/\\]+)/[Ww]easel[Ss]erver%.exe$'
-    or path:match '[Ww]easel%-([^/\\]+)\\[Ww]easel[Ss]erver%.exe$'
+  local version = path:match '[Ww]easel%-([^/\\]+)/[Ww]easel[Ss]erver%.exe$' or path:match '[Ww]easel%-([^/\\]+)\\[Ww]easel[Ss]erver%.exe$'
   local parts = {}
   for number in (version or ''):gmatch '%d+' do
     parts[#parts + 1] = tonumber(number)
@@ -33,9 +32,7 @@ local function version_is_newer(left, right)
   for index = 1, length do
     local left_part = left_version[index] or 0
     local right_part = right_version[index] or 0
-    if left_part ~= right_part then
-      return left_part > right_part
-    end
+    if left_part ~= right_part then return left_part > right_part end
   end
 
   return left > right
@@ -53,16 +50,12 @@ local function find_weasel_server(override)
 end
 
 local function switch_mode(argument)
-  if not state.enabled or not state.weasel_server_path then
-    return
-  end
+  if not state.enabled or not state.weasel_server_path then return end
 
   vim.system({ state.weasel_server_path, argument }, { detach = true })
 end
 
-function M.status()
-  return vim.deepcopy(state)
-end
+function M.status() return vim.deepcopy(state) end
 
 function M.setup(opts)
   opts = vim.tbl_deep_extend('force', defaults, opts or {})
@@ -86,9 +79,7 @@ function M.setup(opts)
     state.reason = opts.weasel_server_path and 'configured executable was not found' or 'WeaselServer.exe was not found'
     if not notified_missing then
       notified_missing = true
-      vim.schedule(function()
-        vim.notify('Rime IME auto-switch: ' .. state.reason, vim.log.levels.WARN)
-      end)
+      vim.schedule(function() vim.notify('Rime IME auto-switch: ' .. state.reason, vim.log.levels.WARN) end)
     end
     return
   end
@@ -100,11 +91,8 @@ function M.setup(opts)
   vim.api.nvim_create_autocmd('InsertLeave', {
     group = group,
     desc = 'Switch Weasel to ASCII mode',
-    callback = function()
-      switch_mode '/ascii'
-    end,
+    callback = function() switch_mode '/ascii' end,
   })
-
 end
 
 M.setup()

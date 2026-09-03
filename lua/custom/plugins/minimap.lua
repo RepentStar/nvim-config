@@ -1,5 +1,4 @@
-vim.pack.add { 'https://github.com/echasnovski/mini.map' }
-
+-- mini.map ships with mini.nvim, which kickstart already installs.
 local map = require 'mini.map'
 
 map.setup {

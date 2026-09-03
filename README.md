@@ -18,6 +18,17 @@ External Requirements:
 git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 ```
 
+## 配置结构
+
+`init.lua` 尽量保留 Kickstart 主体，只通过 `require 'custom'` 加载个人配置：
+
+- `lua/kickstart/`：Kickstart 自带的示例模块，更新上游时尽量不修改。
+- `lua/custom/init.lua`：个人配置的唯一入口，并明确控制加载顺序。
+- `lua/custom/{options,keymaps,autocmds}.lua`：不依赖具体插件的基础设置。
+- `lua/custom/{lsp,completion,formatting,treesitter}.lua`：从 `init.lua` 挂载的插件配置数据。
+- `lua/custom/plugins/`：个人插件及插件专属行为，每个文件负责一个功能域。
+- `lua/custom/platform/`：仅特定平台启用的集成，目前包含 Windows 小狼毫切换。
+
 ## 项目运行
 
 在 Windows 上本配置使用 `pwsh`。`<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
@@ -29,7 +40,7 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 - `CMakeLists.txt`：执行 `cmake -S . -B build && cmake --build build`。
 - `Makefile` 或 `makefile`：执行 `make`。
 
-其中 CMake 和 Makefile 只定义了构建方式，无法可靠推断生成的可执行文件名称与运行参数。因此，任何需要“构建后运行”、传参、选择构建目录或自定义启动方式的项目，都需要在**项目根目录**创建 `.nvim-run.json`，并提供 PowerShell 命令。例如：
+其中 CMake 和 Makefile 只定义了构建方式，无法可靠推断生成的可执行文件名称与运行参数。因此，任何需要“构建后运行”、传参、选择构建目录或自定义启动方式的项目，都需要在**项目根目录**创建 `.nvim-run.json`，并提供当前系统 Shell 可执行的命令。例如：
 
 ```json
 {

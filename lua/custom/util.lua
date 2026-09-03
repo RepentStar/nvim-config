@@ -10,11 +10,11 @@ function M.gh(repo) return 'https://github.com/' .. repo end
 
 ---检测某个工作区应使用的 Python 解释器路径。
 ---优先级：已激活的 venv/conda 环境 > 项目内 .venv/venv/env 目录（向上查找）> PATH 中的 python。
----与 lua/custom/runner.lua 中 code_runner 的探测逻辑保持一致的思路。
+---与 lua/custom/plugins/runner.lua 中 code_runner 的探测逻辑保持一致的思路。
 ---@param workspace string 项目根目录
 ---@return string|nil
 function M.get_python_path(workspace)
-  local is_win = vim.fn.has('win32') == 1
+  local is_win = vim.fn.has 'win32' == 1
   local bin_dir = is_win and 'Scripts' or 'bin'
   local py_name = is_win and 'python.exe' or 'python'
 

@@ -2,10 +2,9 @@
 -- Requires: ripgrep (rg), sed
 -- plenary.nvim is usually already present in kickstart; listed here for safety.
 
-vim.pack.add {
-  'https://github.com/nvim-lua/plenary.nvim',
-  'https://github.com/nvim-pack/nvim-spectre',
-}
+local gh = require('custom.util').gh
+
+vim.pack.add { gh 'nvim-lua/plenary.nvim', gh 'nvim-pack/nvim-spectre' }
 
 require('spectre').setup {
   open_cmd = 'vnew',

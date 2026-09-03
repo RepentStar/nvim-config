@@ -1,0 +1,73 @@
+-- Personal language-server definitions consumed by init.lua.
+
+local get_python_path = require('custom.util').get_python_path
+
+vim.lsp.inlay_hint.enable(true)
+
+---@type table<string, vim.lsp.Config>
+local servers = {
+  clangd = {},
+  gopls = {},
+  rust_analyzer = {},
+  stylua = {},
+
+  lua_ls = {
+    on_init = function(client)
+      client.server_capabilities.documentFormattingProvider = false
+
+      if client.workspace_folders then
+        local path = client.workspace_folders[1].name
+        if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc')) then return end
+      end
+
+      local settings = client.config.settings or {}
+      settings.Lua = vim.tbl_deep_extend('force', settings.Lua or {}, {
+        runtime = {
+          version = 'LuaJIT',
+          path = { 'lua/?.lua', 'lua/?/init.lua' },
+        },
+        workspace = {
+          checkThirdParty = false,
+          library = vim.tbl_extend('force', vim.api.nvim_get_runtime_file('', true), {
+            '${3rd}/luv/library',
+            '${3rd}/busted/library',
+          }),
+        },
+      })
+      client.config.settings = settings
+    end,
+    settings = { Lua = { format = { enable = false } } },
+  },
+
+  basedpyright = {
+    settings = {
+      basedpyright = {
+        analysis = {
+          diagnosticMode = 'workspace',
+          useLibraryCodeForTypes = true,
+          autoImportCompletions = true,
+          typeCheckingMode = 'standard',
+        },
+      },
+    },
+    on_init = function(client)
+      local root = (client.workspace_folders and client.workspace_folders[1] and client.workspace_folders[1].name) or vim.fn.getcwd()
+      local python = get_python_path(root)
+      if not python then return end
+
+      client.config.settings = vim.tbl_deep_extend('force', client.config.settings or {}, {
+        python = { pythonPath = python },
+      })
+      client:notify('workspace/didChangeConfiguration', { settings = client.config.settings })
+    end,
+  },
+
+  ruff = {
+    on_attach = function(client) client.server_capabilities.hoverProvider = false end,
+    init_options = {
+      settings = { lint = { ignore = { 'I', 'UP009' } } },
+    },
+  },
+}
+
+return servers

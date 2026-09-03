@@ -702,100 +702,11 @@ do
     end,
   })
 
-  -- inlay hint
-  vim.lsp.inlay_hint.enable(true)
-
-  -- Detect py venv (共用逻辑见 lua/custom/util.lua)
-  local get_python_path = require('custom.util').get_python_path
-
   -- Enable the following language servers
   -- Feel free to add/remove any LSPs that you want here. They will automatically be installed.
   -- See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
-  local servers = {
-    clangd = {},
-    gopls = {},
-    -- pyright = {},
-    rust_analyzer = {},
-    --
-
-    -- Some languages (like typescript) have entire language plugins that can be useful:
-    -- https://github.com/pmizio/typescript-tools.nvim
-    --
-    -- But for many setups, the LSP (`ts_ls`) will work just fine
-    -- ts_ls = {},
-
-    stylua = {}, -- Used to format Lua code
-
-    -- Special Lua Config, as recommended by neovim help docs
-    lua_ls = {
-      on_init = function(client)
-        client.server_capabilities.documentFormattingProvider = false -- Disable formatting (formatting is done by stylua)
-
-        if client.workspace_folders then
-          local path = client.workspace_folders[1].name
-          if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc')) then return end
-        end
-
-        local current_settings = client.config.settings --[[@as lspconfig.settings.lua_ls]]
-        client.config.settings.Lua = vim.tbl_deep_extend('force', current_settings.Lua, {
-          runtime = {
-            version = 'LuaJIT',
-            path = { 'lua/?.lua', 'lua/?/init.lua' },
-          },
-          workspace = {
-            checkThirdParty = false,
-            -- NOTE: this is a lot slower and will cause issues when working on your own configuration.
-            -- See https://github.com/neovim/nvim-lspconfig/issues/3189
-            library = vim.tbl_extend('force', vim.api.nvim_get_runtime_file('', true), {
-              '${3rd}/luv/library',
-              '${3rd}/busted/library',
-            }),
-          },
-        })
-      end,
-      ---@type lspconfig.settings.lua_ls
-      settings = {
-        Lua = {
-          format = { enable = false }, -- Disable formatting (formatting is done by stylua)
-        },
-      },
-    },
-    basedpyright = {
-      settings = {
-        basedpyright = {
-          analysis = {
-            diagnosticMode = 'workspace',
-            useLibraryCodeForTypes = true,
-            autoImportCompletions = true,
-            typeCheckingMode = 'standard',
-          },
-        },
-      },
-      on_init = function(client)
-        local root = (client.workspace_folders and client.workspace_folders[1] and client.workspace_folders[1].name) or vim.fn.getcwd()
-        local python_path = get_python_path(root)
-        if python_path then
-          client.config.settings = vim.tbl_deep_extend('force', client.config.settings or {}, {
-            python = { pythonPath = python_path },
-          })
-          -- 主动推送一次配置, 确保 basedpyright 立刻用新路径重新解析依赖
-          client:notify('workspace/didChangeConfiguration', { settings = client.config.settings })
-        end
-      end,
-    },
-
-    ruff = {
-      on_attach = function(client) client.server_capabilities.hoverProvider = false end,
-      init_options = {
-        settings = {
-          lint = {
-            ignore = { 'I', 'UP009' },
-          },
-        },
-      },
-    },
-  }
+  local servers = require 'custom.lsp'
 
   vim.pack.add {
     gh 'neovim/nvim-lspconfig',
@@ -839,50 +750,7 @@ end
 do
   -- [[ Formatting ]]
   vim.pack.add { gh 'stevearc/conform.nvim' }
-  require('conform').setup {
-    notify_on_error = false,
-    format_on_save = function(bufnr)
-      -- You can specify filetypes to autoformat on save here:
-      local enabled_filetypes = {
-        lua = true,
-        python = true,
-        markdown = true,
-        rust = true,
-      }
-      if enabled_filetypes[vim.bo[bufnr].filetype] then
-        return { timeout_ms = 500 }
-      else
-        return nil
-      end
-    end,
-    default_format_opts = {
-      lsp_format = 'fallback', -- Use external formatters if configured below, otherwise use LSP formatting. Set to `false` to disable LSP formatting entirely.
-    },
-    -- You can also specify external formatters in here.
-    formatters_by_ft = {
-      rust = { 'rustfmt' },
-      -- Conform can also run multiple formatters sequentially
-      python = { 'black' },
-      c = { 'clang_format' },
-      cpp = { 'clang_format' },
-      sh = { 'shfmt' },
-      markdown = { 'prettierd', 'prettier', stop_after_first = true },
-      javascript = { 'prettierd', 'prettier', stop_after_first = true },
-      --
-      -- You can use 'stop_after_first' to run the first available formatter from the list
-    },
-    formatters = {
-      stylua = {
-        prepend_args = { '--indent-type', 'Spaces', '--indent-width', '2' },
-      },
-      clang_format = {
-        prepend_args = { '--style=file' }, -- 读项目里的 .clang-format
-      },
-      prettier = {
-        prepend_args = { '--tab-width', '4', '--single-quote' },
-      },
-    },
-  }
+  require('conform').setup(require 'custom.formatting')
 
   vim.keymap.set({ 'n', 'v' }, '<leader>f', function() require('conform').format { async = true } end, { desc = '[F]ormat buffer' })
 end
@@ -908,96 +776,7 @@ do
 
   -- [[ Autocomplete Engine ]]
   vim.pack.add { { src = gh 'saghen/blink.cmp', version = vim.version.range '1.*' } }
-  require('blink.cmp').setup {
-    keymap = {
-      -- 'default' (recommended) for mappings similar to built-in completions
-      -- <c-y> to accept ([y]es) the completion.
-      -- This will auto-import if your LSP supports it.
-      -- This will expand snippets if the LSP sent a snippet.
-      -- 'super-tab' for tab to accept
-      -- 'enter' for enter to accept
-      -- 'none' for no mappings
-      --
-      -- For an understanding of why the 'default' preset is recommended,
-      -- you will need to read `:help ins-completion`
-      --
-      -- No, but seriously. Please read `:help ins-completion`, it is really good!
-      --
-      -- All presets have the following mappings:
-      -- <tab>/<s-tab>: move to right/left of your snippet expansion
-      -- <c-space>: Open menu or open docs if already open
-      -- <c-n>/<c-p> or <up>/<down>: Select next/previous item
-      -- <c-e>: Hide menu
-      -- <c-k>: Toggle signature help
-      --
-      -- See `:help blink-cmp-config-keymap` for defining your own keymap
-      preset = 'super-tab',
-      -- 顶层映射只对 insert/select 模式生效
-      ['<Tab>'] = { 'accept', 'fallback' }, -- Tab 接受补全
-      ['<Up>'] = { 'select_prev', 'fallback' }, -- 上键选上一项
-      ['<Down>'] = { 'select_next', 'fallback' }, -- 下键选下一项
-      ['<C-j>'] = { 'select_next', 'fallback' }, -- 补全列表向下选择（菜单关闭时回退为默认行为）
-      ['<C-k>'] = { 'select_prev', 'fallback' }, -- 补全列表向上选择（覆盖 super-tab 的 signature help）
-      -- For more advanced Luasnip keymaps (e.g. selecting choice nodes, expansion) see:
-      -- https://github.com/L3MON4D3/LuaSnip?tab=readme-ov-file#keymaps
-    },
-
-    cmdline = {
-      keymap = {
-        preset = 'inherit', -- 继承顶层 keymap（含你刚加的 Tab/Up/Down）
-        -- 或者 preset = 'none' 然后把上面三行完整复制一份进来
-      },
-      completion = {
-        menu = { auto_show = true }, -- 命令行补全菜单自动显示
-      },
-    },
-
-    appearance = {
-      -- 'mono' (default) for 'Nerd Font Mono' or 'normal' for 'Nerd Font'
-      -- Adjusts spacing to ensure icons are aligned
-      nerd_font_variant = 'mono',
-    },
-
-    completion = {
-      -- By default, you may press `<c-space>` to show the documentation.
-      -- Optionally, set `auto_show = true` to show the documentation after a delay.
-      documentation = { auto_show = false, auto_show_delay_ms = 500 },
-    },
-
-    sources = {
-      default = { 'lsp', 'path', 'snippets' },
-    },
-
-    snippets = { preset = 'luasnip' },
-
-    -- Blink.cmp includes an optional, recommended rust fuzzy matcher,
-    -- which automatically downloads a prebuilt binary when enabled.
-    --
-    -- By default, we use the Lua implementation instead, but you may enable
-    -- the rust implementation via `'prefer_rust_with_warning'`
-    --
-    -- See `:help blink-cmp-config-fuzzy` for more information
-    fuzzy = { implementation = 'prefer_rust_with_warning' },
-
-    -- Shows a signature help window while you type arguments for a function
-    signature = {
-      enabled = true,
-      window = {
-        border = 'rounded',
-        show_documentation = true, -- true：连文档一起；false：只显示签名
-      },
-    },
-  }
-
-  -- 签名帮助统一入口：<leader>ts 显示 / 隐藏（<C-k> 已让位给补全向上选择）
-  vim.keymap.set('n', '<leader>ts', function()
-    local blink = require 'blink.cmp'
-    if blink.is_signature_visible() then
-      blink.hide_signature()
-    else
-      blink.show_signature()
-    end
-  end, { desc = '[T]oggle [S]ignature help' })
+  require('blink.cmp').setup(require 'custom.completion')
 end
 
 -- ============================================================
@@ -1014,26 +793,8 @@ do
   vim.pack.add { { src = gh 'nvim-treesitter/nvim-treesitter', version = 'main' } }
 
   -- Ensure basic parsers are installed
-  local parsers = {
-    'bash',
-    'c',
-    'diff',
-    'html',
-    'lua',
-    'luadoc',
-    'markdown',
-    'markdown_inline',
-    'query',
-    'vim',
-    'vimdoc',
-    'python',
-    'javascript',
-    'json',
-    'yaml',
-    'toml',
-    'cpp',
-    'rust',
-  }
+  local treesitter = require 'custom.treesitter'
+  local parsers = treesitter.parsers
   require('nvim-treesitter').install(parsers)
 
   ---@param buf integer
@@ -1044,13 +805,7 @@ do
     -- Enable syntax highlighting and other treesitter features
     vim.treesitter.start(buf, language)
 
-    -- 仅在可解析该语言的 buffer 上启用 treesitter 折叠（原来在 options.lua 全局设置会导致
-    -- 无 parser 的文件计算 foldexpr 报错）。foldmethod 等为 window 选项，用 vim.wo 设置在
-    -- 当前窗口（attach 时当前窗口即该 buffer 所在窗口）
-    vim.wo.foldmethod = 'expr'
-    vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
-    vim.wo.foldlevel = 99 -- 默认全展开
-    vim.wo.foldenable = true
+    treesitter.setup_buffer(buf)
 
     -- Check if treesitter indentation is available for this language, and if so enable it
     -- in case there is no indent query, the indentexpr will fallback to the vim's built in one
@@ -1104,49 +859,11 @@ do
   require 'kickstart.plugins.autopairs'
   require 'kickstart.plugins.neo-tree'
   -- Git signs and keymaps are loaded earlier with the core UI plugins.
-
-  -- Load additional plugin modules from `lua/custom/plugins/*.lua`.
-  require 'custom.plugins'
 end
 
--- ============================================================
--- SECTION 11: CUSTOM MODULES
--- 个人自定义配置，按功能/插件拆分到 lua/custom/*.lua，方便单独维护
---   custom/util.lua     公共工具 (gh helper、python venv 探测)
---   custom/options.lua  额外编辑器选项 (缩进、编码等)
---   custom/encoding.lua 编码处理
---   custom/hex.lua      可切换的十六进制编辑模式
---   custom/runner.lua   code_runner.nvim (一键运行)
---   custom/terminal.lua shell 设置 + toggleterm.nvim
---   custom/buffers.lua  mini.tabline / mini.bufremove
---   custom/format.lua   格式化 on-paste / on-type 补充逻辑
---   custom/motion.lua   flash.nvim
---   custom/editing.lua  nvim-surround、pangu.vim
---   custom/whichkey.lua which-key 配置
---   custom/git.lua      git-conflict
---   custom/clipboard.lua 删除/修改不写剪贴板
---   custom/minimap.lua  mini.map 代码地图
---   custom/debug_*.lua  dap / dap-ui 调试 (python、cpp)
---   custom/spectre.lua  nvim-spectre 项目级搜索替换
---   custom/macro.lua    自定义持久化宏
--- ============================================================
-require 'custom.options'
-require 'custom.encoding'
-require 'custom.hex'
-require 'custom.terminal'
-require 'custom.runner'
-require 'custom.buffers'
-require 'custom.format'
-require 'custom.motion'
-require 'custom.editing'
-require 'custom.whichkey'
-require 'custom.git'
-require 'custom.clipboard'
-require 'custom.minimap'
-require 'custom.debug_python'
-require 'custom.debug_cpp'
-require 'custom.spectre'
-require 'custom.macro'
+-- Personal configuration is isolated behind one entry point so upstream
+-- kickstart.nvim updates only need to preserve this line.
+require 'custom'
 
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et

@@ -1,21 +1,19 @@
--- lua/custom/runner.lua
 -- code_runner.nvim：单文件 / 项目一键运行
 
 local gh = require('custom.util').gh
 local get_python_path = require('custom.util').get_python_path
+local is_win = vim.fn.has 'win32' == 1
 
 vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
 -- runner 命令里需要带引号（Windows 路径可能含空格），且 -u 走非缓冲输出
 local function runner_python()
   local py = get_python_path(vim.fn.getcwd())
-  -- pwsh 中带引号的绝对路径是一个字符串，必须以 & 调用；否则紧跟的
-  -- -u 会被解析成表达式，报 "Unexpected token '-u'"。
-  if py then return ('& "%s" -u'):format(py) end
-  return 'python -u'
+  if not py then return 'python -u' end
+  if is_win then return ('& "%s" -u'):format(py:gsub('"', '`"')) end
+  return vim.fn.shellescape(py) .. ' -u'
 end
 
-local is_win = vim.fn.has 'win32' == 1
 -- Windows 没有 /tmp，用 TEMP；Unix 用 /tmp
 local tmp = is_win and (vim.env.TEMP or vim.env.TMP or '.') or '/tmp'
 -- 路径分隔：code_runner 变量里用 $dir，shell 由 pwsh/cmd 解释

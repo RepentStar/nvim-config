@@ -1,4 +1,3 @@
--- lua/custom/terminal.lua
 -- 内置终端 shell 设置 + toggleterm.nvim
 
 if vim.fn.has 'win32' == 1 then
@@ -12,7 +11,7 @@ if vim.fn.has 'win32' == 1 then
   vim.opt.shellxquote = ''
 end
 
-vim.pack.add { 'https://github.com/akinsho/toggleterm.nvim' }
+vim.pack.add { require('custom.util').gh 'akinsho/toggleterm.nvim' }
 
 require('toggleterm').setup {
   open_mapping = [[<c-t>]],

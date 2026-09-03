@@ -13,4 +13,4 @@ vim.g.rustfmt_fail_silently = 0
 vim.cmd 'syntax enable'
 vim.cmd 'filetype plugin indent on'
 
-vim.pack.add { 'https://github.com/rust-lang/rust.vim' }
+vim.pack.add { require('custom.util').gh 'rust-lang/rust.vim' }
