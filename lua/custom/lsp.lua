@@ -65,7 +65,7 @@ local servers = {
   ruff = {
     on_attach = function(client) client.server_capabilities.hoverProvider = false end,
     init_options = {
-      settings = { lint = { ignore = { 'I', 'UP009' } } },
+      settings = { lint = { ignore = { 'I', 'UP009', 'CPY', 'ANN' } } },
     },
   },
 }
