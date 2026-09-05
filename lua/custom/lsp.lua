@@ -9,7 +9,6 @@ local servers = {
   clangd = {},
   gopls = {},
   rust_analyzer = {},
-  stylua = {},
 
   lua_ls = {
     on_init = function(client)

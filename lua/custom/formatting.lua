@@ -8,6 +8,7 @@ return {
   end,
   default_format_opts = { lsp_format = 'fallback' },
   formatters_by_ft = {
+    lua = { 'stylua' },
     rust = { 'rustfmt' },
     python = { 'black', lsp_format = 'never' },
     c = { 'clang_format' },

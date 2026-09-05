@@ -12,6 +12,7 @@ end
 local conform = require 'conform'
 conform.setup(require 'custom.formatting')
 local examples = {
+  { ft = 'lua', ext = 'lua', formatter = 'stylua', text = 'local function hello()\nprint("one")\nprint("two")\nend' },
   { ft = 'python', ext = 'py', formatter = 'black', text = 'x={"a":1}', expected = 'x = {"a": 1}' },
   { ft = 'c', ext = 'c', formatter = 'clang_format', text = 'int main(){return 0;}' },
   { ft = 'sh', ext = 'sh', formatter = 'shfmt', text = 'if true;then echo hi;fi' },
@@ -22,7 +23,7 @@ for _, example in ipairs(examples) do
   vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.' .. example.ext)
   vim.bo.filetype = example.ft
   assert(conform.get_formatter_info(example.formatter).available, example.formatter)
-  vim.api.nvim_buf_set_lines(0, 0, -1, false, { example.text })
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(example.text, '\n', { plain = true }))
   local done, failure = false, nil
   conform.format({ async = true }, function(err)
     failure, done = err, true
@@ -32,6 +33,7 @@ for _, example in ipairs(examples) do
   local result = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
   assert(result ~= example.text, example.formatter .. ' did not format')
   if example.expected then assert(result == example.expected, result) end
+  if example.ft == 'lua' then assert(result:find('\n  print', 1, true), 'StyLua must use two-space indentation') end
 end
 local lint = require 'lint'
 vim.bo.filetype = 'markdown'
