@@ -31,7 +31,9 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 
 ## 项目运行
 
-在 Windows 上本配置使用 `pwsh`。`<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
+在 Windows 上优先使用 `pwsh`，未安装时回退到 Windows PowerShell。
+内置编译命令兼容两者，编译失败时不会运行旧的可执行文件。
+`<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
 
 以下项目可自动识别：
 
@@ -57,6 +59,8 @@ Rust 发布版示例：
 ```
 
 命令会在该配置文件所在的项目根目录执行。路径含空格时，PowerShell 中的可执行文件路径需以 `&` 调用，例如 `& "C:\\path with spaces\\app.exe"`。
+自定义命令中的 `&&` 需要 PowerShell 7；旧版 Windows PowerShell 应使用
+`; if ($LASTEXITCODE -eq 0) { 下一条命令 }` 来串联外部程序。
 
 ## 外部依赖
 

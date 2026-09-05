@@ -32,7 +32,7 @@ local function runner_compiled(compiler, flags)
 
     -- code_runner 会给不含变量的命令自动追加源文件参数。将 $file 放入
     -- PowerShell 注释可阻止该行为，同时不把源文件误传给编译后的程序。
-    return ('Set-Location -LiteralPath %s; & %s %s%s -o %s && & %s # $file'):format(
+    return ('Set-Location -LiteralPath %s -ErrorAction Stop; & %s %s%s -o %s; if ($LASTEXITCODE -eq 0) { & %s } # $file'):format(
       ps_quote(dir),
       ps_quote(compiler),
       ps_quote(file),
@@ -62,7 +62,7 @@ local function project_command(root, marker)
   local commands = {
     ['Cargo.toml'] = 'cargo run',
     ['go.mod'] = 'go run .',
-    ['CMakeLists.txt'] = 'cmake -S . -B build && cmake --build build',
+    ['CMakeLists.txt'] = is_win and 'cmake -S . -B build; if ($LASTEXITCODE -eq 0) { cmake --build build }' or 'cmake -S . -B build && cmake --build build',
     Makefile = 'make',
     makefile = 'make',
   }
@@ -81,7 +81,7 @@ local function run_project()
   local command = project_command(root, marker)
   if not command then return true end
 
-  local cd = is_win and ('Set-Location -LiteralPath %s; '):format(ps_quote(root)) or ('cd %s && '):format(vim.fn.shellescape(root))
+  local cd = is_win and ('Set-Location -LiteralPath %s -ErrorAction Stop; '):format(ps_quote(root)) or ('cd %s && '):format(vim.fn.shellescape(root))
   require('toggleterm').exec(cd .. command)
   return true
 end
@@ -110,7 +110,7 @@ require('code_runner').setup {
     sh = 'bash',
     bash = 'bash',
     zsh = 'zsh',
-    ps1 = is_win and 'pwsh -NoProfile -File' or 'pwsh -File',
+    ps1 = is_win and (vim.o.shell .. ' -NoProfile -File') or 'pwsh -File',
 
     -- C / C++（单文件）
     c = is_win and runner_compiled('gcc', '') or {
