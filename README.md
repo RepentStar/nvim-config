@@ -60,4 +60,8 @@ Rust 发布版示例：
 
 ## 外部依赖
 
-`tree-sitter`、`npm`、`python` ...
+`tree-sitter`、`npm`、`python` 需在 PATH 中可用。Mason 会按
+`lua/custom/tools.lua` 自动安装 Black、clang-format、shfmt、Prettier、
+markdownlint 和 StyLua；可用 `:MasonToolsInstall` 手动补齐。
+Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
+Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
