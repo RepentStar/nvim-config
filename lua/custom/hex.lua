@@ -2,6 +2,7 @@
 
 local M = {}
 local states = {}
+local text_options = { 'binary', 'fileencoding', 'fileformat', 'bomb', 'endofline', 'fixendofline' }
 
 local function current_state() return states[vim.api.nvim_get_current_buf()] end
 
@@ -22,26 +23,65 @@ end
 
 -- 不使用 :%!：它会经由用户配置的 shell 启动 PowerShell，可能加载 profile、
 -- 输出终端控制码，甚至等待交互输入。直接执行 xxd 可避免这些副作用。
-local function run_filter(args)
-  local buf = vim.api.nvim_get_current_buf()
+local function filter(contents, args)
   local command = vim.list_extend({ 'xxd' }, args)
-  local result = vim.system(command, { stdin = buffer_contents(buf), text = false }):wait()
+  local result = vim.system(command, { stdin = contents, text = false }):wait()
 
   if result.code ~= 0 then
     local message = result.stderr ~= '' and result.stderr or ('退出码 %d'):format(result.code)
     error(('命令执行失败（%s）：%s'):format(table.concat(command, ' '), vim.trim(message)))
   end
 
-  replace_buffer(buf, result.stdout)
+  return result.stdout
+end
+
+-- Let Neovim handle encoding/BOM/newline conversion in an isolated buffer.
+-- Never serialize the hex view with the original file's text encoding.
+local function with_scratch_file(callback)
+  local path = vim.fn.tempname()
+  local scratch = vim.api.nvim_create_buf(false, true)
+  local ok, result = xpcall(function()
+    return vim.api.nvim_buf_call(scratch, function()
+      vim.bo.buftype = ''
+      vim.bo.swapfile = false
+      vim.bo.undofile = false
+      return callback(path)
+    end)
+  end, debug.traceback)
+  if vim.api.nvim_buf_is_valid(scratch) then vim.api.nvim_buf_delete(scratch, { force = true }) end
+  vim.fn.delete(path)
+  if not ok then error(result) end
+  return result
+end
+
+local function read_bytes(path)
+  local file = assert(io.open(path, 'rb'))
+  local contents = file:read '*a'
+  file:close()
+  return assert(contents)
+end
+
+local function original_bytes(buf, state)
+  local path = vim.api.nvim_buf_get_name(buf)
+  if not state.modified and vim.fn.filereadable(path) == 1 then return read_bytes(path) end
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  return with_scratch_file(function(temp)
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    for _, option in ipairs(text_options) do
+      vim.bo[option] = state[option]
+    end
+    vim.cmd.write { args = { temp }, mods = { noautocmd = true, silent = true, keepalt = true } }
+    return read_bytes(temp)
+  end)
 end
 
 local function restore_options(state)
   local buf = state.buf
   if not vim.api.nvim_buf_is_valid(buf) then return end
-  vim.bo[buf].binary = state.binary
+  for _, option in ipairs(text_options) do
+    vim.bo[buf][option] = state[option]
+  end
   vim.bo[buf].filetype = state.filetype
-  vim.bo[buf].endofline = state.endofline
-  vim.bo[buf].fixendofline = state.fixeol
 end
 
 function M.enable()
@@ -61,15 +101,14 @@ function M.enable()
 
   local state = {
     buf = buf,
-    binary = vim.bo[buf].binary,
     filetype = vim.bo[buf].filetype,
-    endofline = vim.bo[buf].endofline,
-    fixeol = vim.bo[buf].fixendofline,
     modified = vim.bo[buf].modified,
   }
+  for _, option in ipairs(text_options) do
+    state[option] = vim.bo[buf][option]
+  end
 
-  vim.bo[buf].binary = true
-  local ok, err = pcall(run_filter, { '-g', '1' })
+  local ok, err = pcall(function() replace_buffer(buf, filter(original_bytes(buf, state), { '-g', '1' })) end)
   if not ok then
     restore_options(state)
     vim.notify('进入十六进制模式失败：' .. tostring(err), vim.log.levels.ERROR)
@@ -77,6 +116,11 @@ function M.enable()
   end
 
   states[buf] = state
+  vim.bo[buf].binary = true
+  vim.bo[buf].fileencoding = ''
+  vim.bo[buf].fileformat = 'unix'
+  vim.bo[buf].bomb = false
+  vim.bo[buf].fixendofline = false
   vim.bo[buf].filetype = 'xxd'
   vim.bo[buf].modified = state.modified
 
@@ -84,6 +128,11 @@ function M.enable()
     buffer = buf,
     desc = 'Write the binary contents represented by the xxd buffer',
     callback = function(event) M.write(event.match) end,
+  })
+  state.cleanup_autocmd = vim.api.nvim_create_autocmd('BufWipeout', {
+    buffer = buf,
+    once = true,
+    callback = function() states[buf] = nil end,
   })
 
   vim.notify('已进入十六进制模式；再次执行 :HexToggle 可退出', vim.log.levels.INFO)
@@ -99,13 +148,35 @@ function M.disable(opts)
   end
 
   local was_modified = vim.bo[buf].modified
-  local ok, err = pcall(run_filter, { '-r' })
+  local ok, err = pcall(function()
+    local raw = filter(buffer_contents(buf), { '-r' })
+    local decoded = with_scratch_file(function(temp)
+      local file = assert(io.open(temp, 'wb'))
+      assert(file:write(raw))
+      file:close()
+      for _, option in ipairs(text_options) do
+        vim.bo[option] = state[option]
+      end
+      local encoding = state.fileencoding ~= '' and state.fileencoding or vim.o.encoding
+      vim.cmd('silent noautocmd keepalt edit ++enc=' .. encoding .. ' ' .. vim.fn.fnameescape(temp))
+      local result = { lines = vim.api.nvim_buf_get_lines(0, 0, -1, false) }
+      for _, option in ipairs(text_options) do
+        result[option] = vim.bo[option]
+      end
+      return result
+    end)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, decoded.lines)
+    for _, option in ipairs(text_options) do
+      state[option] = decoded[option]
+    end
+  end)
   if not ok then
     vim.notify('退出十六进制模式失败，请检查十六进制内容：' .. tostring(err), vim.log.levels.ERROR)
     return
   end
 
   if state.write_autocmd then pcall(vim.api.nvim_del_autocmd, state.write_autocmd) end
+  if state.cleanup_autocmd then pcall(vim.api.nvim_del_autocmd, state.cleanup_autocmd) end
   states[buf] = nil
   restore_options(state)
   vim.bo[buf].modified = was_modified
@@ -119,12 +190,14 @@ function M.write(target)
 
   local view = vim.fn.winsaveview()
   local force = vim.v.cmdbang == 1
+  local hex_contents = buffer_contents(buf)
+  local raw = filter(hex_contents, { '-r' })
   local ok, err = pcall(function()
-    run_filter { '-r' }
+    replace_buffer(buf, raw)
     vim.cmd.write { args = target and { target } or {}, bang = force, mods = { noautocmd = true } }
   end)
 
-  local encoded, encode_err = pcall(run_filter, { '-g', '1' })
+  local encoded, encode_err = pcall(replace_buffer, buf, hex_contents)
   vim.bo[buf].filetype = 'xxd'
   vim.fn.winrestview(view)
 

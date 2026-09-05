@@ -15,9 +15,7 @@ local function read(path)
   file:close()
   return bytes
 end
-local function equal(actual, expected)
-  assert(actual == expected, vim.inspect { actual = actual, expected = expected })
-end
+local function equal(actual, expected) assert(actual == expected, vim.inspect { actual = actual, expected = expected }) end
 local hex = require 'custom.hex'
 local ok, err = xpcall(function()
   local original, copy = root .. '/original.bin', root .. '/copy with spaces.bin'
@@ -37,6 +35,47 @@ local ok, err = xpcall(function()
   vim.cmd.write { args = { copy }, bang = true }
   equal(read(copy), 'DBC\n')
   hex.disable { quiet = true }
+  equal(vim.bo.filetype, '')
+  vim.cmd.bwipeout { bang = true }
+
+  local samples = {
+    crlf = 'ABC\r\nDEF\r\n',
+    no_eol = 'ABC',
+    empty = '',
+    zero_bytes = 'A\0B\r\n\255',
+    utf8_bom = '\239\187\191hello\r\n',
+    utf16 = '\255\254A\0\13\0\10\0',
+    gbk = '\214\208\206\196\r\n',
+  }
+  for name, bytes in pairs(samples) do
+    local path = root .. '/' .. name .. '.bin'
+    write(path, bytes)
+    vim.cmd.edit(path)
+    if name == 'gbk' then vim.cmd 'edit ++enc=gbk' end
+    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    local fileformat, fileencoding, bomb = vim.bo.fileformat, vim.bo.fileencoding, vim.bo.bomb
+    hex.enable()
+    vim.cmd.write()
+    equal(read(path), bytes)
+    hex.disable { quiet = true }
+    equal(vim.bo.filetype, '')
+    equal(vim.bo.fileformat, fileformat)
+    equal(vim.bo.fileencoding, fileencoding)
+    equal(vim.bo.bomb, bomb)
+    assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), lines), name)
+    vim.cmd.bwipeout { bang = true }
+  end
+
+  -- Unsaved edits must be encoded using the buffer's original text options.
+  write(original, 'ABC\r\n')
+  vim.cmd.edit(original)
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'EDITED' })
+  hex.enable()
+  assert(vim.bo.modified)
+  vim.cmd.write()
+  equal(read(original), 'EDITED\r\n')
+  hex.disable { quiet = true }
+  equal(vim.bo.filetype, '')
   vim.cmd.bwipeout { bang = true }
 end, debug.traceback)
 vim.fn.delete(root, 'rf')
