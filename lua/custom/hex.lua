@@ -83,7 +83,7 @@ function M.enable()
   state.write_autocmd = vim.api.nvim_create_autocmd('BufWriteCmd', {
     buffer = buf,
     desc = 'Write the binary contents represented by the xxd buffer',
-    callback = function() M.write() end,
+    callback = function(event) M.write(event.match) end,
   })
 
   vim.notify('已进入十六进制模式；再次执行 :HexToggle 可退出', vim.log.levels.INFO)
@@ -112,16 +112,16 @@ function M.disable(opts)
   if not opts.quiet then vim.notify('已退出十六进制模式', vim.log.levels.INFO) end
 end
 
-function M.write()
+function M.write(target)
   local buf = vim.api.nvim_get_current_buf()
   local state = states[buf]
   if not state then return end
 
   local view = vim.fn.winsaveview()
-  local bang = vim.v.cmdbang == 1 and '!' or ''
+  local force = vim.v.cmdbang == 1
   local ok, err = pcall(function()
     run_filter { '-r' }
-    vim.cmd('noautocmd write' .. bang)
+    vim.cmd.write { args = target and { target } or {}, bang = force, mods = { noautocmd = true } }
   end)
 
   local encoded, encode_err = pcall(run_filter, { '-g', '1' })
@@ -134,8 +134,7 @@ function M.write()
   end
   if not ok then
     vim.bo[buf].modified = true
-    vim.notify('保存十六进制文件失败：' .. tostring(err), vim.log.levels.ERROR)
-    return
+    error('保存十六进制文件失败：' .. tostring(err))
   end
 
   vim.bo[buf].modified = false
