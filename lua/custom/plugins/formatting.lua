@@ -1,30 +1,59 @@
--- 任意粘贴后自动格式化粘贴区域 (formatOnPaste) + 输入触发字符时格式化当前行 (formatOnType)
--- 格式化统一走 conform (配置见 lua/custom/formatting.lua)
--- onPaste 用 TextChangedP 事件覆盖 normal 模式粘贴 (p/P/gp/gP)，无需重映射 p 键；
---   注意：Ex 命令粘贴（如 :put）不触发 TextChangedP，若需覆盖需另行处理
--- onType 属 LSP 原生能力 (conform 不管理)，故保留 LSP 实现
+-- Format actual puts and terminal/GUI pastes, never completion-menu changes.
+-- :put and insert-mode register insertion retain their native behavior.
+local M = {}
+local pending_put
+local paste_start
 
 local augroup = vim.api.nvim_create_augroup('format-paste-type', { clear = true })
 
--- onPaste：粘贴后格式化 `[` ~ `]` 之间的粘贴区域
-vim.api.nvim_create_autocmd('TextChangedP', {
-  group = augroup,
-  callback = function()
-    local bufnr = vim.api.nvim_get_current_buf()
-    local start = vim.api.nvim_buf_get_mark(bufnr, '[')
-    local stop = vim.api.nvim_buf_get_mark(bufnr, ']')
-    -- mark 未设置时跳过；nvim_buf_get_mark 返回 (1-based 行, 0-based 列)，
-    -- 与 conform range 索引一致，直接传递
-    if (start[1] == 0 and start[2] == 0) or (stop[1] == 0 and stop[2] == 0) then return end
-    pcall(require('conform').format, {
+local function snapshot()
+  local buf = vim.api.nvim_get_current_buf()
+  return { buf = buf, tick = vim.api.nvim_buf_get_changedtick(buf) }
+end
+
+local function format_paste(before)
+  if not before or not vim.api.nvim_buf_is_valid(before.buf) then return end
+  local buf = before.buf
+  if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
+  local tick = vim.api.nvim_buf_get_changedtick(buf)
+  if tick == before.tick then return end
+  local start = vim.api.nvim_buf_get_mark(buf, '[')
+  local stop = vim.api.nvim_buf_get_mark(buf, ']')
+  if start[1] == 0 or stop[1] == 0 then return end
+  vim.schedule(function()
+    if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= tick then return end
+    require('conform').format {
+      bufnr = buf,
       async = true,
-      range = {
-        start = { start[1], start[2] },
-        ['end'] = { stop[1], stop[2] },
-      },
-    })
-  end,
-})
+      undojoin = true,
+      range = { start = start, ['end'] = stop },
+    }
+  end)
+end
+
+function M.after_put()
+  local before = pending_put
+  pending_put = nil
+  format_paste(before)
+end
+
+for _, key in ipairs { 'p', 'P', 'gp', 'gP' } do
+  vim.keymap.set({ 'n', 'x' }, key, function()
+    pending_put = snapshot()
+    return key .. '<Cmd>lua require("custom.plugins.formatting").after_put()<CR>'
+  end, { expr = true, desc = 'Paste and format' })
+end
+
+local native_paste = vim.paste
+vim.paste = function(lines, phase)
+  if phase == -1 or phase == 1 then paste_start = vim.fn.getcmdtype() == '' and snapshot() or nil end
+  local result = native_paste(lines, phase)
+  if phase == -1 or phase == 3 or not result then
+    if result then format_paste(paste_start) end
+    paste_start = nil
+  end
+  return result
+end
 
 -- onType：输入触发字符时格式化当前行 (LSP 原生)
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -34,3 +63,5 @@ vim.api.nvim_create_autocmd('LspAttach', {
     if client and client:supports_method('textDocument/onTypeFormatting', event.buf) then vim.lsp.on_type_formatting.enable(true, { client_id = client.id }) end
   end,
 })
+
+return M
