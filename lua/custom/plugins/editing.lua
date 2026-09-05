@@ -1,10 +1,7 @@
--- 文本编辑增强：nvim-surround、pangu.vim（中英文自动加空格）
+-- 文本编辑增强：pangu.vim（中英文自动加空格）
+-- Surround operations use mini.surround from init.lua (sa/sd/sr).
 
 local gh = require('custom.util').gh
-
--- surround
-vim.pack.add { gh 'kylechui/nvim-surround' }
-require('nvim-surround').setup {}
 
 -- pangu
 vim.pack.add { gh 'hotoo/pangu.vim' }
