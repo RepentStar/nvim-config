@@ -39,6 +39,7 @@ local function format_paste(before)
   if not before or not vim.api.nvim_buf_is_valid(before.buf) then return end
   local buf = before.buf
   if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
+  if vim.api.nvim_buf_get_name(buf):match '%.ipynb$' then return end
   local tick = vim.api.nvim_buf_get_changedtick(buf)
   if tick == before.tick then return end
   local range = changed_range(before.lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))

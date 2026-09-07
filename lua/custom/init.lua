@@ -19,6 +19,7 @@ local plugins = {
   'java',
   'minimap',
   'motion',
+  'notebook',
   'rust',
   'terminal',
   'runner',

@@ -26,6 +26,10 @@ end, { desc = 'Jump to previous git [c]hange' })
 
 require('gitsigns').setup {
   on_attach = function(bufnr)
+    -- jupytext presents an .ipynb file as Markdown in memory, so the buffer no
+    -- longer corresponds line-for-line with the JSON tracked by Git.
+    if vim.api.nvim_buf_get_name(bufnr):match '%.ipynb$' then return false end
+
     local function map(mode, l, r, opts)
       opts = opts or {}
       opts.buffer = bufnr

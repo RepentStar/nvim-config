@@ -1,0 +1,101 @@
+-- Run with: nvim --headless -u NONE -i NONE -n -l tests/notebook.lua
+vim.opt.rtp:prepend(vim.fn.getcwd())
+vim.g.mapleader = ' '
+
+local packages
+local jupytext_opts
+local quarto_opts
+local activated = 0
+local ran = {}
+local which_key_specs
+local notebook_path = vim.fn.tempname() .. '.ipynb'
+local buf = vim.api.nvim_create_buf(true, false)
+
+vim.api.nvim_set_current_buf(buf)
+vim.api.nvim_buf_set_name(buf, notebook_path)
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '{', '  "cells": []', '}' })
+vim.bo[buf].filetype = 'json'
+vim.bo[buf].modified = false
+vim.fn.writefile({ '{"metadata":{"kernelspec":{"name":"python3"}},"cells":[],"nbformat":4,"nbformat_minor":5}' }, notebook_path)
+
+vim.pack.add = function(specs) packages = specs end
+package.loaded.jupytext = {
+  setup = function(opts)
+    jupytext_opts = opts
+    vim.api.nvim_create_autocmd('BufReadCmd', {
+      pattern = '*.ipynb',
+      callback = function(event)
+        assert(vim.api.nvim_buf_line_count(event.buf) == 1, 'Startup JSON was not cleared before Jupytext recovery')
+        vim.api.nvim_buf_set_lines(event.buf, 0, -1, false, {
+          '# Notebook',
+          '```python',
+          'print(1)',
+          '```',
+          'text',
+          '```{python}',
+          'print(2)',
+          '```',
+        })
+        vim.bo[event.buf].filetype = 'markdown'
+        vim.bo[event.buf].modified = false
+      end,
+    })
+  end,
+}
+package.loaded.quarto = {
+  setup = function(opts) quarto_opts = opts end,
+  activate = function() activated = activated + 1 end,
+}
+package.loaded['quarto.runner'] = {
+  run_cell = function() table.insert(ran, 'cell') end,
+  run_range = function() table.insert(ran, 'range') end,
+  run_all = function() table.insert(ran, 'all') end,
+}
+package.loaded['which-key'] = { add = function(specs) which_key_specs = specs end }
+
+require 'custom.plugins.notebook'
+
+assert(#packages == 4)
+assert(vim.fn.exists ':JupyterSetup' == 2)
+assert(jupytext_opts.format == 'markdown' and jupytext_opts.update and jupytext_opts.autosync)
+assert(jupytext_opts.async_write == false, 'Jupytext must finish before Molten exports outputs')
+assert(quarto_opts.codeRunner.default_method == 'molten')
+assert(quarto_opts.lspFeatures.chunks == 'all')
+assert(vim.g.molten_image_provider == 'none')
+assert(vim.g.molten_virt_text_output == true)
+if vim.fn.has 'win32' == 1 then assert(vim.env.PYTHONUTF8 == '1') end
+
+assert(activated == 1)
+assert(vim.b[buf].is_jupyter_notebook == true)
+assert(which_key_specs[1][1] == '<leader>j')
+assert(which_key_specs[1].group == '[J]upyter')
+assert(which_key_specs[1].buffer == buf)
+assert(vim.tbl_contains(which_key_specs[1].mode, 'n') and vim.tbl_contains(which_key_specs[1].mode, 'x'))
+local run = vim.fn.maparg(' jr', 'n', false, true)
+assert(type(run.callback) == 'function')
+run.callback()
+assert(ran[1] == 'cell')
+
+vim.api.nvim_win_set_cursor(0, { 3, 0 })
+vim.fn.maparg(' jn', 'n', false, true).callback()
+assert(vim.api.nvim_win_get_cursor(0)[1] == 7)
+vim.fn.maparg(' jp', 'n', false, true).callback()
+assert(vim.api.nvim_win_get_cursor(0)[1] == 3)
+
+local formatting = require 'custom.formatting'
+assert(formatting.format_on_save(buf) == nil, 'Notebook must not be formatted on save')
+
+-- Molten remote functions are lazy and do not satisfy exists('*Function') until
+-- first called. The command alone must be enough for automatic initialization.
+local initialized_kernel
+local imported = false
+vim.api.nvim_create_user_command('MoltenInit', function(opts) initialized_kernel = opts.args end, { nargs = '*' })
+vim.api.nvim_create_user_command('MoltenImportOutput', function() imported = true end, {})
+vim.fn.MoltenAvailableKernels = function() return { 'python3' } end
+vim.fn.writefile({ '{"metadata":{"kernelspec":{"name":"python3"}},"cells":[],"nbformat":4,"nbformat_minor":5}' }, notebook_path)
+vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
+assert(vim.wait(1000, function() return imported end), 'Notebook output import was not scheduled')
+assert(initialized_kernel == 'python3')
+vim.fn.delete(notebook_path)
+
+print 'notebook configuration tests passed'

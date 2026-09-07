@@ -321,6 +321,24 @@ do
         vim.cmd 'TSUpdate'
         return
       end
+
+      if name == 'molten-nvim' then
+        if not ev.data.active then vim.cmd.packadd 'molten-nvim' end
+        local function update_remote_plugins()
+          local ok, err = pcall(vim.cmd.UpdateRemotePlugins)
+          if not ok then
+            vim.notify(
+              'Molten remote plugin registration failed. Install the notebook Python dependencies, then run :UpdateRemotePlugins.\n' .. tostring(err),
+              vim.log.levels.ERROR
+            )
+          end
+        end
+        if vim.v.vim_did_enter == 1 then
+          vim.schedule(update_remote_plugins)
+        else
+          vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = update_remote_plugins })
+        end
+      end
     end,
   })
 end

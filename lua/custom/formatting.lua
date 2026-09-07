@@ -3,6 +3,7 @@
 return {
   notify_on_error = true,
   format_on_save = function(bufnr)
+    if vim.api.nvim_buf_get_name(bufnr):match '%.ipynb$' then return end
     local enabled = { java = true, lua = true, python = true, markdown = true, rust = true }
     if enabled[vim.bo[bufnr].filetype] then return { timeout_ms = 500 } end
   end,

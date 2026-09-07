@@ -71,6 +71,48 @@ markdownlint 和 StyLua；可用 `:MasonToolsInstall` 手动补齐。
 Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
 Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
 
+## Jupyter Notebook
+
+`.ipynb` 文件会通过 Jupytext 以 Markdown 形式显示，保存时再写回合法的
+Notebook JSON；已有输出和 metadata 会保留。Quarto/Otter 为 Markdown 中的
+Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter kernel
+以及执行和保存输出。
+
+首次使用执行 `:JupyterSetup`。该命令通过 `uv` 在
+`stdpath('data')/jupyter` 中创建专用 Python host、安装依赖、注册名为
+`nvim-python3` 的备用 kernel，并生成 Molten 远程插件清单；完成后重启
+Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
+Python 的硬编码。
+
+如果希望复用自行管理的 Python 环境，可在启动 Neovim 前设置
+`NVIM_JUPYTER_PYTHON`，然后执行 `:JupyterSetup`。该解释器需要 Python 3.10+
+且必须是可执行文件。例如 PowerShell：
+
+```powershell
+$env:NVIM_JUPYTER_PYTHON = "D:\venvs\nvim-jupyter\Scripts\python.exe"
+```
+
+可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
+Notebook metadata 中指定的 kernel 必须出现在 `jupyter kernelspec list` 中；未匹配
+时配置会回退到 `nvim-python3`，也可使用 `<Space>ji` 手动选择项目 kernel。
+
+Jupyter 快捷键只在 `.ipynb` buffer 中生效：
+
+- `<Space>ji`：选择或初始化 kernel。
+- `<Space>jr`：运行当前单元；可视模式下运行选区。
+- `<Space>jR`：运行当前单元并移动到下一单元。
+- `<Space>ja`：运行全部单元。
+- `<Space>jn` / `<Space>jp`：跳到下一 / 上一代码单元。
+- `<Space>jo` / `<Space>jh`：进入 / 隐藏输出窗口。
+- `<Space>jc`：清除全部 Molten 输出。
+- `<Space>jx` / `<Space>jX`：中断 / 重启 kernel。
+- `<Space>jv`：使用系统图片查看器打开当前图片输出。
+
+Windows 下 `image.nvim` 不支持原生内联图片，因此默认保留文本虚拟输出，图片
+通过 `<Space>jv` 打开。若以后改用 WezTerm，可再启用 Molten 的 `wezterm`
+图片 provider。Notebook buffer 会禁用 Gitsigns、保存时 Prettier 和粘贴后自动
+格式化，以免转换后的 Markdown 与磁盘中的 JSON 行号错位或被意外重排。
+
 ## GitHub Copilot
 
 Copilot 使用 GitHub 官方的 `copilot.vim` 和插件内置语言服务器，需要 Node.js。
