@@ -56,10 +56,14 @@ package.loaded.quarto = {
   setup = function(opts) quarto_opts = opts end,
   activate = function() activated = activated + 1 end,
 }
+local run_all_multi_lang
 package.loaded['quarto.runner'] = {
   run_cell = function() table.insert(ran, 'cell') end,
   run_range = function() table.insert(ran, 'range') end,
-  run_all = function() table.insert(ran, 'all') end,
+  run_all = function(multi_lang)
+    run_all_multi_lang = multi_lang
+    table.insert(ran, 'all')
+  end,
 }
 package.loaded['which-key'] = { add = function(specs) which_key_specs = specs end }
 
@@ -85,6 +89,12 @@ local run = vim.fn.maparg(' jr', 'n', false, true)
 assert(type(run.callback) == 'function')
 run.callback()
 assert(ran[1] == 'cell')
+
+local run_all = vim.fn.maparg(' ja', 'n', false, true)
+assert(type(run_all.callback) == 'function')
+run_all.callback()
+assert(ran[2] == 'all')
+assert(run_all_multi_lang == true, 'Run-all mapping must include cells from every language')
 
 vim.api.nvim_win_set_cursor(0, { 3, 0 })
 vim.fn.maparg(' jn', 'n', false, true).callback()

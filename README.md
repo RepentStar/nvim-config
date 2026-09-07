@@ -84,6 +84,12 @@ Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter ke
 Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
 Python 的硬编码。
 
+Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专用环境
+承载，而 kernel 默认优先使用用户级 kernelspec。因而，全局 Python 通过
+`python -m ipykernel install --user` 注册的 `python3` 会优先于专用环境自带的
+同名 kernel；其 NumPy 等计算依赖无需重复安装到 Neovim 的 host 环境。若要恢复
+Jupyter 默认的环境优先顺序，可在启动前设置 `JUPYTER_PREFER_ENV_PATH=1`。
+
 如果希望复用自行管理的 Python 环境，可在启动 Neovim 前设置
 `NVIM_JUPYTER_PYTHON`，然后执行 `:JupyterSetup`。该解释器需要 Python 3.10+
 且必须是可执行文件。例如 PowerShell：
