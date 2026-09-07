@@ -7,6 +7,39 @@ local default_env = vim.fs.joinpath(vim.fn.stdpath 'data', 'jupyter')
 local default_python = vim.fs.joinpath(default_env, is_win and 'Scripts' or 'bin', is_win and 'python.exe' or 'python')
 local sibling_jupytext = host_python and vim.fs.joinpath(vim.fs.dirname(host_python), is_win and 'jupytext.exe' or 'jupytext') or ''
 local jupytext = vim.fn.executable(sibling_jupytext) == 1 and sibling_jupytext or vim.fn.exepath 'jupytext'
+local jupytext_available = jupytext ~= ''
+local missing_jupytext_notified = false
+local invalid_notebook_notified = {}
+
+local function valid_notebook_file(path)
+  local stat = vim.uv.fs_stat(path)
+  if not stat then return true end -- Let Jupytext create a new notebook from its template.
+  if stat.type ~= 'file' or stat.size == 0 then return false end
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if not ok then return false end
+  local decoded_ok, notebook = pcall(vim.json.decode, table.concat(lines, '\n'))
+  return decoded_ok and type(notebook) == 'table' and type(notebook.cells) == 'table' and notebook.nbformat ~= nil
+end
+
+local function notify_missing_jupytext()
+  if jupytext_available or missing_jupytext_notified then return end
+  missing_jupytext_notified = true
+  vim.schedule(function()
+    vim.notify(
+      '未找到 jupytext，Notebook 暂以 JSON 打开。安装 uv 后执行 :JupyterSetup，再重启 Neovim。',
+      vim.log.levels.WARN,
+      { title = 'Jupyter Notebook' }
+    )
+  end)
+end
+
+local function notify_invalid_notebook(path)
+  if invalid_notebook_notified[path] then return end
+  invalid_notebook_notified[path] = true
+  vim.schedule(function()
+    vim.notify('该文件为空或不是有效的 Notebook JSON，已跳过 Jupytext 转换：' .. path, vim.log.levels.WARN, { title = 'Jupyter Notebook' })
+  end)
+end
 
 -- Python otherwise follows the active Windows code page. Jupytext can then
 -- decode a valid UTF-8 notebook with surrogate escapes and fail while checking
@@ -33,14 +66,41 @@ vim.g.molten_virt_text_max_lines = 20
 vim.g.molten_virt_text_output = true
 vim.g.molten_wrap_output = true
 
-require('jupytext').setup {
-  jupytext = jupytext ~= '' and jupytext or 'jupytext',
-  format = 'markdown',
-  update = true,
-  autosync = true,
-  -- Molten exports outputs in BufWritePost, after the updated notebook exists.
-  async_write = false,
-}
+-- Do not register the plugin's BufReadCmd until its executable exists. This
+-- keeps first-run setup from becoming an ENOENT startup error.
+if jupytext_available then
+  local jupytext_plugin = require 'jupytext'
+  jupytext_plugin.setup {
+    jupytext = jupytext,
+    format = 'markdown',
+    update = true,
+    autosync = true,
+    -- Molten exports outputs in BufWritePost, after the updated notebook exists.
+    async_write = false,
+  }
+
+  -- jupytext.nvim sends existing empty/malformed files to nbformat, which
+  -- prints a Python traceback. Wrap its reader so invalid files stay readable
+  -- as JSON and receive one concise warning instead.
+  for _, autocmd in ipairs(vim.api.nvim_get_autocmds { group = 'JupytextPlugin', event = 'BufReadCmd' }) do
+    local original_callback = autocmd.callback
+    vim.api.nvim_del_autocmd(autocmd.id)
+    vim.api.nvim_create_autocmd('BufReadCmd', {
+      group = 'JupytextPlugin',
+      pattern = '*.ipynb',
+      desc = 'Safely convert valid .ipynb files through Jupytext',
+      callback = function(args)
+        if args.file:find('^.+://') or valid_notebook_file(args.file) then return original_callback(args) end
+        local ok, lines = pcall(vim.fn.readfile, args.file)
+        vim.api.nvim_buf_set_lines(args.buf, 0, -1, false, ok and #lines > 0 and lines or { '' })
+        vim.bo[args.buf].filetype = 'json'
+        vim.bo[args.buf].modified = false
+        notify_invalid_notebook(args.file)
+        vim.cmd.doautocmd { args = { 'BufReadPost', args.file }, mods = { emsg_silent = true } }
+      end,
+    })
+  end
+end
 
 require('quarto').setup {
   closePreviewOnExit = true,
@@ -67,6 +127,11 @@ local function is_notebook(buf) return vim.api.nvim_buf_get_name(buf):match '%.i
 
 local function recover_json_notebook(buf)
   if not is_notebook(buf) or vim.bo[buf].filetype ~= 'json' or vim.bo[buf].modified then return false end
+  local path = vim.api.nvim_buf_get_name(buf)
+  if not valid_notebook_file(path) then
+    notify_invalid_notebook(path)
+    return false
+  end
   vim.api.nvim_buf_call(buf, function()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '' })
     vim.api.nvim_exec_autocmds('BufReadCmd', { buffer = buf, modeline = false })
@@ -162,6 +227,15 @@ local function initialize_notebook(buf, path)
       return
     end
 
+    -- Molten writes a second connection file below Jupyter's runtime folder,
+    -- but does not create that folder itself on a fresh Windows install.
+    local runtime_dir = vim.env.JUPYTER_RUNTIME_DIR
+    if not runtime_dir and is_win and vim.env.APPDATA then runtime_dir = vim.fs.joinpath(vim.env.APPDATA, 'jupyter', 'runtime') end
+    if runtime_dir and vim.fn.mkdir(runtime_dir, 'p') == -1 then
+      vim.notify('无法创建 Jupyter runtime 目录：' .. runtime_dir, vim.log.levels.ERROR)
+      return
+    end
+
     local kernel = notebook_kernel(path)
     local ok, available = pcall(vim.fn.MoltenAvailableKernels)
     if ok and (not kernel or not vim.tbl_contains(available, kernel)) and vim.tbl_contains(available, 'nvim-python3') then kernel = 'nvim-python3' end
@@ -249,6 +323,10 @@ vim.api.nvim_create_autocmd('BufReadPost', {
   pattern = '*.ipynb',
   nested = true,
   callback = function(event)
+    if not jupytext_available then
+      notify_missing_jupytext()
+      return
+    end
     -- The first command-line file uses the read path selected before init.lua
     -- finishes, so a newly registered BufReadCmd cannot intercept it. Convert
     -- that untouched JSON buffer now; Jupytext emits a nested BufReadPost when
@@ -273,7 +351,13 @@ vim.api.nvim_create_autocmd('BufWritePost', {
 -- notebook as JSON. Re-run the newly registered reader for untouched buffers.
 local function recover_loaded_notebooks()
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.api.nvim_buf_is_loaded(buf) then recover_json_notebook(buf) end
+    if vim.api.nvim_buf_is_loaded(buf) and is_notebook(buf) then
+      if jupytext_available then
+        recover_json_notebook(buf)
+      else
+        notify_missing_jupytext()
+      end
+    end
   end
 end
 

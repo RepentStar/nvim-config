@@ -9,6 +9,14 @@ local activated = 0
 local ran = {}
 local which_key_specs
 local notebook_path = vim.fn.tempname() .. '.ipynb'
+local fake_bin = vim.fn.tempname()
+local old_runtime_dir = vim.env.JUPYTER_RUNTIME_DIR
+vim.fn.mkdir(fake_bin, 'p')
+local fake_jupytext = vim.fs.joinpath(fake_bin, vim.fn.has 'win32' == 1 and 'jupytext.exe' or 'jupytext')
+vim.fn.writefile({}, fake_jupytext)
+if vim.fn.has 'win32' ~= 1 then vim.fn.setfperm(fake_jupytext, 'rwx------') end
+vim.g.python3_host_prog = vim.fs.joinpath(fake_bin, vim.fn.has 'win32' == 1 and 'python.exe' or 'python')
+vim.env.JUPYTER_RUNTIME_DIR = vim.fs.joinpath(fake_bin, 'runtime')
 local buf = vim.api.nvim_create_buf(true, false)
 
 vim.api.nvim_set_current_buf(buf)
@@ -22,7 +30,9 @@ vim.pack.add = function(specs) packages = specs end
 package.loaded.jupytext = {
   setup = function(opts)
     jupytext_opts = opts
+    vim.api.nvim_create_augroup('JupytextPlugin', { clear = true })
     vim.api.nvim_create_autocmd('BufReadCmd', {
+      group = 'JupytextPlugin',
       pattern = '*.ipynb',
       callback = function(event)
         assert(vim.api.nvim_buf_line_count(event.buf) == 1, 'Startup JSON was not cleared before Jupytext recovery')
@@ -96,6 +106,9 @@ vim.fn.writefile({ '{"metadata":{"kernelspec":{"name":"python3"}},"cells":[],"nb
 vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
 assert(vim.wait(1000, function() return imported end), 'Notebook output import was not scheduled')
 assert(initialized_kernel == 'python3')
+assert(vim.fn.isdirectory(vim.env.JUPYTER_RUNTIME_DIR) == 1, 'Jupyter runtime directory was not created')
 vim.fn.delete(notebook_path)
+vim.env.JUPYTER_RUNTIME_DIR = old_runtime_dir
+vim.fn.delete(fake_bin, 'rf')
 
 print 'notebook configuration tests passed'
