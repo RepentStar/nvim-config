@@ -8,6 +8,7 @@ M.parsers = {
   'cpp',
   'diff',
   'html',
+  'java',
   'javascript',
   'json',
   'lua',

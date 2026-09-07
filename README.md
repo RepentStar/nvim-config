@@ -10,6 +10,7 @@ External Requirements:
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
     - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
 - Language Setup:
+    - Java 开发需要 JDK 21 或更新版本来启动 `jdtls`（项目本身仍可使用 JDK 8+）
     - If you want to write Typescript, you need `npm`
     - If you want to write Golang, you will need `go`
     - etc.
@@ -69,3 +70,41 @@ Rust 发布版示例：
 markdownlint 和 StyLua；可用 `:MasonToolsInstall` 手动补齐。
 Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
 Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
+
+## Java 开发
+
+首次启动后执行 `:JavaSetup`（或等待 Mason 自动安装完成），然后重启
+Neovim。配置会安装 `jdtls`、Java 调试器和测试扩展，并按 Maven、Gradle
+或 Git 项目根目录为每个项目创建独立的 LSP 索引。`jdtls` 自身要求用于
+启动它的 Java 为 JDK 21+。配置依次检查 `JDTLS_JAVA_HOME`、`JAVA_HOME`、
+PATH 和常见系统安装目录；环境变量指定的 JDK 优先，否则自动选用找到的
+最新 JDK。推荐用
+`JDTLS_JAVA_HOME` 单独指定启动 jdtls 的 JDK。项目使用的其他 JDK 可通过
+`:JdtSetRuntime` 选择。
+
+所有语言共用的运行快捷键保持不变：
+
+- `<Space>rr`：按通用 runner 规则运行项目或当前文件。
+- `<Space>rf`：运行当前文件（Java 使用 source-file mode）。
+- `<Space>rp`：仅运行或构建识别到的项目。
+- `<Space>rc`：关闭运行窗口。
+- `<Space>rF` / `<Space>rt`：在浮窗 / 标签页中运行当前文件。
+
+Java 专属快捷键：
+
+- `<Space>Jr`：通过 jdtls 运行 main class（多个入口时会要求选择）。
+- `<Space>Jt` / `<Space>JT`：运行光标附近的测试 / 当前测试类。
+- `<Space>dj`：调试 main class。
+- `<Space>dt` / `<Space>dT`：调试光标附近的测试 / 当前测试类。
+- `<Space>Jo`：整理 imports。
+- `<Space>Ju`：重新载入 Maven/Gradle 项目配置。
+- `<Space>Jv`：选择项目 Java runtime。
+- `<Space>Jh` / `<Space>Js`：检查环境 / 安装缺少的 Java 工具。
+
+`<leader>r` 是所有语言共用的 runner，不会被 Java buffer-local 映射覆盖；
+`<leader>d` 用于调试，`<leader>J` 用于 Java 专属运行和维护操作。代码
+格式化继续使用 `<Space>f`，由 `jdtls` 完成。
+
+若新机器上尚无 `jdtls` 或 JDK 21，Java 缓冲区不会启动 LSP，但配置仍
+保留 `<Space>rf`，找到任意 JDK 11+ 时会回退到单文件运行。完全找不到
+Java 时会显示安装及环境变量提示；可随时运行 `:JavaHealth` 重新检查。

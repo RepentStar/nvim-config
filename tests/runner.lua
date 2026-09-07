@@ -8,6 +8,7 @@ vim.pack.add = function() end
 package.loaded.code_runner = { setup = function(opts) options = opts end }
 package.loaded['which-key'] = { add = function() end }
 package.loaded.toggleterm = { setup = function() end, exec = function(command) project_command = command end }
+package.loaded['custom.java'] = { find_runtime = function() return { executable = [[C:\jdk path\bin\java.exe]] } end }
 local root = vim.fn.tempname() .. " space ' dollar$"
 vim.fn.mkdir(root, 'p')
 local old_temp = vim.env.TEMP
@@ -16,6 +17,7 @@ local ok, err = xpcall(function()
   require 'custom.plugins.terminal'
   require 'custom.plugins.runner'
   assert(options.filetype.ps1 == vim.o.shell .. ' -NoProfile -File')
+  assert(options.filetype.java() == [[& "C:\jdk path\bin\java.exe"]])
   local source = root .. '/hello.c'
   vim.fn.writefile({ '#include <stdio.h>', 'int main(void) { puts("RUNNER_OK"); return 0; }' }, source)
   vim.cmd.edit(source)

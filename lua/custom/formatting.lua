@@ -3,7 +3,7 @@
 return {
   notify_on_error = true,
   format_on_save = function(bufnr)
-    local enabled = { lua = true, python = true, markdown = true, rust = true }
+    local enabled = { java = true, lua = true, python = true, markdown = true, rust = true }
     if enabled[vim.bo[bufnr].filetype] then return { timeout_ms = 500 } end
   end,
   default_format_opts = { lsp_format = 'fallback' },
@@ -13,6 +13,7 @@ return {
     python = { 'black', lsp_format = 'never' },
     c = { 'clang_format' },
     cpp = { 'clang_format' },
+    java = { lsp_format = 'fallback' },
     sh = { 'shfmt' },
     markdown = { 'prettierd', 'prettier', stop_after_first = true },
     javascript = { 'prettierd', 'prettier', stop_after_first = true },

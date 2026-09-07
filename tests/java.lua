@@ -1,0 +1,115 @@
+-- Run with: nvim --headless -u NONE -i NONE -n -l tests/java.lua
+vim.opt.rtp:prepend(vim.fn.getcwd())
+
+vim.g.mapleader = ' '
+vim.pack.add = function() end
+local which_key_spec
+package.loaded['which-key'] = { add = function(spec) which_key_spec = spec end }
+
+local runtime_module = require 'custom.java'
+assert(runtime_module.parse_major_version 'openjdk version "21.0.8"' == 21)
+assert(runtime_module.parse_major_version 'java version "1.8.0_402"' == 8)
+local real_runtimes = runtime_module.runtimes
+runtime_module.runtimes = function()
+  return {
+    { source = 'PATH', major = 25 },
+    { source = 'JDTLS_JAVA_HOME', major = 21 },
+  }
+end
+assert(runtime_module.find_runtime(21).source == 'JDTLS_JAVA_HOME')
+runtime_module.runtimes = real_runtimes
+
+local runtime_available = true
+package.loaded['custom.java'] = {
+  find_runtime = function(minimum)
+    if not runtime_available or minimum > 21 then return nil end
+    return { executable = [[C:\jdk-21\bin\java.exe]], home = [[C:\jdk-21]], major = 21, source = 'test' }
+  end,
+  runtimes = function() return {} end,
+}
+
+local captured
+package.loaded.jdtls = {
+  start_or_attach = function(config, opts)
+    captured = config
+    assert(opts.dap.hotcodereplace == 'auto')
+    config.on_attach(nil, vim.api.nvim_get_current_buf())
+  end,
+  test_nearest_method = function() end,
+  test_class = function() end,
+  organize_imports = function() end,
+}
+
+local jdtls_available = true
+local executable = vim.fn.executable
+local exepath = vim.fn.exepath
+vim.fn.executable = function(name)
+  if name == 'jdtls' then return jdtls_available and 1 or 0 end
+  return executable(name)
+end
+vim.fn.exepath = function(name)
+  if name == 'jdtls' then return 'jdtls-test' end
+  return exepath(name)
+end
+
+local root = vim.fn.tempname() .. '-java-project'
+vim.fn.mkdir(vim.fs.joinpath(root, 'src'), 'p')
+vim.fn.writefile({ '<project />' }, vim.fs.joinpath(root, 'pom.xml'))
+local source = vim.fs.joinpath(root, 'src', 'Main.java')
+vim.fn.writefile({ 'class Main { public static void main(String[] args) {} }' }, source)
+
+local ok, err = xpcall(function()
+  local java = require 'custom.plugins.java'
+  vim.cmd.edit(source)
+  vim.bo.filetype = 'java'
+  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+
+  assert(captured, 'jdtls was not started')
+  assert(captured.root_dir == vim.fs.normalize(root), captured.root_dir)
+  assert(captured.cmd[1] == 'jdtls-test')
+  assert(captured.cmd[2] == '-data')
+  assert(captured.cmd[3] == java.workspace_dir(vim.fs.normalize(root)))
+  assert(captured.cmd_env.JAVA_HOME == [[C:\jdk-21]])
+  assert(vim.fn.maparg('<leader>rr', 'n', false, true).buffer ~= 1)
+  assert(vim.fn.maparg('<leader>rt', 'n', false, true).buffer ~= 1)
+  assert(vim.fn.maparg('<leader>Jr', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Jt', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>JT', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>dj', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>dt', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Jo', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Ju', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>rd', 'n', false, true).lhs == nil)
+  assert(vim.fn.maparg('<leader>ro', 'n', false, true).lhs == nil)
+
+  local bundles = java.extension_bundles()
+  assert(#bundles >= 2, 'Java debug/test bundles are missing')
+  for _, bundle in ipairs(bundles) do
+    local name = vim.fs.basename(bundle)
+    assert(name ~= 'com.microsoft.java.test.runner-jar-with-dependencies.jar')
+    assert(name ~= 'jacocoagent.jar')
+  end
+
+  jdtls_available = false
+  runtime_available = false
+  vim.cmd.enew()
+  vim.api.nvim_buf_set_name(0, vim.fs.joinpath(root, 'src', 'Fallback.java'))
+  vim.bo.filetype = 'java'
+  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  assert(vim.fn.maparg('<leader>rr', 'n', false, true).buffer ~= 1)
+  assert(vim.fn.maparg('<leader>rf', 'n', false, true).buffer ~= 1)
+  assert(vim.fn.maparg('<leader>Jr', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Jh', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Js', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Jo', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Ju', 'n', false, true).buffer == 1)
+  assert(vim.fn.maparg('<leader>Jv', 'n', false, true).buffer == 1)
+  assert(which_key_spec[1][1] == '<leader>J')
+  assert(#which_key_spec == 9)
+end, debug.traceback)
+
+vim.fn.executable = executable
+vim.fn.exepath = exepath
+vim.fn.delete(root, 'rf')
+if not ok then error(err) end
+print 'Java configuration tests passed'

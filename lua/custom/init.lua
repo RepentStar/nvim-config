@@ -15,6 +15,7 @@ local plugins = {
   'editing',
   'formatting',
   'git',
+  'java',
   'minimap',
   'motion',
   'rust',

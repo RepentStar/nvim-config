@@ -2,6 +2,7 @@
 
 local gh = require('custom.util').gh
 local get_python_path = require('custom.util').get_python_path
+local java_runtime = require 'custom.java'
 local is_win = vim.fn.has 'win32' == 1
 
 vim.pack.add { gh 'CRAG666/code_runner.nvim' }
@@ -12,6 +13,13 @@ local function runner_python()
   if not py then return 'python -u' end
   if is_win then return ('& "%s" -u'):format(py:gsub('"', '`"')) end
   return vim.fn.shellescape(py) .. ' -u'
+end
+
+local function runner_java()
+  local runtime = java_runtime.find_runtime(11)
+  if not runtime then return 'java' end
+  if is_win then return ('& "%s"'):format(runtime.executable:gsub('"', '`"')) end
+  return vim.fn.shellescape(runtime.executable)
 end
 
 -- Windows 没有 /tmp，用 TEMP；Unix 用 /tmp
@@ -126,6 +134,9 @@ require('code_runner').setup {
 
     -- Go
     go = 'go run',
+
+    -- Java 11+ source-file mode（完整项目可由 jdtls 的 <leader>Jr 运行）
+    java = runner_java,
 
     -- JS / TS
     javascript = 'node',
