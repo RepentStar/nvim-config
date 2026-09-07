@@ -71,6 +71,20 @@ markdownlint 和 StyLua；可用 `:MasonToolsInstall` 手动补齐。
 Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
 Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
 
+## GitHub Copilot
+
+Copilot 使用 GitHub 官方的 `copilot.vim` 和插件内置语言服务器，需要 Node.js。
+当前 Node.js 22.11 会为 Copilot 自动启用实验性 SQLite（更新至较新的 Node.js
+后该参数仍可兼容）。
+首次使用时执行 `:Copilot setup`，根据提示完成 GitHub 授权；可用
+`:Copilot status` 检查连接状态。
+
+- `<Space>tc`：全局启用或停用 Copilot。
+- `<Space>ta`：启用或停用当前缓冲区的 Copilot。
+- `<Space>tp`：打开建议面板。
+- `<M-l>` / `<M-w>` / `<M-j>`：接受整条 / 一个单词 / 一行建议。
+- `<M-[>` / `<M-]>`：切换上一条 / 下一条建议，`<C-]>` 关闭建议。
+
 ## Java 开发
 
 首次启动后执行 `:JavaSetup`（或等待 Mason 自动安装完成），然后重启

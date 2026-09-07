@@ -11,6 +11,7 @@ require 'custom.hex'
 
 local plugins = {
   'buffers',
+  'copilot',
   'debug',
   'editing',
   'formatting',
