@@ -80,15 +80,15 @@ Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter ke
 
 首次使用执行 `:JupyterSetup`。该命令通过 `uv` 在
 `stdpath('data')/jupyter` 中创建专用 Python host、安装依赖、注册名为
-`nvim-python3` 的备用 kernel，并生成 Molten 远程插件清单；完成后重启
+`nvim-python3` 的备用 kernel，并将当前工作区使用的 Python 注册为
+`nvim-python` 计算 kernel；随后生成 Molten 远程插件清单，完成后重启
 Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
 Python 的硬编码。
 
 Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专用环境
-承载，而 kernel 默认优先使用用户级 kernelspec。因而，全局 Python 通过
-`python -m ipykernel install --user` 注册的 `python3` 会优先于专用环境自带的
-同名 kernel；其 NumPy 等计算依赖无需重复安装到 Neovim 的 host 环境。若要恢复
-Jupyter 默认的环境优先顺序，可在启动前设置 `JUPYTER_PREFER_ENV_PATH=1`。
+承载，代码则默认交给 `nvim-python`。Notebook 即使保存了通用 `python3` 或旧的
+`nvim-python3` metadata，也会自动改用该计算 kernel；其 NumPy 等计算依赖无需
+重复安装到 Neovim 的 host 环境。
 
 如果希望复用自行管理的 Python 环境，可在启动 Neovim 前设置
 `NVIM_JUPYTER_PYTHON`，然后执行 `:JupyterSetup`。该解释器需要 Python 3.10+
@@ -98,9 +98,17 @@ Jupyter 默认的环境优先顺序，可在启动前设置 `JUPYTER_PREFER_ENV_
 $env:NVIM_JUPYTER_PYTHON = "D:\venvs\nvim-jupyter\Scripts\python.exe"
 ```
 
+计算 kernel 默认与 Python LSP/运行器一样，依次选择已激活环境、项目 `.venv`
+和 PATH 中的 Python。也可单独指定后再运行 `:JupyterSetup`：
+
+```powershell
+$env:NVIM_JUPYTER_KERNEL_PYTHON = "C:\Program Files\Python314\python.exe"
+```
+
 可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
 Notebook metadata 中指定的 kernel 必须出现在 `jupyter kernelspec list` 中；未匹配
-时配置会回退到 `nvim-python3`，也可使用 `<Space>ji` 手动选择项目 kernel。
+时配置依次回退到 `nvim-python`、`python3` 和隔离备用 kernel，也可使用
+`<Space>ji` 手动选择项目 kernel。
 
 Jupyter 快捷键只在 `.ipynb` buffer 中生效：
 

@@ -111,11 +111,11 @@ local initialized_kernel
 local imported = false
 vim.api.nvim_create_user_command('MoltenInit', function(opts) initialized_kernel = opts.args end, { nargs = '*' })
 vim.api.nvim_create_user_command('MoltenImportOutput', function() imported = true end, {})
-vim.fn.MoltenAvailableKernels = function() return { 'python3' } end
+vim.fn.MoltenAvailableKernels = function() return { 'nvim-python', 'python3', 'nvim-python3' } end
 vim.fn.writefile({ '{"metadata":{"kernelspec":{"name":"python3"}},"cells":[],"nbformat":4,"nbformat_minor":5}' }, notebook_path)
 vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
 assert(vim.wait(1000, function() return imported end), 'Notebook output import was not scheduled')
-assert(initialized_kernel == 'python3')
+assert(initialized_kernel == 'nvim-python', 'Generic Python kernels must be redirected to the computation kernel')
 assert(vim.fn.isdirectory(vim.env.JUPYTER_RUNTIME_DIR) == 1, 'Jupyter runtime directory was not created')
 vim.fn.delete(notebook_path)
 vim.env.JUPYTER_RUNTIME_DIR = old_runtime_dir

@@ -43,8 +43,11 @@ function M.get_python_path(workspace)
   end
 
   -- 4) 都没找到, 回退到 PATH 里的 python
-  local fallback = vim.fn.exepath 'python3'
-  if fallback == '' then fallback = vim.fn.exepath 'python' end
+  -- Windows commonly exposes a Microsoft Store `python3.exe` app-execution
+  -- alias even when the real installation is available as `python.exe`.
+  -- Prefer the latter there so callers do not select the launcher stub.
+  local fallback = vim.fn.exepath(is_win and 'python' or 'python3')
+  if fallback == '' then fallback = vim.fn.exepath(is_win and 'python3' or 'python') end
   return fallback ~= '' and fallback or nil
 end
 

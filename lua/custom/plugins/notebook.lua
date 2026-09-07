@@ -1,6 +1,7 @@
 -- Jupyter notebooks: jupytext conversion, Quarto cell semantics and Molten execution.
 
 local gh = require('custom.util').gh
+local get_python_path = require('custom.util').get_python_path
 local is_win = vim.fn.has 'win32' == 1
 local host_python = vim.g.python3_host_prog
 local default_env = vim.fs.joinpath(vim.fn.stdpath 'data', 'jupyter')
@@ -161,6 +162,33 @@ local function finish_setup(python)
   vim.notify('Jupyter 环境和 Molten 清单已就绪；请重启 Neovim', vim.log.levels.INFO)
 end
 
+local function register_execution_kernel(host_python)
+  local configured = vim.env.NVIM_JUPYTER_KERNEL_PYTHON
+  local kernel_python = configured and vim.fn.expand(configured) or get_python_path(vim.fn.getcwd())
+  if not kernel_python or vim.fn.executable(kernel_python) ~= 1 then
+    local detail = configured and ('：' .. kernel_python) or ''
+    vim.notify('未找到可执行的 Notebook Python' .. detail .. '；仅注册隔离备用 kernel', vim.log.levels.WARN)
+    finish_setup(host_python)
+    return
+  end
+
+  vim.system(
+    { kernel_python, '-m', 'ipykernel', 'install', '--user', '--name', 'nvim-python', '--display-name', 'Python (Neovim)' },
+    { text = true },
+    function(result)
+      vim.schedule(function()
+        if result.code ~= 0 then
+          vim.notify(
+            '计算 kernel 注册失败；请在目标 Python 中安装 ipykernel：\n' .. (result.stderr or result.stdout or ''),
+            vim.log.levels.WARN
+          )
+        end
+        finish_setup(host_python)
+      end)
+    end
+  )
+end
+
 local function install_notebook_packages(python)
   local packages = { 'pynvim', 'jupyter-client', 'jupytext', 'nbformat', 'pillow', 'cairosvg', 'pnglatex', 'ipykernel' }
   local command = { 'uv', 'pip', 'install', '--python', python }
@@ -180,7 +208,7 @@ local function install_notebook_packages(python)
             if kernel_result.code ~= 0 then
               vim.notify('依赖已安装，但备用 kernel 注册失败：\n' .. (kernel_result.stderr or kernel_result.stdout or ''), vim.log.levels.WARN)
             end
-            finish_setup(python)
+            register_execution_kernel(python)
           end)
         end
       )
@@ -238,7 +266,20 @@ local function initialize_notebook(buf, path)
 
     local kernel = notebook_kernel(path)
     local ok, available = pcall(vim.fn.MoltenAvailableKernels)
-    if ok and (not kernel or not vim.tbl_contains(available, kernel)) and vim.tbl_contains(available, 'nvim-python3') then kernel = 'nvim-python3' end
+    if ok then
+      -- The generic `python3` kernelspec resolves inside Molten's isolated
+      -- host, and `nvim-python3` names that host explicitly. Never execute
+      -- Python cells in either one when the computation kernel is available.
+      if not kernel or kernel == 'python3' or kernel == 'nvim-python3' or not vim.tbl_contains(available, kernel) then
+        if vim.tbl_contains(available, 'nvim-python') then
+          kernel = 'nvim-python'
+        elseif vim.tbl_contains(available, 'python3') then
+          kernel = 'python3'
+        elseif vim.tbl_contains(available, 'nvim-python3') then
+          kernel = 'nvim-python3'
+        end
+      end
+    end
     if not ok or not kernel or not vim.tbl_contains(available, kernel) then
       vim.notify(('Notebook kernel %q 不可用；请按 <leader>ji 手动选择'):format(kernel or 'unknown'), vim.log.levels.WARN)
       return
