@@ -3,6 +3,7 @@ local gh = require('custom.util').gh
 vim.pack.add { gh 'akinsho/git-conflict.nvim' }
 require('git-conflict').setup { default_mappings = false }
 
+require('which-key').add { { '<leader>c', group = 'Git [C]onflict' } }
 vim.keymap.set('n', '<leader>co', '<Plug>(git-conflict-ours)', { desc = 'Conflict: choose ours' })
 vim.keymap.set('n', '<leader>ct', '<Plug>(git-conflict-theirs)', { desc = 'Conflict: choose theirs' })
 vim.keymap.set('n', '<leader>cb', '<Plug>(git-conflict-both)', { desc = 'Conflict: choose both' })
