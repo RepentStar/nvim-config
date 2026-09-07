@@ -13,6 +13,22 @@ local function reset()
   vim.fn.setreg('a', 'XYZ', 'v')
   calls = {}
 end
+
+local python = [[def calc_sum( a , b ):
+    total=a+b
+    res = total * 2
+
+    if res>10:
+        print( "result > 10" )
+    else:
+            print('result <= 10')
+    return res
+
+
+data = [1,2,  3,4,5 ]
+for item in data:
+    val = item **2
+    print( item , val )]]
 for _, key in ipairs { 'p', 'P', 'gp', 'gP' } do
   reset()
   keys('"a2' .. key)
@@ -39,6 +55,13 @@ vim.api.nvim_paste('THREE', false, 3)
 vim.wait(20, function() return #calls == 1 end)
 assert(#calls == 1)
 assert(calls[1].range.start[1] == 1 and calls[1].range['end'][1] == 3)
+vim.cmd.enew { bang = true }
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { '' })
+vim.bo.filetype = 'python'
+calls = {}
+assert(vim.api.nvim_paste(python, false, -1))
+vim.wait(20, function() return #calls == 1 end)
+assert(calls[1].range == nil, 'Python paste must use whole-buffer Black formatting')
 reset()
 vim.api.nvim_exec_autocmds('TextChangedP', {})
 assert(#calls == 0)

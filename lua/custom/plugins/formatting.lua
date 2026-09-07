@@ -8,7 +8,31 @@ local augroup = vim.api.nvim_create_augroup('format-paste-type', { clear = true 
 
 local function snapshot()
   local buf = vim.api.nvim_get_current_buf()
-  return { buf = buf, tick = vim.api.nvim_buf_get_changedtick(buf) }
+  return {
+    buf = buf,
+    tick = vim.api.nvim_buf_get_changedtick(buf),
+    lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false),
+  }
+end
+
+local function changed_range(before, after)
+  local prefix = 0
+  local common = math.min(#before, #after)
+  while prefix < common and before[prefix + 1] == after[prefix + 1] do
+    prefix = prefix + 1
+  end
+
+  local suffix = 0
+  while suffix < common - prefix and before[#before - suffix] == after[#after - suffix] do
+    suffix = suffix + 1
+  end
+
+  local last = #after - suffix
+  if last < prefix + 1 then return nil end
+  return {
+    start = { prefix + 1, 0 },
+    ['end'] = { last, #after[last] },
+  }
 end
 
 local function format_paste(before)
@@ -17,17 +41,20 @@ local function format_paste(before)
   if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
   local tick = vim.api.nvim_buf_get_changedtick(buf)
   if tick == before.tick then return end
-  local start = vim.api.nvim_buf_get_mark(buf, '[')
-  local stop = vim.api.nvim_buf_get_mark(buf, ']')
-  if start[1] == 0 or stop[1] == 0 then return end
+  local range = changed_range(before.lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
+  if not range then return end
   vim.schedule(function()
     if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= tick then return end
-    require('conform').format {
+    local opts = {
       bufnr = buf,
       async = true,
       undojoin = true,
-      range = { start = start, ['end'] = stop },
     }
+    -- Black has no native range support in Conform. Passing a range makes
+    -- Conform crop the whole-file diff, which can delete lines around a
+    -- linewise paste. Apply Black's result to the whole Python buffer.
+    if vim.bo[buf].filetype ~= 'python' then opts.range = range end
+    require('conform').format(opts)
   end)
 end
 
