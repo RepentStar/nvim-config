@@ -230,6 +230,9 @@ pcall(function()
   local is_java_buffer = function() return vim.bo.filetype == 'java' end
   require('which-key').add {
     { '<leader>J', group = '[J]ava', cond = is_java_buffer },
+    { '<leader>dj', desc = 'Java: Debug main class', cond = is_java_buffer },
+    { '<leader>dt', desc = 'Java: Debug nearest test', cond = is_java_buffer },
+    { '<leader>dT', desc = 'Java: Debug test class', cond = is_java_buffer },
     { '<leader>Jh', desc = '[H]ealth', cond = is_java_buffer },
     { '<leader>Jo', desc = '[O]rganize imports', cond = is_java_buffer },
     { '<leader>Jr', desc = '[R]un main class', cond = is_java_buffer },

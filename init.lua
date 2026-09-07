@@ -369,7 +369,17 @@ do
     delay = 0,
     icons = { mappings = vim.g.have_nerd_font },
     triggers = {
-      { '<auto>', mode = 'nxso' },
+      -- Keep automatic discovery enabled in every mode supported by
+      -- which-key.  Prefixes which are built into Vim need explicit triggers:
+      -- automatic triggers deliberately do not shadow built-in mappings.
+      { '<auto>', mode = 'nixsotc' },
+      { '<C-w>', mode = { 'n', 'x' } },
+      { 'g', mode = { 'n', 'x' } },
+      { 'z', mode = { 'n', 'x' } },
+      { '[', mode = 'n' },
+      { ']', mode = 'n' },
+      { 'a', mode = { 'x', 'o' } },
+      { 'i', mode = { 'x', 'o' } },
       { 's', mode = { 'n', 'x' } },
     },
 
