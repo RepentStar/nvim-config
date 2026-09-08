@@ -3,6 +3,12 @@
 local M = {}
 local is_win = vim.fn.has 'win32' == 1
 local executable_name = is_win and 'java.exe' or 'java'
+local cache = {}
+local pending = {}
+
+local function cache_key() return table.concat({ vim.env.JDTLS_JAVA_HOME or '', vim.env.JAVA_HOME or '', vim.env.PATH or '' }, '\n') end
+
+function M.clear_cache() cache = {} end
 
 ---@param output string
 ---@return integer?
@@ -25,12 +31,12 @@ local function standard_patterns()
   if is_win then
     local local_apps = vim.env.LOCALAPPDATA or ''
     return {
-      'C:/Program Files/Java/*/bin/java.exe',
-      'C:/Program Files/Eclipse Adoptium/*/bin/java.exe',
-      'C:/Program Files/Microsoft/jdk-*/bin/java.exe',
-      'C:/Program Files/Amazon Corretto/jdk*/bin/java.exe',
-      'C:/Program Files/BellSoft/LibericaJDK-*/bin/java.exe',
-      'C:/Program Files/Zulu/zulu-*/bin/java.exe',
+      (vim.env.ProgramFiles or 'C:/Program Files') .. '/Java/*/bin/java.exe',
+      (vim.env.ProgramFiles or 'C:/Program Files') .. '/Eclipse Adoptium/*/bin/java.exe',
+      (vim.env.ProgramFiles or 'C:/Program Files') .. '/Microsoft/jdk-*/bin/java.exe',
+      (vim.env.ProgramFiles or 'C:/Program Files') .. '/Amazon Corretto/jdk*/bin/java.exe',
+      (vim.env.ProgramFiles or 'C:/Program Files') .. '/BellSoft/LibericaJDK-*/bin/java.exe',
+      (vim.env.ProgramFiles or 'C:/Program Files') .. '/Zulu/zulu-*/bin/java.exe',
       local_apps ~= '' and vim.fs.joinpath(local_apps, 'Programs', 'Eclipse Adoptium', '*', 'bin', 'java.exe') or nil,
     }
   end
@@ -54,7 +60,7 @@ local function add_candidate(candidates, seen, path, source)
 end
 
 ---@return table[]
-function M.runtimes()
+local function candidates()
   local candidates, seen = {}, {}
   add_candidate(candidates, seen, java_from_home(vim.env.JDTLS_JAVA_HOME), 'JDTLS_JAVA_HOME')
   add_candidate(candidates, seen, java_from_home(vim.env.JAVA_HOME), 'JAVA_HOME')
@@ -69,12 +75,71 @@ function M.runtimes()
   end
 
   for _, candidate in ipairs(candidates) do
-    local result = vim.system({ candidate.executable, '-version' }, { text = true }):wait(3000)
-    local output = (result.stdout or '') .. '\n' .. (result.stderr or '')
-    candidate.major = M.parse_major_version(output)
     candidate.home = vim.fs.dirname(vim.fs.dirname(candidate.executable))
+    local ok, lines = pcall(vim.fn.readfile, vim.fs.joinpath(candidate.home, 'release'))
+    if ok then
+      local version = table.concat(lines, '\n'):match 'JAVA_VERSION="([^"]+)"'
+      if version then candidate.major = M.parse_major_version('java version "' .. version .. '"') end
+    end
   end
   return candidates
+end
+
+local function read_version(candidate, result)
+  if result.code == 0 then candidate.major = M.parse_major_version((result.stdout or '') .. '\n' .. (result.stderr or '')) end
+end
+
+function M.runtimes()
+  local key = cache_key()
+  if cache[key] then return cache[key] end
+  local found = candidates()
+  for _, candidate in ipairs(found) do
+    if not candidate.major then
+      local ok, result = pcall(function() return vim.system({ candidate.executable, '-version' }, { text = true }):wait(3000) end)
+      if ok then read_version(candidate, result) end
+    end
+  end
+  cache[key] = found
+  return found
+end
+
+-- FileType never waits for a JVM; concurrent Java buffers share one discovery.
+function M.runtimes_async(callback)
+  local key = cache_key()
+  if cache[key] then
+    callback(cache[key])
+    return
+  end
+  if pending[key] then
+    table.insert(pending[key], callback)
+    return
+  end
+  pending[key] = { callback }
+  local found = candidates()
+  local remaining = 1
+  local function finish()
+    remaining = remaining - 1
+    if remaining ~= 0 then return end
+    cache[key] = found
+    local callbacks = pending[key]
+    pending[key] = nil
+    for _, cb in ipairs(callbacks) do
+      cb(found)
+    end
+  end
+  for _, candidate in ipairs(found) do
+    if not candidate.major then
+      remaining = remaining + 1
+      local ok = pcall(vim.system, { candidate.executable, '-version' }, { text = true, timeout = 3000 }, function(result)
+        vim.schedule(function()
+          read_version(candidate, result)
+          finish()
+        end)
+      end)
+      if not ok then finish() end
+    end
+  end
+  finish()
 end
 
 ---@param minimum integer

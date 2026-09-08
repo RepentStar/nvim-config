@@ -26,6 +26,8 @@ package.loaded['custom.java'] = {
     return { executable = [[C:\jdk-21\bin\java.exe]], home = [[C:\jdk-21]], major = 21, source = 'test' }
   end,
   runtimes = function() return {} end,
+  runtimes_async = function(callback) callback {} end,
+  clear_cache = function() end,
 }
 
 local captured

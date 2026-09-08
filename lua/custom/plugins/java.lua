@@ -110,8 +110,14 @@ local function java_setup()
   java_health()
 end
 
-vim.api.nvim_create_user_command('JavaHealth', java_health, { desc = 'Check Java/JDTLS runtime and extensions' })
-vim.api.nvim_create_user_command('JavaSetup', java_setup, { desc = 'Install/check the tools required for Java development' })
+vim.api.nvim_create_user_command('JavaHealth', function()
+  java_runtime.clear_cache()
+  java_health()
+end, { desc = 'Check Java/JDTLS runtime and extensions' })
+vim.api.nvim_create_user_command('JavaSetup', function()
+  java_runtime.clear_cache()
+  java_setup()
+end, { desc = 'Install/check the tools required for Java development' })
 
 local function run_source_file()
   if not java_runtime.find_runtime(11) then
@@ -148,7 +154,7 @@ local function setup_fallback_maps(buf)
   map_java(buf, '<leader>Jv', needs_jdtls, 'Select project runtime (requires jdtls)')
 end
 
-local function setup_java(buf)
+local function setup_java(buf, runtimes)
   setup_fallback_maps(buf)
 
   if vim.fn.executable 'jdtls' ~= 1 then
@@ -156,7 +162,7 @@ local function setup_java(buf)
     return
   end
 
-  local runtime = java_runtime.find_runtime(21)
+  local runtime = java_runtime.find_runtime(21, runtimes)
   if not runtime then
     vim.notify(
       '未找到 JDK 21+，jdtls 未启动；<leader>rf 仍可使用已有 Java 11+ 运行单文件。执行 :JavaHealth 查看详情',
@@ -222,7 +228,19 @@ end
 vim.api.nvim_create_autocmd('FileType', {
   group = vim.api.nvim_create_augroup('custom-java-jdtls', { clear = true }),
   pattern = 'java',
-  callback = function(args) setup_java(args.buf) end,
+  callback = function(args)
+    local buf = args.buf
+    setup_fallback_maps(buf)
+    if vim.fn.executable 'jdtls' ~= 1 then
+      setup_java(buf, {})
+      return
+    end
+    local name = vim.api.nvim_buf_get_name(buf)
+    java_runtime.runtimes_async(function(runtimes)
+      if not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].filetype ~= 'java' or vim.api.nvim_buf_get_name(buf) ~= name then return end
+      vim.api.nvim_buf_call(buf, function() setup_java(buf, runtimes) end)
+    end)
+  end,
   desc = 'Start or attach jdtls for Java projects',
 })
 
