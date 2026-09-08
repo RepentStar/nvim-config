@@ -57,10 +57,25 @@ package.loaded['toggleterm.terminal'] = {
     return { is_open = function() return true end, close = function() closed = true end }
   end,
 }
-package.loaded.code_runner = { setup = function() end }
+local runner_opts
+package.loaded.code_runner = { setup = function(opts) runner_opts = opts end }
 package.loaded['which-key'] = { add = function() end }
 vim.api.nvim_create_user_command('RunClose', function() native_closed = true end, {})
 require 'custom.plugins.runner'
+
+local save_targets = { vim.fn.tempname() .. '.lua', vim.fn.tempname() .. '.lua' }
+for index, path in ipairs(save_targets) do
+  vim.fn.writefile({ 'old' }, path)
+  local buf = vim.fn.bufadd(path)
+  vim.fn.bufload(buf)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'new' .. index })
+end
+runner_opts.before_run_filetype()
+for index, path in ipairs(save_targets) do
+  assert(vim.fn.readfile(path)[1] == 'new' .. index, 'Runner must save every modified file')
+  vim.fn.delete(path)
+end
+
 vim.fn.maparg('<leader>rc', 'n', false, true).callback()
 assert(closed and native_closed)
 print 'configuration regression tests passed'

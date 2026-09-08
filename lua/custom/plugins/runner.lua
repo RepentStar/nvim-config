@@ -7,6 +7,9 @@ local is_win = vim.fn.has 'win32' == 1
 
 vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
+-- 运行前写入所有已修改的文件，确保项目内跨文件改动也参与本次执行。
+local function save_all() vim.cmd.wall() end
+
 -- runner 命令里需要带引号（Windows 路径可能含空格），且 -u 走非缓冲输出
 local function runner_python()
   local py = get_python_path(require('custom.util').buffer_dir())
@@ -83,7 +86,7 @@ local function run_project()
   local marker_path = vim.fs.find(project_markers, { path = start_dir, upward = true, type = 'file' })[1]
   if not marker_path then return false end
 
-  if vim.bo.modified then vim.cmd.write() end
+  save_all()
   local root = vim.fs.dirname(marker_path)
   local marker = vim.fs.basename(marker_path)
   local command = project_command(root, marker)
@@ -105,8 +108,8 @@ require('code_runner').setup {
   float = {
     border = 'curved', -- 与 toggleterm float_opts 风格一致
   },
-  -- 保存后再跑，避免跑到未保存内容
-  before_run_filetype = function() vim.cmd.write() end,
+  -- 保存所有文件后再跑，避免项目依赖读到其他缓冲区中的旧内容
+  before_run_filetype = save_all,
   filetype = {
     -- Python：走 venv
     python = runner_python,
