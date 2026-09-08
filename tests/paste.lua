@@ -62,6 +62,18 @@ calls = {}
 assert(vim.api.nvim_paste(python, false, -1))
 vim.wait(20, function() return #calls == 1 end)
 assert(calls[1].range == nil, 'Python paste must use whole-buffer Black formatting')
+calls = {}
+assert(vim.api.nvim_paste('\nvalue=1', false, -1))
+vim.wait(20, function() return false end)
+assert(#calls == 0, 'Pasting into existing Python code must not format unrelated lines')
+reset()
+vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.fn['repeat']({ 'large buffer' }, 5001))
+keys '"ap'
+assert(#calls == 0, 'Large buffers must skip paste formatting')
+reset()
+vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.ipynb')
+keys '"ap'
+assert(#calls == 0, 'Notebook paste must skip formatting')
 reset()
 vim.api.nvim_exec_autocmds('TextChangedP', {})
 assert(#calls == 0)

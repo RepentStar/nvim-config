@@ -3,47 +3,55 @@
 local M = {}
 local pending_put
 local paste_start
+local captures = {}
+local attached = {}
+local max_lines, max_bytes = 5000, 1024 * 1024
 
 local augroup = vim.api.nvim_create_augroup('format-paste-type', { clear = true })
 
 local function snapshot()
   local buf = vim.api.nvim_get_current_buf()
-  return {
+  if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
+  if vim.api.nvim_buf_get_name(buf):match '%.ipynb$' then return end
+  local count = vim.api.nvim_buf_line_count(buf)
+  if count > max_lines or vim.api.nvim_buf_get_offset(buf, count) > max_bytes then return end
+  local empty = count == 1 and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ''
+  -- Black has no safe native range formatter; existing Python files format on save.
+  if vim.bo[buf].filetype == 'python' and not empty then return end
+  if not attached[buf] then
+    attached[buf] = vim.api.nvim_buf_attach(buf, false, {
+      on_lines = function(_, changed_buf, _, first, last, new_last)
+        local capture = captures[changed_buf]
+        if not capture then return end
+        capture.first = math.min(capture.first or first, first)
+        capture.last = math.max((capture.last or last) + new_last - last, new_last)
+      end,
+      on_detach = function(_, detached_buf)
+        captures[detached_buf], attached[detached_buf] = nil, nil
+      end,
+    })
+  end
+  local capture = {
     buf = buf,
     tick = vim.api.nvim_buf_get_changedtick(buf),
-    lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false),
   }
-end
-
-local function changed_range(before, after)
-  local prefix = 0
-  local common = math.min(#before, #after)
-  while prefix < common and before[prefix + 1] == after[prefix + 1] do
-    prefix = prefix + 1
-  end
-
-  local suffix = 0
-  while suffix < common - prefix and before[#before - suffix] == after[#after - suffix] do
-    suffix = suffix + 1
-  end
-
-  local last = #after - suffix
-  if last < prefix + 1 then return nil end
-  return {
-    start = { prefix + 1, 0 },
-    ['end'] = { last, #after[last] },
-  }
+  captures[buf] = capture
+  return capture
 end
 
 local function format_paste(before)
   if not before or not vim.api.nvim_buf_is_valid(before.buf) then return end
   local buf = before.buf
+  captures[buf] = nil
   if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
   if vim.api.nvim_buf_get_name(buf):match '%.ipynb$' then return end
   local tick = vim.api.nvim_buf_get_changedtick(buf)
   if tick == before.tick then return end
-  local range = changed_range(before.lines, vim.api.nvim_buf_get_lines(buf, 0, -1, false))
-  if not range then return end
+  local count = vim.api.nvim_buf_line_count(buf)
+  if count > max_lines or vim.api.nvim_buf_get_offset(buf, count) > max_bytes then return end
+  if not before.first or before.last <= before.first then return end
+  local last = math.min(before.last, count)
+  local range = { start = { before.first + 1, 0 }, ['end'] = { last, #vim.api.nvim_buf_get_lines(buf, last - 1, last, false)[1] } }
   vim.schedule(function()
     if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= tick then return end
     local opts = {
@@ -51,9 +59,7 @@ local function format_paste(before)
       async = true,
       undojoin = true,
     }
-    -- Black has no native range support in Conform. Passing a range makes
-    -- Conform crop the whole-file diff, which can delete lines around a
-    -- linewise paste. Apply Black's result to the whole Python buffer.
+    -- Whole-buffer Black is limited to pastes into an empty Python buffer.
     if vim.bo[buf].filetype ~= 'python' then opts.range = range end
     require('conform').format(opts)
   end)
@@ -78,6 +84,7 @@ vim.paste = function(lines, phase)
   local result = native_paste(lines, phase)
   if phase == -1 or phase == 3 or not result then
     if result then format_paste(paste_start) end
+    if paste_start then captures[paste_start.buf] = nil end
     paste_start = nil
   end
   return result
