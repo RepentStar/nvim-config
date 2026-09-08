@@ -71,6 +71,14 @@ markdownlint 和 StyLua；可用 `:MasonToolsInstall` 手动补齐。
 Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
 Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
 
+普通 Python 文件的运行和调试从当前文件目录寻找环境，与 LSP 一样优先使用
+已激活环境，再查找项目虚拟环境。Notebook 默认使用全局 Python，规则见下文。
+
+粘贴格式化只记录改动行，超过 5000 行或 1 MiB 的缓冲区自动跳过。
+已有内容的 Python 文件在保存时由 Black 格式化；仅向空 Python 缓冲区粘贴时
+自动运行 Black。Markdown 保存时继续执行盘古排版。
+终端使用 `<Space>tf/th/tv` 打开，`Ctrl-T` 保留原生行为。
+
 ## Jupyter Notebook
 
 `.ipynb` 文件会通过 Jupytext 以 Markdown 形式显示，保存时再写回合法的
@@ -80,14 +88,14 @@ Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter ke
 
 首次使用执行 `:JupyterSetup`。该命令通过 `uv` 在
 `stdpath('data')/jupyter` 中创建专用 Python host、安装依赖、注册名为
-`nvim-python3` 的备用 kernel，并将当前工作区使用的 Python 注册为
-`nvim-python` 计算 kernel；随后生成 Molten 远程插件清单，完成后重启
+`nvim-python3` 的备用 kernel，并将全局 Python 注册为
+`nvim-python-<路径哈希>` 计算 kernel；随后生成 Molten 远程插件清单，完成后重启
 Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
 Python 的硬编码。
 
 Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专用环境
-承载，代码则默认交给 `nvim-python`。Notebook 即使保存了通用 `python3` 或旧的
-`nvim-python3` metadata，也会自动改用该计算 kernel；其 NumPy 等计算依赖无需
+承载，代码默认使用全局 Python。Notebook 即使保存了通用 `python3` 或旧的
+`nvim-python*` metadata，也会自动改用当前配置的计算 kernel；其 NumPy 等计算依赖无需
 重复安装到 Neovim 的 host 环境。
 
 如果希望复用自行管理的 Python 环境，可在启动 Neovim 前设置
@@ -98,17 +106,18 @@ Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专
 $env:NVIM_JUPYTER_PYTHON = "D:\venvs\nvim-jupyter\Scripts\python.exe"
 ```
 
-计算 kernel 默认与 Python LSP/运行器一样，依次选择已激活环境、项目 `.venv`
-和 PATH 中的 Python。也可单独指定后再运行 `:JupyterSetup`：
+计算 kernel 默认从 PATH 中寻找全局 Python，跳过已激活的 venv/Conda 环境和
+虚拟环境的 bin/Scripts 目录，不查找项目 `.venv`。全局解释器需要安装 `ipykernel`。
+也可单独指定后再运行 `:JupyterSetup`：
 
 ```powershell
 $env:NVIM_JUPYTER_KERNEL_PYTHON = "C:\Program Files\Python314\python.exe"
 ```
 
 可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
-Notebook metadata 中指定的 kernel 必须出现在 `jupyter kernelspec list` 中；未匹配
-时配置依次回退到 `nvim-python`、`python3` 和隔离备用 kernel，也可使用
-`<Space>ji` 手动选择项目 kernel。
+不同解释器使用独立的 kernel 名称，避免互相覆盖。升级此配置或更换全局 Python
+后需运行一次 `:JupyterSetup`。计算 kernel 缺失时会提示设置，不会自动使用隔离
+host 环境执行代码；也可使用 `<Space>ji` 手动选择其他 kernel。
 
 Jupyter 快捷键只在 `.ipynb` buffer 中生效：
 
@@ -151,6 +160,9 @@ PATH 和常见系统安装目录；环境变量指定的 JDK 优先，否则自�
 最新 JDK。推荐用
 `JDTLS_JAVA_HOME` 单独指定启动 jdtls 的 JDK。项目使用的其他 JDK 可通过
 `:JdtSetRuntime` 选择。
+
+JDK 版本优先读取 `release` 文件，缺失时异步探测；结果在会话中缓存。
+安装或更换 JDK 后运行 `:JavaHealth` 或 `:JavaSetup` 刷新缓存，再重开 Java 文件。
 
 所有语言共用的运行快捷键保持不变：
 
