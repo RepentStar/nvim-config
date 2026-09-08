@@ -14,7 +14,6 @@ end
 vim.pack.add { require('custom.util').gh 'akinsho/toggleterm.nvim' }
 
 require('toggleterm').setup {
-  open_mapping = [[<c-t>]],
   direction = 'float',
   start_in_insert = true,
   insert_mappings = true,

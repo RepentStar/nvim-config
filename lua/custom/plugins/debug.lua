@@ -25,7 +25,7 @@ dap.configurations.python = {
     name = 'Launch file',
     program = '${file}',
     console = 'internalConsole',
-    pythonPath = function() return get_python_path(vim.fn.getcwd()) or (is_win and 'python' or 'python3') end,
+    pythonPath = function() return get_python_path(require('custom.util').buffer_dir()) or (is_win and 'python' or 'python3') end,
   },
 }
 

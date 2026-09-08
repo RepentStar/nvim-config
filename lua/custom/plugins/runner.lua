@@ -9,9 +9,9 @@ vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
 -- runner 命令里需要带引号（Windows 路径可能含空格），且 -u 走非缓冲输出
 local function runner_python()
-  local py = get_python_path(vim.fn.getcwd())
+  local py = get_python_path(require('custom.util').buffer_dir())
   if not py then return 'python -u' end
-  if is_win then return ('& "%s" -u'):format(py:gsub('"', '`"')) end
+  if is_win then return ("& '%s' -u"):format(py:gsub("'", "''")) end
   return vim.fn.shellescape(py) .. ' -u'
 end
 
@@ -176,7 +176,11 @@ vim.keymap.set('n', '<leader>rf', '<cmd>RunFile<CR>', { desc = '[R]un [F]ile' })
 vim.keymap.set('n', '<leader>rp', function()
   if not run_project() then vim.notify('未找到项目标志文件或 .nvim-run.json', vim.log.levels.WARN) end
 end, { desc = '[R]un [P]roject' })
-vim.keymap.set('n', '<leader>rc', '<cmd>RunClose<CR>', { desc = '[R]un [C]lose' })
+vim.keymap.set('n', '<leader>rc', function()
+  local terminal = require('toggleterm.terminal').get(1)
+  if terminal and terminal:is_open() then terminal:close() end
+  vim.cmd.RunClose()
+end, { desc = '[R]un [C]lose' })
 vim.keymap.set('n', '<leader>rF', '<cmd>RunFile float<CR>', { desc = '[R]un file [F]loat' })
 vim.keymap.set('n', '<leader>rt', '<cmd>RunFile tab<CR>', { desc = '[R]un file [T]ab' })
 

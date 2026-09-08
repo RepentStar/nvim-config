@@ -111,12 +111,22 @@ local initialized_kernel
 local imported = false
 vim.api.nvim_create_user_command('MoltenInit', function(opts) initialized_kernel = opts.args end, { nargs = '*' })
 vim.api.nvim_create_user_command('MoltenImportOutput', function() imported = true end, {})
-vim.fn.MoltenAvailableKernels = function() return { 'nvim-python', 'python3', 'nvim-python3' } end
+local notebook_runtime = require 'custom.notebook'
+notebook_runtime.python = function() return '/global/python' end
+local global_kernel = notebook_runtime.kernel_name '/global/python'
+vim.fn.MoltenAvailableKernels = function() return { global_kernel, 'nvim-python', 'python3', 'nvim-python3' } end
 vim.fn.writefile({ '{"metadata":{"kernelspec":{"name":"python3"}},"cells":[],"nbformat":4,"nbformat_minor":5}' }, notebook_path)
 vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
 assert(vim.wait(1000, function() return imported end), 'Notebook output import was not scheduled')
-assert(initialized_kernel == 'nvim-python', 'Generic Python kernels must be redirected to the computation kernel')
+assert(initialized_kernel == global_kernel, 'Generic Python kernels must use the global interpreter')
 assert(vim.fn.isdirectory(vim.env.JUPYTER_RUNTIME_DIR) == 1, 'Jupyter runtime directory was not created')
+vim.b[buf].molten_auto_started = false
+initialized_kernel = nil
+vim.fn.MoltenAvailableKernels = function() return { 'python3', 'nvim-python3' } end
+vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
+vim.wait(50, function() return false end)
+assert(initialized_kernel == nil, 'Missing global kernel must not silently use the host')
+assert(not vim.b[buf].molten_auto_started, 'Failed initialization must be retryable')
 vim.fn.delete(notebook_path)
 vim.env.JUPYTER_RUNTIME_DIR = old_runtime_dir
 vim.fn.delete(fake_bin, 'rf')

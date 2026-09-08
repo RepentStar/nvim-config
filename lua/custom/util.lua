@@ -8,6 +8,34 @@ local M = {}
 ---@return string
 function M.gh(repo) return 'https://github.com/' .. repo end
 
+function M.buffer_dir(buf)
+  local name = vim.api.nvim_buf_get_name(buf or 0)
+  return name ~= '' and vim.fs.dirname(name) or vim.fn.getcwd()
+end
+
+-- Ignore activated environments when choosing the Notebook's global Python.
+function M.get_global_python()
+  local is_win = vim.fn.has 'win32' == 1
+  local names = is_win and { 'python.exe', 'python3.exe' } or { 'python3', 'python' }
+  for _, name in ipairs(names) do
+    for _, dir in ipairs(vim.split(vim.env.PATH or '', is_win and ';' or ':', { trimempty = true })) do
+      dir = vim.fs.normalize((dir:gsub('^"(.*)"$', '%1')))
+      local normalized = is_win and dir:lower() or dir
+      local excluded = vim.uv.fs_stat(vim.fs.joinpath(vim.fs.dirname(dir), 'pyvenv.cfg')) ~= nil
+      for _, env in ipairs { 'VIRTUAL_ENV', 'CONDA_PREFIX' } do
+        local root = vim.env[env]
+        if root then
+          root = vim.fs.normalize(root)
+          if is_win then root = root:lower() end
+          excluded = excluded or normalized == root or normalized:sub(1, #root + 1) == root .. '/'
+        end
+      end
+      local path = vim.fs.joinpath(dir, name)
+      if not excluded and not normalized:find('/microsoft/windowsapps', 1, true) and vim.fn.executable(path) == 1 then return path end
+    end
+  end
+end
+
 ---检测某个工作区应使用的 Python 解释器路径。
 ---优先级：已激活的 venv/conda 环境 > 项目内 .venv/venv/env 目录（向上查找）> PATH 中的 python。
 ---与 lua/custom/plugins/runner.lua 中 code_runner 的探测逻辑保持一致的思路。
@@ -19,10 +47,12 @@ function M.get_python_path(workspace)
   local py_name = is_win and 'python.exe' or 'python'
 
   -- 1) 已经 activate 过的虚拟环境 (VIRTUAL_ENV) 或 conda 环境 (CONDA_PREFIX)
-  local active_env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
-  if active_env then
-    local py = vim.fs.joinpath(active_env, bin_dir, py_name)
-    if vim.fn.executable(py) == 1 then return py end
+  for _, env in ipairs { 'VIRTUAL_ENV', 'CONDA_PREFIX' } do
+    local active_env = vim.env[env]
+    if active_env then
+      local py = env == 'CONDA_PREFIX' and is_win and vim.fs.joinpath(active_env, py_name) or vim.fs.joinpath(active_env, bin_dir, py_name)
+      if vim.fn.executable(py) == 1 then return py end
+    end
   end
 
   -- 2) uv / venv 默认会在项目根目录建一个 .venv, 从 workspace 向上逐级查找

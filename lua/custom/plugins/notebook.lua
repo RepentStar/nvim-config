@@ -1,7 +1,7 @@
 -- Jupyter notebooks: jupytext conversion, Quarto cell semantics and Molten execution.
 
 local gh = require('custom.util').gh
-local get_python_path = require('custom.util').get_python_path
+local notebook_runtime = require 'custom.notebook'
 local is_win = vim.fn.has 'win32' == 1
 local host_python = vim.g.python3_host_prog
 local default_env = vim.fs.joinpath(vim.fn.stdpath 'data', 'jupyter')
@@ -25,21 +25,25 @@ end
 local function notify_missing_jupytext()
   if jupytext_available or missing_jupytext_notified then return end
   missing_jupytext_notified = true
-  vim.schedule(function()
-    vim.notify(
-      '未找到 jupytext，Notebook 暂以 JSON 打开。安装 uv 后执行 :JupyterSetup，再重启 Neovim。',
-      vim.log.levels.WARN,
-      { title = 'Jupyter Notebook' }
-    )
-  end)
+  vim.schedule(
+    function()
+      vim.notify(
+        '未找到 jupytext，Notebook 暂以 JSON 打开。安装 uv 后执行 :JupyterSetup，再重启 Neovim。',
+        vim.log.levels.WARN,
+        { title = 'Jupyter Notebook' }
+      )
+    end
+  )
 end
 
 local function notify_invalid_notebook(path)
   if invalid_notebook_notified[path] then return end
   invalid_notebook_notified[path] = true
-  vim.schedule(function()
-    vim.notify('该文件为空或不是有效的 Notebook JSON，已跳过 Jupytext 转换：' .. path, vim.log.levels.WARN, { title = 'Jupyter Notebook' })
-  end)
+  vim.schedule(
+    function()
+      vim.notify('该文件为空或不是有效的 Notebook JSON，已跳过 Jupytext 转换：' .. path, vim.log.levels.WARN, { title = 'Jupyter Notebook' })
+    end
+  )
 end
 
 -- Python otherwise follows the active Windows code page. Jupytext can then
@@ -91,7 +95,7 @@ if jupytext_available then
       pattern = '*.ipynb',
       desc = 'Safely convert valid .ipynb files through Jupytext',
       callback = function(args)
-        if args.file:find('^.+://') or valid_notebook_file(args.file) then return original_callback(args) end
+        if args.file:find '^.+://' or valid_notebook_file(args.file) then return original_callback(args) end
         local ok, lines = pcall(vim.fn.readfile, args.file)
         vim.api.nvim_buf_set_lines(args.buf, 0, -1, false, ok and #lines > 0 and lines or { '' })
         vim.bo[args.buf].filetype = 'json'
@@ -164,7 +168,7 @@ end
 
 local function register_execution_kernel(host_python)
   local configured = vim.env.NVIM_JUPYTER_KERNEL_PYTHON
-  local kernel_python = configured and vim.fn.expand(configured) or get_python_path(vim.fn.getcwd())
+  local kernel_python = notebook_runtime.python()
   if not kernel_python or vim.fn.executable(kernel_python) ~= 1 then
     local detail = configured and ('：' .. kernel_python) or ''
     vim.notify('未找到可执行的 Notebook Python' .. detail .. '；仅注册隔离备用 kernel', vim.log.levels.WARN)
@@ -173,15 +177,12 @@ local function register_execution_kernel(host_python)
   end
 
   vim.system(
-    { kernel_python, '-m', 'ipykernel', 'install', '--user', '--name', 'nvim-python', '--display-name', 'Python (Neovim)' },
+    { kernel_python, '-m', 'ipykernel', 'install', '--user', '--name', notebook_runtime.kernel_name(kernel_python), '--display-name', 'Python (Neovim)' },
     { text = true },
     function(result)
       vim.schedule(function()
         if result.code ~= 0 then
-          vim.notify(
-            '计算 kernel 注册失败；请在目标 Python 中安装 ipykernel：\n' .. (result.stderr or result.stdout or ''),
-            vim.log.levels.WARN
-          )
+          vim.notify('计算 kernel 注册失败；请在目标 Python 中安装 ipykernel：\n' .. (result.stderr or result.stdout or ''), vim.log.levels.WARN)
         end
         finish_setup(host_python)
       end)
@@ -267,21 +268,14 @@ local function initialize_notebook(buf, path)
     local kernel = notebook_kernel(path)
     local ok, available = pcall(vim.fn.MoltenAvailableKernels)
     if ok then
-      -- The generic `python3` kernelspec resolves inside Molten's isolated
-      -- host, and `nvim-python3` names that host explicitly. Never execute
-      -- Python cells in either one when the computation kernel is available.
-      if not kernel or kernel == 'python3' or kernel == 'nvim-python3' or not vim.tbl_contains(available, kernel) then
-        if vim.tbl_contains(available, 'nvim-python') then
-          kernel = 'nvim-python'
-        elseif vim.tbl_contains(available, 'python3') then
-          kernel = 'python3'
-        elseif vim.tbl_contains(available, 'nvim-python3') then
-          kernel = 'nvim-python3'
-        end
+      if not kernel or kernel == 'python3' or kernel:match '^nvim%-python' or not vim.tbl_contains(available, kernel) then
+        local python = notebook_runtime.python()
+        kernel = python and notebook_runtime.kernel_name(python) or nil
       end
     end
     if not ok or not kernel or not vim.tbl_contains(available, kernel) then
-      vim.notify(('Notebook kernel %q 不可用；请按 <leader>ji 手动选择'):format(kernel or 'unknown'), vim.log.levels.WARN)
+      vim.b[buf].molten_auto_started = false
+      vim.notify(('Notebook kernel %q 不可用；请运行 :JupyterSetup，或按 <leader>ji 手动选择'):format(kernel or 'unknown'), vim.log.levels.WARN)
       return
     end
 
