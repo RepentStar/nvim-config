@@ -1,0 +1,66 @@
+-- nvim --headless -u NONE -i NONE -n -l tests/config_regressions.lua
+vim.opt.rtp:prepend(vim.fn.getcwd())
+vim.lsp.log._set_filename(vim.fn.has 'win32' == 1 and 'NUL' or '/dev/null')
+local base = vim.fn.stdpath 'data' .. '/site/pack/core/opt/'
+vim.opt.rtp:append(base .. 'pangu.vim')
+vim.cmd 'runtime plugin/pangu.vim'
+require 'custom.autocmds'
+vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
+local markdown = { '你好world' }
+vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
+vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
+assert(vim.api.nvim_get_current_line() == '你好 world', 'Markdown must use Pangu on save')
+
+require 'custom.options'
+assert(vim.opt.fileencodings:get()[1] == 'ucs-bom')
+vim.opt.rtp:append(base .. 'blink.cmp')
+local completion = require 'custom.completion'
+local tab = completion.keymap['<Tab>'] or require('blink.cmp.keymap.presets').get(completion.keymap.preset)['<Tab>']
+assert(vim.tbl_contains(tab, 'snippet_forward'))
+local servers = require 'custom.lsp'
+local client = { config = {}, server_capabilities = {} }
+local paths = vim.api.nvim_get_runtime_file('', true)
+servers.lua_ls.on_init(client)
+for _, path in ipairs(paths) do
+  assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Lost runtime: ' .. path)
+end
+
+local target = vim.api.nvim_create_buf(true, false)
+vim.bo[target].filetype = 'lua'
+local current = vim.api.nvim_get_current_buf()
+vim.bo[current].indentexpr = ''
+vim.treesitter.language.add = function() return true end
+vim.treesitter.query.get = function() return {} end
+local starts = 0
+vim.treesitter.start = function(buf)
+  assert(buf == target)
+  starts = starts + 1
+end
+local treesitter = require 'custom.treesitter'
+treesitter.attach(target, 'lua')
+assert(vim.bo[target].indentexpr ~= '' and vim.bo[current].indentexpr == '')
+vim.bo[target].filetype = 'text'
+treesitter.attach(target, 'lua')
+vim.api.nvim_buf_delete(target, { force = true })
+treesitter.attach(target, 'lua')
+assert(starts == 1, 'Stale parser callback attached')
+
+vim.pack.add = function() end
+local terminal_opts
+package.loaded.toggleterm = { setup = function(opts) terminal_opts = opts end }
+require 'custom.plugins.terminal'
+assert(terminal_opts.open_mapping == nil)
+local closed, native_closed = false, false
+package.loaded['toggleterm.terminal'] = {
+  get = function(id)
+    assert(id == 1)
+    return { is_open = function() return true end, close = function() closed = true end }
+  end,
+}
+package.loaded.code_runner = { setup = function() end }
+package.loaded['which-key'] = { add = function() end }
+vim.api.nvim_create_user_command('RunClose', function() native_closed = true end, {})
+require 'custom.plugins.runner'
+vim.fn.maparg('<leader>rc', 'n', false, true).callback()
+assert(closed and native_closed)
+print 'configuration regression tests passed'

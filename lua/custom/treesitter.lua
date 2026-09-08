@@ -24,6 +24,14 @@ M.parsers = {
   'yaml',
 }
 
+function M.attach(buf, language)
+  if not vim.api.nvim_buf_is_loaded(buf) or vim.treesitter.language.get_lang(vim.bo[buf].filetype) ~= language then return end
+  if not vim.treesitter.language.add(language) then return end
+  vim.treesitter.start(buf, language)
+  M.setup_buffer(buf)
+  if vim.treesitter.query.get(language, 'indents') then vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
+end
+
 ---@param buf integer
 function M.setup_buffer(buf)
   -- Window-local fold options must be applied to every window displaying the

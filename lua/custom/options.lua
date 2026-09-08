@@ -7,7 +7,8 @@ vim.opt.softtabstop = 4 -- 编辑时 Tab 视作 4 个空格
 vim.opt.expandtab = true -- 用空格代替 Tab 键
 vim.opt.nrformats = { 'bin', 'hex', 'alpha' }
 
-vim.opt.fileencodings = 'utf-8,gb18030,gbk,ucs-bom,big5,latin1'
+-- Legacy encodings are ambiguous; use <leader>e to select Big5/GBK explicitly.
+vim.opt.fileencodings = 'ucs-bom,utf-8,gb18030,latin1'
 
 -- Keep Neovim's Python remote-plugin host stable instead of tying Molten to a
 -- project's short-lived virtual environment. The environment override keeps
