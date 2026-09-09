@@ -6,10 +6,23 @@ vim.opt.rtp:append(base .. 'pangu.vim')
 vim.cmd 'runtime plugin/pangu.vim'
 require 'custom.autocmds'
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
-local markdown = { '你好world' }
+local markdown = {
+  '你好world',
+  '',
+  '```mermaid',
+  'flowchart LR',
+  '    A [前置命令、n 如 find/ls/echo] -->|"stdout"| B[xargs]',
+  '    B -->|"切分、打包成参数"| C[目标命令、n 如 rm/cp/grep]',
+  '```',
+  '',
+  '再次test',
+}
 vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
 vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
 assert(vim.api.nvim_get_current_line() == '你好 world', 'Markdown must use Pangu on save')
+local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+assert(formatted[5] == markdown[5] and formatted[6] == markdown[6], 'Pangu must preserve fenced code blocks')
+assert(formatted[9] == '再次 test', 'Pangu must resume after fenced code blocks')
 
 require 'custom.options'
 assert(vim.opt.fileencodings:get()[1] == 'ucs-bom')
