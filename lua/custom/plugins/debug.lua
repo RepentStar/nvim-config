@@ -65,7 +65,7 @@ end
 
 require('nvim-dap-virtual-text').setup()
 
-vim.keymap.set('n', '<leader>cc', function()
+vim.keymap.set('n', '<leader>rC', function()
   local compiler = vim.fn.exepath 'g++'
   if compiler == '' then
     vim.notify('Cannot compile: g++ was not found', vim.log.levels.ERROR)
