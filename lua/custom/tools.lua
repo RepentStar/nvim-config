@@ -1,13 +1,5 @@
--- LSP servers, debug/test extensions and CLI tools installed through Mason.
--- rustfmt comes from the project's Rust toolchain (rustup component add rustfmt).
-return {
-  'black',
-  'clang-format',
-  'java-debug-adapter',
-  'java-test',
-  'jdtls',
-  'markdownlint',
-  'prettier',
-  'shfmt',
-  'stylua',
-}
+-- Debug/test extensions and CLI tools installed through Mason.  The list is
+-- derived from the host toolchains, so a fresh machine only downloads tools
+-- for languages it can actually run.  LSP servers are added separately from
+-- custom.lsp in init.lua.
+return require('custom.toolchains').tools()

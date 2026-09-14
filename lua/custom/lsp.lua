@@ -1,15 +1,12 @@
 -- Personal language-server definitions consumed by init.lua.
 
 local get_python_path = require('custom.util').get_python_path
+local toolchains = require 'custom.toolchains'
 
 vim.lsp.inlay_hint.enable(true)
 
 ---@type table<string, vim.lsp.Config>
 local servers = {
-  clangd = {},
-  gopls = {},
-  rust_analyzer = {},
-
   lua_ls = {
     on_init = function(client)
       client.server_capabilities.documentFormattingProvider = false
@@ -37,8 +34,14 @@ local servers = {
     end,
     settings = { Lua = { format = { enable = false } } },
   },
+}
 
-  basedpyright = {
+if toolchains.enabled 'c' then servers.clangd = {} end
+if toolchains.enabled 'go' then servers.gopls = {} end
+if toolchains.enabled 'rust' then servers.rust_analyzer = {} end
+
+if toolchains.enabled 'python' then
+  servers.basedpyright = {
     settings = {
       basedpyright = {
         analysis = {
@@ -59,14 +62,14 @@ local servers = {
       })
       client:notify('workspace/didChangeConfiguration', { settings = client.config.settings })
     end,
-  },
+  }
 
-  ruff = {
+  servers.ruff = {
     on_attach = function(client) client.server_capabilities.hoverProvider = false end,
     init_options = {
       settings = { lint = { ignore = { 'I', 'UP009', 'CPY', 'ANN' } } },
     },
-  },
-}
+  }
+end
 
 return servers

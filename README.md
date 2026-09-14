@@ -26,7 +26,7 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 - `lua/kickstart/`：Kickstart 自带的示例模块，更新上游时尽量不修改。
 - `lua/custom/init.lua`：个人配置的唯一入口，并明确控制加载顺序。
 - `lua/custom/{options,keymaps,autocmds}.lua`：不依赖具体插件的基础设置。
-- `lua/custom/{lsp,completion,formatting,treesitter}.lua`：从 `init.lua` 挂载的插件配置数据。
+- `lua/custom/{toolchains,lsp,completion,formatting,treesitter}.lua`：本机工具链探测及从 `init.lua` 挂载的插件配置数据。
 - `lua/custom/plugins/`：个人插件及插件专属行为，每个文件负责一个功能域。
 - `lua/custom/platform/`：仅特定平台启用的集成，目前包含 Windows 小狼毫切换。
 
@@ -65,9 +65,32 @@ Rust 发布版示例：
 
 ## 外部依赖
 
-`tree-sitter`、`npm`、`python` 需在 PATH 中可用。Mason 会按
-`lua/custom/tools.lua` 自动安装 Black、clang-format、shfmt、Prettier、
-markdownlint 和 StyLua；可用 `:MasonToolsInstall` 手动补齐。
+`tree-sitter` 需在 PATH 中可用。配置启动时会由
+`lua/custom/toolchains.lua` 探测本机已有的语言运行时或编译器，再只安装对应的
+LSP、DAP、formatter、linter、测试扩展及首批 Treesitter parser。例如 PATH 中
+没有 `go` 时，不启用或安装 `gopls`、`delve` 和 `nvim-dap-go`；没有 JDK 21
+时不安装 Java IDE 组件。可用 `:ToolchainInfo` 查看本机探测结果，用
+`:MasonToolsInstall` 手动补齐当前已启用语言的 Mason 工具。
+
+探测结果在一次 Neovim 会话内缓存；安装新工具链后重启 Neovim 即可。若运行时
+位于非标准位置，或编辑环境与执行环境分离，推荐在对应机器上设置环境变量，
+无需修改仓库文件。例如 PowerShell：
+
+```powershell
+$env:NVIM_TOOLCHAINS = "-go,+rust"
+```
+
+也可以在加载配置前用 Lua 覆盖判断：
+
+```lua
+vim.g.custom_toolchains = { go = false, rust = true }
+```
+
+环境变量使用逗号分隔的 `+语言`/`-语言`；Lua 中显式的 `true`/`false` 优先级
+更高。未写出的语言仍保持自动判断。当前识别
+Lua、C/C++、Go、Java、Node/npm、Python、Rust 和 Shell。StyLua 始终安装，因为
+Neovim 配置本身使用 Lua。
+
 Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
 Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
 
@@ -89,7 +112,7 @@ Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter ke
 首次使用执行 `:JupyterSetup`。该命令通过 `uv` 在
 `stdpath('data')/jupyter` 中创建专用 Python host、安装依赖、注册名为
 `nvim-python3` 的备用 kernel，并将全局 Python 注册为
-`nvim-python-<路径哈希>` 计算 kernel；随后生成 Molten 远程插件清单，完成后重启
+`nvim-python-《路径哈希》` 计算 kernel；随后生成 Molten 远程插件清单，完成后重启
 Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
 Python 的硬编码。
 

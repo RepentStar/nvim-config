@@ -1,6 +1,8 @@
 -- Run with: nvim --headless -u NONE -i NONE -n -l tests/python_paste.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.opt.rtp:append(vim.fn.stdpath 'data' .. '/site/pack/core/opt/conform.nvim')
+vim.opt.rtp:append(vim.fn.stdpath 'data' .. '/site/pack/core/opt/mason.nvim')
+require('mason').setup()
 
 local source = [[def calc_sum( a , b ):
     total=a+b

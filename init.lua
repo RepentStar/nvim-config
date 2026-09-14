@@ -861,9 +861,9 @@ do
   -- Here are some example plugins that I've included in the Kickstart repository.
   -- Uncomment any of the lines below to enable them (you will need to restart nvim).
   --
-  require 'kickstart.plugins.debug'
+  require 'custom.plugins.debug'
   require 'kickstart.plugins.indent_line'
-  require 'kickstart.plugins.lint'
+  require 'custom.plugins.lint'
   require 'kickstart.plugins.autopairs'
   require 'kickstart.plugins.neo-tree'
   -- Git signs and keymaps are loaded earlier with the core UI plugins.

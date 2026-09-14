@@ -1,6 +1,7 @@
 -- Personal Treesitter parsers and buffer-local behavior consumed by init.lua.
 
 local M = {}
+local toolchains = require 'custom.toolchains'
 
 -- Tree-sitter's Java indent query treats an incomplete top-level local
 -- variable declaration as a block.  While editing, this makes a newline after
@@ -10,26 +11,31 @@ local M = {}
 local indent_disabled = { java = true }
 
 M.parsers = {
-  'bash',
-  'c',
-  'cpp',
   'diff',
-  'html',
-  'java',
-  'javascript',
   'json',
   'lua',
   'luadoc',
   'markdown',
   'markdown_inline',
-  'python',
   'query',
-  'rust',
   'toml',
   'vim',
   'vimdoc',
   'yaml',
 }
+
+local parsers_by_toolchain = {
+  c = { 'c', 'cpp' },
+  java = { 'java' },
+  node = { 'html', 'javascript' },
+  python = { 'python' },
+  rust = { 'rust' },
+  shell = { 'bash' },
+}
+for name, parsers in pairs(parsers_by_toolchain) do
+  if toolchains.enabled(name) then vim.list_extend(M.parsers, parsers) end
+end
+table.sort(M.parsers)
 
 function M.attach(buf, language)
   if not vim.api.nvim_buf_is_loaded(buf) or vim.treesitter.language.get_lang(vim.bo[buf].filetype) ~= language then return end
