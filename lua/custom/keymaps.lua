@@ -2,6 +2,12 @@
 
 local map = vim.keymap.set
 
+-- Accept an uppercase quit command as an alias for the built-in :q command.
+vim.api.nvim_create_user_command('Q', function(opts) vim.cmd.quit { bang = opts.bang } end, {
+  bang = true,
+  desc = 'Quit the current window',
+})
+
 -- Keep delete/change operations out of the default register.
 map({ 'n', 'x' }, 'd', '"_d', { desc = 'Delete (no clipboard)' })
 map('n', 'D', '"_D', { desc = 'Delete to end of line (no clipboard)' })
