@@ -12,6 +12,7 @@ vim.keymap.set('n', '\\', '<Cmd>Neotree reveal<CR>', { desc = 'NeoTree reveal', 
 require('neo-tree').setup {
   filesystem = {
     window = {
+      width = '24%',
       mappings = {
         ['\\'] = 'close_window',
       },
