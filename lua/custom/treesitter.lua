@@ -2,6 +2,13 @@
 
 local M = {}
 
+-- Tree-sitter's Java indent query treats an incomplete top-level local
+-- variable declaration as a block.  While editing, this makes a newline after
+-- `float f1 = 1f;` jump one shiftwidth to the right.  Keep the parser enabled
+-- for highlighting and folds, but let the Java ftplugin's GetJavaIndent()
+-- handle indentation.
+local indent_disabled = { java = true }
+
 M.parsers = {
   'bash',
   'c',
@@ -29,7 +36,9 @@ function M.attach(buf, language)
   if not vim.treesitter.language.add(language) then return end
   vim.treesitter.start(buf, language)
   M.setup_buffer(buf)
-  if vim.treesitter.query.get(language, 'indents') then vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
+  if not indent_disabled[language] and vim.treesitter.query.get(language, 'indents') then
+    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+  end
 end
 
 ---@param buf integer

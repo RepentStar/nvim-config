@@ -52,11 +52,27 @@ end
 local treesitter = require 'custom.treesitter'
 treesitter.attach(target, 'lua')
 assert(vim.bo[target].indentexpr ~= '' and vim.bo[current].indentexpr == '')
+
+local java_target = vim.api.nvim_create_buf(true, false)
+vim.bo[java_target].filetype = 'java'
+vim.bo[java_target].indentexpr = 'GetJavaIndent()'
+vim.treesitter.start = function(buf)
+  assert(buf == java_target)
+  starts = starts + 1
+end
+treesitter.attach(java_target, 'java')
+assert(vim.bo[java_target].indentexpr == 'GetJavaIndent()', 'Treesitter must preserve the Java ftplugin indentexpr')
+vim.api.nvim_buf_delete(java_target, { force = true })
+
+vim.treesitter.start = function(buf)
+  assert(buf == target)
+  starts = starts + 1
+end
 vim.bo[target].filetype = 'text'
 treesitter.attach(target, 'lua')
 vim.api.nvim_buf_delete(target, { force = true })
 treesitter.attach(target, 'lua')
-assert(starts == 1, 'Stale parser callback attached')
+assert(starts == 2, 'Stale parser callback attached')
 
 vim.pack.add = function() end
 local terminal_opts
