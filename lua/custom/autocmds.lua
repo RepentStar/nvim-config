@@ -4,6 +4,41 @@ local group = vim.api.nvim_create_augroup('custom-config', { clear = true })
 
 -- :q closes a window; <leader>bd explicitly deletes a buffer.
 
+-- Remember where regular files were being read without involving a session
+-- plugin.  ShaDa supplies the last cursor mark, while views also preserve the
+-- window's scroll position and manual folds on subsequent visits.
+vim.opt.viewoptions = { 'folds', 'cursor' }
+
+local function is_regular_file(buf) return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == '' and vim.api.nvim_buf_get_name(buf) ~= '' end
+
+vim.api.nvim_create_autocmd('BufReadPost', {
+  group = group,
+  desc = 'Restore the last cursor position from ShaDa',
+  callback = function(args)
+    if not is_regular_file(args.buf) or vim.api.nvim_get_current_buf() ~= args.buf then return end
+
+    local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
+    local line_count = vim.api.nvim_buf_line_count(args.buf)
+    if mark[1] > 0 and mark[1] <= line_count then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
+  end,
+})
+
+vim.api.nvim_create_autocmd('BufWinLeave', {
+  group = group,
+  desc = 'Save file cursor, scroll and fold view',
+  callback = function(args)
+    if is_regular_file(args.buf) then pcall(vim.cmd.mkview, { mods = { silent = true } }) end
+  end,
+})
+
+vim.api.nvim_create_autocmd('BufWinEnter', {
+  group = group,
+  desc = 'Restore file cursor, scroll and fold view',
+  callback = function(args)
+    if is_regular_file(args.buf) then pcall(vim.cmd.loadview, { mods = { silent = true } }) end
+  end,
+})
+
 local function fence_at(line)
   local indent, fence, rest = line:match '^( *)([`~]+)(.*)$'
   if not indent or #indent > 3 or #fence < 3 then return end
