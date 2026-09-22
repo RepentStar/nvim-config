@@ -48,14 +48,106 @@ local function fence_at(line)
   return marker, #fence, rest
 end
 
+-- Inline code is CommonMark syntax, but Pangu's full-width punctuation rules
+-- rewrite the brackets inside it: `[中文]` would become 【中文】.  Hide every
+-- inline code span behind control characters Pangu never matches, then put the
+-- original bytes back, so code survives the round trip unchanged.
+local placeholder_begin, placeholder_end = '\1', '\2'
+
+local function inline_code_spans(line)
+  local spans, cursor = {}, 1
+
+  while cursor <= #line do
+    local open_first, open_last = line:find('`+', cursor)
+    if not open_first then break end
+
+    local ticks, close_last, search = open_last - open_first + 1, nil, open_last + 1
+    while not close_last do
+      local found_first, found_last = line:find('`+', search)
+      if not found_first then break end
+      if found_last - found_first + 1 == ticks then close_last = found_last end
+      search = found_last + 1
+    end
+
+    -- A run of backticks without a matching closing run is literal text.
+    if close_last then
+      spans[#spans + 1] = { open_first, close_last }
+      cursor = close_last + 1
+    else
+      cursor = open_last + 1
+    end
+  end
+
+  return spans
+end
+
+local function hide_inline_code(line, hidden)
+  local spans = inline_code_spans(line)
+  if #spans == 0 then return line, false end
+
+  local parts, cursor = {}, 1
+  for _, span in ipairs(spans) do
+    hidden[#hidden + 1] = line:sub(span[1], span[2])
+    parts[#parts + 1] = line:sub(cursor, span[1] - 1)
+    parts[#parts + 1] = placeholder_begin .. #hidden .. placeholder_end
+    cursor = span[2] + 1
+  end
+  parts[#parts + 1] = line:sub(cursor)
+  return table.concat(parts), true
+end
+
+local function show_inline_code(line, hidden)
+  return (
+    line:gsub(placeholder_begin .. '(%d+)' .. placeholder_end, function(index)
+      local span = hidden[tonumber(index)]
+      assert(span, 'Pangu lost a hidden inline code span')
+      return span
+    end)
+  )
+end
+
+local function placeholders_available(lines)
+  for _, line in ipairs(lines) do
+    if line:find '[\1\2]' then return false end
+  end
+  return true
+end
+
 local function pangu_prose()
   local view = vim.fn.winsaveview()
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   local prose_start = 1
   local marker, fence_length
+  -- A file already carrying these control characters keeps the previous
+  -- behavior rather than risking a false match during restore.
+  local can_hide = placeholders_available(lines)
 
   local function format_range(first, last)
-    if first <= last then vim.cmd(('%d,%dcall PanGuSpacingCore("RANGE")'):format(first, last)) end
+    if first > last then return end
+
+    local hidden = {}
+    if can_hide then
+      local range = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
+      local changed = false
+      for index, line in ipairs(range) do
+        local replaced, hit = hide_inline_code(line, hidden)
+        if hit then
+          range[index], changed = replaced, true
+        end
+      end
+      if changed then vim.api.nvim_buf_set_lines(0, first - 1, last, false, range) end
+    end
+
+    vim.cmd(('%d,%dcall PanGuSpacingCore("RANGE")'):format(first, last))
+
+    if next(hidden) then
+      -- Pangu rewrites text within lines only, so the range keeps its size.
+      local range = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
+      for index, line in ipairs(range) do
+        if line:find(placeholder_begin, 1, true) then range[index] = show_inline_code(line, hidden) end
+      end
+      vim.api.nvim_buf_set_lines(0, first - 1, last, false, range)
+    end
   end
 
   for row, line in ipairs(lines) do

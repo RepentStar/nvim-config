@@ -16,6 +16,8 @@ local markdown = {
   '```',
   '',
   '再次test',
+  '',
+  '内联 `[中文]` 与 `[链接](https://example.com/中文)` 保持原样',
 }
 vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
 vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
@@ -23,6 +25,7 @@ assert(vim.api.nvim_get_current_line() == '你好 world', 'Markdown must use Pan
 local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
 assert(formatted[5] == markdown[5] and formatted[6] == markdown[6], 'Pangu must preserve fenced code blocks')
 assert(formatted[9] == '再次 test', 'Pangu must resume after fenced code blocks')
+assert(formatted[11] == markdown[11], 'Pangu must preserve inline code spans')
 
 require 'custom.options'
 assert(vim.opt.fileencodings:get()[1] == 'ucs-bom')
