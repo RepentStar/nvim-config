@@ -2,10 +2,29 @@
 
 local map = vim.keymap.set
 
--- Accept an uppercase quit command as an alias for the built-in :q command.
-vim.api.nvim_create_user_command('Q', function(opts) vim.cmd.quit { bang = opts.bang } end, {
+-- Route :q and :q! through :Q, while leaving longer commands like :qall alone.
+vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q' : 'q']]
+
+vim.api.nvim_create_user_command('Q', function(opts)
+  local current = vim.api.nvim_get_current_buf()
+  local has_other_buffer = vim.iter(vim.api.nvim_list_bufs()):any(function(buf)
+    return buf ~= current and vim.bo[buf].buflisted
+  end)
+
+  if not has_other_buffer then
+    vim.cmd.quit { bang = opts.bang }
+    return
+  end
+
+  if vim.bo[current].modified and not opts.bang then
+    vim.api.nvim_err_writeln('E37: No write since last change (add ! to override)')
+    return
+  end
+
+  require('mini.bufremove').delete(current, opts.bang)
+end, {
   bang = true,
-  desc = 'Quit the current window',
+  desc = 'Close the current buffer, or quit when it is the last one',
 })
 
 -- Keep delete/change operations out of the default register.

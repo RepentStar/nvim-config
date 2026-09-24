@@ -2,8 +2,6 @@
 
 local group = vim.api.nvim_create_augroup('custom-config', { clear = true })
 
--- :q closes a window; <leader>bd explicitly deletes a buffer.
-
 -- Remember where regular files were being read without involving a session
 -- plugin.  ShaDa supplies the last cursor mark, while views also preserve the
 -- window's scroll position and manual folds on subsequent visits.
