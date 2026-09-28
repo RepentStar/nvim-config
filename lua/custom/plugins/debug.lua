@@ -26,6 +26,11 @@ local dapui = require 'dapui'
 local is_win = vim.fn.has 'win32' == 1
 
 vim.keymap.set('n', '<leader>ds', dap.continue, { desc = 'Debug: Start/Continue' })
+vim.keymap.set('n', '<leader>dS', function()
+  dap.terminate()
+  dapui.close()
+  dap.repl.close()
+end, { desc = 'Debug: Stop and close UI' })
 vim.keymap.set('n', '<leader>di', dap.step_into, { desc = 'Debug: Step Into' })
 vim.keymap.set('n', '<leader>do', dap.step_over, { desc = 'Debug: Step Over' })
 vim.keymap.set('n', '<leader>dO', dap.step_out, { desc = 'Debug: Step Out' })
