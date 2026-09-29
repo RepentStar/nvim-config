@@ -34,7 +34,8 @@ if toolchains.enabled 'shell' then formatters_by_ft.sh = { 'shfmt' } end
 return {
   notify_on_error = true,
   format_on_save = function(bufnr)
-    if vim.api.nvim_buf_get_name(bufnr):match '%.ipynb$' then return end
+    if vim.bo[bufnr].buftype ~= '' or not vim.bo[bufnr].modifiable or vim.bo[bufnr].binary then return end
+    if vim.api.nvim_buf_get_name(bufnr):lower():match '%.ipynb$' then return end
     if format_on_save[vim.bo[bufnr].filetype] then return { timeout_ms = 500 } end
   end,
   default_format_opts = { lsp_format = 'fallback' },

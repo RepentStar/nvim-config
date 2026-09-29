@@ -1,10 +1,8 @@
 -- Personal configuration entry point.
 --
--- Keep this module as the only custom hook in init.lua.  Core settings are
--- loaded first, followed by plugins in a deterministic order and optional
--- platform integrations last.
+-- Personal options load before plugins in init.lua. The remaining personal
+-- configuration is loaded here, with platform integrations last.
 
-require 'custom.options'
 require 'custom.keymaps'
 require 'custom.autocmds'
 require 'custom.hex'
@@ -23,6 +21,7 @@ local plugins = {
   'editing',
   'formatting',
   'git',
+  'lint',
   'minimap',
   'motion',
   'terminal',

@@ -2,6 +2,7 @@
 
 External Requirements:
 
+- Neovim 0.12+（使用内置 `vim.pack` 和 `vim.lsp.on_type_formatting`）。
 - Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`), zoxide etc
 - [ripgrep](https://github.com/BurntSushi/ripgrep#installation),
   [fd-find](https://github.com/sharkdp/fd#installation)
@@ -21,10 +22,12 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 
 ## 配置结构
 
-`init.lua` 尽量保留 Kickstart 主体，只通过 `require 'custom'` 加载个人配置：
+`init.lua` 保留 Kickstart 主体。基础选项之后、插件加载之前执行
+`require 'custom.options'`，确保缩进、Python host 和 provider 设置及时生效；
+其余个人配置由末尾的 `require 'custom'` 统一加载：
 
 - `lua/kickstart/`：Kickstart 自带的示例模块，更新上游时尽量不修改。
-- `lua/custom/init.lua`：个人配置的唯一入口，并明确控制加载顺序。
+- `lua/custom/init.lua`：个人快捷键、自动命令和插件的集中入口，明确控制加载顺序。
 - `lua/custom/{options,keymaps,autocmds}.lua`：不依赖具体插件的基础设置。
 - `lua/custom/{toolchains,lsp,completion,formatting,treesitter}.lua`：本机工具链探测及从 `init.lua` 挂载的插件配置数据。
 - `lua/custom/plugins/`：个人插件及插件专属行为，每个文件负责一个功能域。
@@ -157,7 +160,8 @@ Jupyter 快捷键只在 `.ipynb` buffer 中生效：
 Windows 下 `image.nvim` 不支持原生内联图片，因此默认保留文本虚拟输出，图片
 通过 `<Space>jv` 打开。若以后改用 WezTerm，可再启用 Molten 的 `wezterm`
 图片 provider。Notebook buffer 会禁用 Gitsigns、保存时 Prettier 和粘贴后自动
-格式化，以免转换后的 Markdown 与磁盘中的 JSON 行号错位或被意外重排。
+格式化，并跳过 Markdown lint，以免转换后的 Markdown 与磁盘中的 JSON
+行号错位或被意外重排。
 
 ## GitHub Copilot
 

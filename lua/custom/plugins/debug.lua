@@ -79,7 +79,9 @@ if toolchains.enabled 'python' then
   -- dap-python needs Mason's debugpy interpreter, not the project interpreter.
   local debugpy_python =
     vim.fs.joinpath(vim.fn.stdpath 'data', 'mason', 'packages', 'debugpy', 'venv', is_win and 'Scripts' or 'bin', is_win and 'python.exe' or 'python')
-  if not vim.uv.fs_stat(debugpy_python) then debugpy_python = get_python_path(vim.fn.getcwd()) or (is_win and 'python' or 'python3') end
+  -- Keep the expected Mason path even during its first asynchronous install.
+  -- Falling back here would pin the adapter to a project without debugpy for
+  -- the entire session, even after Mason finishes installing it.
 
   require('dap-python').setup(debugpy_python)
   dap.configurations.python = {

@@ -27,8 +27,29 @@ assert(formatted[5] == markdown[5] and formatted[6] == markdown[6], 'Pangu must 
 assert(formatted[9] == '再次 test', 'Pangu must resume after fenced code blocks')
 assert(formatted[11] == markdown[11], 'Pangu must preserve inline code spans')
 
+-- A formatter failure must not leave control-character placeholders in text.
+vim.cmd [[function! PanGuSpacingCore(...) range
+  throw 'simulated Pangu failure'
+endfunction]]
+vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
+local spacing = vim.api.nvim_get_autocmds({ group = 'custom-config', event = 'BufWritePre' })[1].callback
+local formatted_ok = pcall(spacing)
+assert(not formatted_ok, 'Pangu errors must be reported')
+assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), markdown), 'Failed Pangu formatting must restore the original text')
+vim.g.load_pangu_space = nil
+vim.cmd 'runtime plugin/pangu.vim'
+
 require 'custom.options'
 assert(vim.opt.fileencodings:get()[1] == 'ucs-bom')
+local format_on_save = require('custom.formatting').format_on_save
+local scratch = vim.api.nvim_create_buf(false, true)
+vim.bo[scratch].filetype = 'lua'
+assert(format_on_save(scratch) == nil, 'Scratch buffers must not format on save')
+vim.bo[scratch].buftype = ''
+assert(format_on_save(scratch) ~= nil, 'Regular Lua files must format on save')
+vim.bo[scratch].binary = true
+assert(format_on_save(scratch) == nil, 'Binary buffers must not format on save')
+vim.api.nvim_buf_delete(scratch, { force = true })
 vim.opt.rtp:append(base .. 'blink.cmp')
 local completion = require 'custom.completion'
 local tab = completion.keymap['<Tab>'] or require('blink.cmp.keymap.presets').get(completion.keymap.preset)['<Tab>']
@@ -37,6 +58,7 @@ local servers = require 'custom.lsp'
 local client = { config = {}, server_capabilities = {} }
 local paths = vim.api.nvim_get_runtime_file('', true)
 servers.lua_ls.on_init(client)
+servers.lua_ls.on_init { config = {}, server_capabilities = {}, workspace_folders = {} }
 for _, path in ipairs(paths) do
   assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Lost runtime: ' .. path)
 end

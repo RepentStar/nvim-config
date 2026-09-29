@@ -252,6 +252,9 @@ do
   })
 end
 
+-- Apply personal options and provider selection before any plugin is loaded.
+require 'custom.options'
+
 -- ============================================================
 -- SECTION 3: PLUGIN MANAGER INTRO
 -- vim.pack intro, build hooks
@@ -701,6 +704,8 @@ do
       local client = vim.lsp.get_client_by_id(event.data.client_id)
       if client and client:supports_method('textDocument/documentHighlight', event.buf) then
         local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
+        -- Multiple servers may attach to one buffer; keep one set of handlers.
+        vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event.buf }
         vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
           buffer = event.buf,
           group = highlight_augroup,
@@ -714,10 +719,15 @@ do
         })
 
         vim.api.nvim_create_autocmd('LspDetach', {
-          group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
+          group = highlight_augroup,
+          buffer = event.buf,
           callback = function(event2)
-            vim.lsp.buf.clear_references()
-            vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+            -- LspDetach runs before the departing client is removed.
+            for _, attached in ipairs(vim.lsp.get_clients { bufnr = event2.buf }) do
+              if attached.id ~= event2.data.client_id and attached:supports_method('textDocument/documentHighlight', event2.buf) then return end
+            end
+            vim.api.nvim_buf_call(event2.buf, vim.lsp.buf.clear_references)
+            vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event2.buf }
           end,
         })
       end
@@ -727,7 +737,9 @@ do
       --
       -- This may be unwanted, since they displace some of your code
       if client and client:supports_method('textDocument/inlayHint', event.buf) then
-        map('<leader>tH', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
+        map('<leader>tH', function()
+          vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }, { bufnr = event.buf })
+        end, '[T]oggle Inlay [H]ints')
       end
     end,
   })
@@ -863,9 +875,7 @@ do
   -- Here are some example plugins that I've included in the Kickstart repository.
   -- Uncomment any of the lines below to enable them (you will need to restart nvim).
   --
-  require 'custom.plugins.debug'
   require 'kickstart.plugins.indent_line'
-  require 'custom.plugins.lint'
   require 'kickstart.plugins.autopairs'
   require 'kickstart.plugins.neo-tree'
   -- Git signs and keymaps are loaded earlier with the core UI plugins.

@@ -172,6 +172,17 @@ vim.api.nvim_create_autocmd('BufWritePre', {
   desc = 'Normalize CJK and Latin spacing in prose files',
   pattern = { '*.md', '*.markdown', '*.txt', '*.text', '*.wiki' },
   callback = function()
-    if vim.fn.exists '*PanGuSpacingCore' == 1 then pangu_prose() end
+    if vim.bo.buftype ~= '' or vim.bo.binary or not vim.bo.modifiable then return end
+    if vim.fn.exists '*PanGuSpacingCore' ~= 1 then return end
+    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    local view = vim.fn.winsaveview()
+    local ok, err = pcall(pangu_prose)
+    if not ok then
+      -- Never leave hidden inline-code placeholders in a user's file when
+      -- Pangu fails midway through formatting.
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.fn.winrestview(view)
+      error(err)
+    end
   end,
 })

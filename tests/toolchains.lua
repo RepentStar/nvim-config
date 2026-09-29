@@ -26,6 +26,9 @@ local ok, err = xpcall(function()
   toolchains.clear_cache()
   assert(toolchains.enabled 'go')
   assert(vim.tbl_contains(toolchains.debuggers(), 'delve'))
+  for _, parser in ipairs { 'go', 'gomod', 'gosum', 'gowork' } do
+    assert(vim.tbl_contains(require('custom.treesitter').parsers, parser), 'Missing Go parser: ' .. parser)
+  end
 
   available.python, available.gcc, available.java = true, true, true
   available.node, available.npm, available.sh = true, true, true

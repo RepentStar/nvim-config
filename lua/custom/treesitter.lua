@@ -26,6 +26,7 @@ M.parsers = {
 
 local parsers_by_toolchain = {
   c = { 'c', 'cpp' },
+  go = { 'go', 'gomod', 'gosum', 'gowork' },
   java = { 'java' },
   node = { 'html', 'javascript' },
   python = { 'python' },

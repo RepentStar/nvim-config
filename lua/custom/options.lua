@@ -1,5 +1,5 @@
 -- lua/custom/options.lua
--- 在 kickstart 默认 SECTION 1 之上追加的个人编辑器选项
+-- 在 Kickstart 基础选项之上追加，先于所有插件加载。
 
 vim.opt.tabstop = 4 -- Tab 宽度为 4
 vim.opt.shiftwidth = 4 -- 自动缩进宽度为 4
