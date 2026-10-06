@@ -7,13 +7,6 @@ lint.linters_by_ft = {
   markdown = { 'markdownlint' }, -- Make sure to install `markdownlint` via mason / npm
 }
 
--- Keep the remaining markdownlint rules enabled while ignoring this one.
-table.insert(lint.linters.markdownlint.args, '--disable')
-table.insert(lint.linters.markdownlint.args, 'MD007')
-table.insert(lint.linters.markdownlint.args, 'MD012')
-table.insert(lint.linters.markdownlint.args, 'MD041')
-table.insert(lint.linters.markdownlint.args, 'MD013')
-
 -- To allow other plugins to add linters to require('lint').linters_by_ft,
 -- instead set linters_by_ft like this:
 -- lint.linters_by_ft = lint.linters_by_ft or {}
