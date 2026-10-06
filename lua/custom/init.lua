@@ -22,6 +22,7 @@ local plugins = {
   'formatting',
   'git',
   'lint',
+  'markdown',
   'minimap',
   'motion',
   'terminal',

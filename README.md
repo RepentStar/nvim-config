@@ -105,6 +105,35 @@ Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt
 自动运行 Black。Markdown 保存时继续执行盘古排版。
 终端使用 `<Space>tf/th/tv` 打开，`Ctrl-T` 保留原生行为。
 
+## Markdown
+
+Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack` 安装：
+
+- [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
+- [bullets.vim](https://github.com/bullets-vim/bullets.vim)：自动续写列表、调整层级、重排编号和切换任务状态。
+- [vim-table-mode](https://github.com/dhruvasagar/vim-table-mode)：创建、编辑及对齐 Markdown 表格。
+
+代码块由已有的 Tree-sitter 按围栏语言名称高亮，例如 `lua`、`python`、`json`。
+`markdown`、`markdown_inline` 及本机启用语言的解析器会自动安装；其他语言可用
+`:TSInstall typescript` 等命令补齐。无需浏览器或额外预览程序。
+
+以下快捷键仅在 Markdown 缓冲区生效：
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `<Space>mr` | 切换实时渲染 |
+| `<Space>mt` | 切换表格编辑模式，输入 `|` 自动对齐，单独输入 `||` 生成分隔线 |
+| `<Space>ma` | 对齐光标所在表格 |
+| 可视模式 `<Space>mc` | 将选中的 CSV 转成表格 |
+| `<Space>mx` | 切换任务框状态 |
+| 普通/可视模式 `<Space>mn` | 重排列表编号 |
+| 插入模式 `Enter` / 普通模式 `o` | 续写列表；空列表项再次换行结束列表 |
+| 插入模式 `Ctrl-T` / `Ctrl-D` | 降低/提升列表层级 |
+| 插入模式 `Ctrl-Enter` | 普通换行（需要终端支持该组合键） |
+
+`Tab` 保留补全/代码片段行为，`<Space>tm` 保留小地图开关。
+表格模式默认关闭，用 `<Space>mt` 按需启用。
+
 ## Jupyter Notebook
 
 `.ipynb` 文件会通过 Jupytext 以 Markdown 形式显示，保存时再写回合法的
