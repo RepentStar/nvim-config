@@ -41,7 +41,7 @@ map('n', '<A-k>', '<cmd>move .-2<CR>==', { desc = 'Move line up' })
 map('x', '<A-j>', ":move '>+1<CR>gv=gv", { desc = 'Move selection down' })
 map('x', '<A-k>', ":move '<-2<CR>gv=gv", { desc = 'Move selection up' })
 
--- Reopen the current file with an explicitly selected encoding.
+-- Read or save the current file with an explicitly selected encoding.
 local encodings = {
   u = { 'utf-8', 'UTF-8' },
   g = { 'gb18030', 'GB18030' },
@@ -55,6 +55,7 @@ local encodings = {
 
 for key, encoding in pairs(encodings) do
   map('n', '<leader>e' .. key, function() vim.cmd.edit { args = { '++enc=' .. encoding[1] }, bang = false } end, { desc = 'Read as ' .. encoding[2] })
+  map('n', '<leader>e' .. key:upper(), function() vim.cmd.write { args = { '++enc=' .. encoding[1] }, bang = false } end, { desc = 'Save as ' .. encoding[2] })
 end
 
 -- Blink's <C-k> is used for completion navigation, so expose signature help
