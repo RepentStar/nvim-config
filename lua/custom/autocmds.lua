@@ -9,31 +9,72 @@ vim.opt.viewoptions = { 'folds', 'cursor' }
 
 local function is_regular_file(buf) return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == '' and vim.api.nvim_buf_get_name(buf) ~= '' end
 
-vim.api.nvim_create_autocmd('BufReadPost', {
-  group = group,
-  desc = 'Restore the last cursor position from ShaDa',
-  callback = function(args)
-    if not is_regular_file(args.buf) or vim.api.nvim_get_current_buf() ~= args.buf then return end
-
-    local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
-    local line_count = vim.api.nvim_buf_line_count(args.buf)
-    if mark[1] > 0 and mark[1] <= line_count then pcall(vim.api.nvim_win_set_cursor, 0, mark) end
-  end,
-})
+local function save_view(win)
+  local buf = vim.api.nvim_win_get_buf(win)
+  if not is_regular_file(buf) then return end
+  vim.api.nvim_win_call(win, function() pcall(vim.cmd.mkview, { mods = { silent = true } }) end)
+end
 
 vim.api.nvim_create_autocmd('BufWinLeave', {
   group = group,
   desc = 'Save file cursor, scroll and fold view',
   callback = function(args)
-    if is_regular_file(args.buf) then pcall(vim.cmd.mkview, { mods = { silent = true } }) end
+    -- BufWinLeave can refer to a buffer other than the current one, notably
+    -- during shutdown. Never write the current file's view for that event.
+    local win = vim.api.nvim_get_current_win()
+    if vim.api.nvim_win_get_buf(win) ~= args.buf then win = vim.fn.win_findbuf(args.buf)[1] end
+    if win then save_view(win) end
   end,
 })
+
+local function restore_view(buf)
+  if not is_regular_file(buf) or vim.api.nvim_get_current_buf() ~= buf then return end
+
+  -- Load after modelines and filetype setup. A missing or broken view must
+  -- not discard ShaDa's position, even if sourcing it already moved us.
+  local mark = vim.api.nvim_buf_get_mark(buf, '"')
+  local ok = pcall(vim.cmd.loadview, { mods = { silent = true } })
+  if not ok and mark[1] > 0 then
+    local row = math.min(mark[1], vim.api.nvim_buf_line_count(buf))
+    pcall(vim.api.nvim_win_set_cursor, 0, { row, mark[2] })
+    vim.cmd 'silent! normal! zv'
+  end
+end
 
 vim.api.nvim_create_autocmd('BufWinEnter', {
   group = group,
   desc = 'Restore file cursor, scroll and fold view',
-  callback = function(args)
-    if is_regular_file(args.buf) then pcall(vim.cmd.loadview, { mods = { silent = true } }) end
+  callback = function(args) restore_view(args.buf) end,
+})
+
+vim.api.nvim_create_autocmd('VimEnter', {
+  group = group,
+  once = true,
+  desc = 'Restore command-line files loaded before file autocommands',
+  callback = function()
+    -- Explicit startup commands and sessions own their requested position.
+    for _, arg in ipairs(vim.v.argv) do
+      if arg:sub(1, 1) == '+' or arg == '-c' or arg == '-S' or arg:match '^%-c.' or arg:match '^%-S.' then return end
+    end
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local cursor = vim.api.nvim_win_get_cursor(win)
+      if cursor[1] == 1 and cursor[2] == 0 then
+        vim.api.nvim_win_call(win, function() restore_view(vim.api.nvim_win_get_buf(win)) end)
+      end
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd('VimLeavePre', {
+  group = group,
+  desc = 'Save every visible file view before shutdown',
+  callback = function()
+    local current = vim.api.nvim_get_current_win()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if win ~= current then save_view(win) end
+    end
+    -- If a file has several windows, remember the one being used at exit.
+    save_view(current)
   end,
 })
 

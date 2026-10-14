@@ -1,10 +1,9 @@
 -- Personal configuration entry point.
 --
--- Personal options load before plugins in init.lua. The remaining personal
--- configuration is loaded here, with platform integrations last.
+-- Personal options and autocommands load before plugins in init.lua. The
+-- remaining personal configuration loads here, with platform integrations last.
 
 require 'custom.keymaps'
-require 'custom.autocmds'
 require 'custom.hex'
 
 local toolchains = require 'custom.toolchains'

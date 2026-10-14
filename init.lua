@@ -254,6 +254,9 @@ end
 
 -- Apply personal options and provider selection before any plugin is loaded.
 require 'custom.options'
+-- Plugins may load the command-line file during setup. Register file-position
+-- restoration before that happens, rather than at the end of startup.
+require 'custom.autocmds'
 
 -- ============================================================
 -- SECTION 3: PLUGIN MANAGER INTRO

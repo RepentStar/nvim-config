@@ -17,7 +17,7 @@ vim.fn.writefile(lines, path)
 vim.cmd.edit(vim.fn.fnameescape(path))
 vim.api.nvim_buf_set_mark(0, '"', 40, 0, {})
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
-vim.api.nvim_exec_autocmds('BufReadPost', { buffer = 0 })
+vim.api.nvim_exec_autocmds('BufWinEnter', { buffer = 0 })
 assert(vim.api.nvim_win_get_cursor(0)[1] == 40, 'ShaDa mark must restore the cursor on first visit')
 
 vim.wo.foldmethod = 'manual'
@@ -33,6 +33,22 @@ assert(vim.api.nvim_win_get_cursor(0)[1] == 60, 'file view must restore the curs
 assert(view.topline == 50, 'file view must restore the scroll position')
 assert(vim.fn.foldclosed(20) == 20, 'file view must restore manual folds')
 
+-- Startup can display the command-line file without delivering BufWinEnter
+-- to the configuration. VimEnter must still recover its persisted view.
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.api.nvim_exec_autocmds('VimEnter', {})
+assert(vim.api.nvim_win_get_cursor(0)[1] == 60, 'startup must restore an already displayed file')
+
+-- A partially sourced view can move the cursor before failing. Fall back to
+-- the mark after the failure, rather than leaving the cursor at the top.
+local views = vim.fn.glob(viewdir .. '/*', false, true)
+assert(#views == 1, 'the file must have a persisted view')
+vim.fn.writefile({ 'normal! gg', "throw 'broken view'" }, views[1])
+vim.api.nvim_buf_set_mark(0, '"', 70, 3, {})
+vim.api.nvim_exec_autocmds('BufWinEnter', { buffer = 0 })
+assert(vim.deep_equal(vim.api.nvim_win_get_cursor(0), { 70, 3 }), 'a broken view must fall back to the ShaDa mark')
+
+vim.cmd.enew()
 vim.fn.delete(path)
 vim.fn.delete(viewdir, 'rf')
 print 'history tests passed'
