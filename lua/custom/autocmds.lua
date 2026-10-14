@@ -91,6 +91,7 @@ end
 -- rewrite the brackets inside it: `[中文]` would become 【中文】.  Hide every
 -- inline code span behind control characters Pangu never matches, then put the
 -- original bytes back, so code survives the round trip unchanged.
+-- Pangu's link repair also misses empty destinations, so protect [中文]() too.
 local placeholder_begin, placeholder_end = '\1', '\2'
 
 local function inline_code_spans(line)
@@ -120,9 +121,8 @@ local function inline_code_spans(line)
   return spans
 end
 
-local function hide_inline_code(line, hidden)
+local function hide_protected_spans(line, hidden)
   local spans = inline_code_spans(line)
-  if #spans == 0 then return line, false end
 
   local parts, cursor = {}, 1
   for _, span in ipairs(spans) do
@@ -132,17 +132,23 @@ local function hide_inline_code(line, hidden)
     cursor = span[2] + 1
   end
   parts[#parts + 1] = line:sub(cursor)
-  return table.concat(parts), true
+  -- Balanced brackets also cover labels containing nested brackets. Mask code
+  -- first so link-like text inside a code span is left alone.
+  local replaced, links = table.concat(parts):gsub('%b[]%(%s*%)', function(link)
+    hidden[#hidden + 1] = link
+    return placeholder_begin .. #hidden .. placeholder_end
+  end)
+  return replaced, #spans > 0 or links > 0
 end
 
-local function show_inline_code(line, hidden)
-  return (
-    line:gsub(placeholder_begin .. '(%d+)' .. placeholder_end, function(index)
-      local span = hidden[tonumber(index)]
-      assert(span, 'Pangu lost a hidden inline code span')
-      return span
-    end)
-  )
+local function show_protected_spans(line, hidden)
+  local function restore(index)
+    local span = hidden[tonumber(index)]
+    assert(span, 'Pangu lost a hidden Markdown span')
+    -- Link labels can contain code spans masked earlier in the same pass.
+    return (span:gsub(placeholder_begin .. '(%d+)' .. placeholder_end, restore))
+  end
+  return (line:gsub(placeholder_begin .. '(%d+)' .. placeholder_end, restore))
 end
 
 local function placeholders_available(lines)
@@ -169,7 +175,7 @@ local function pangu_prose()
       local range = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
       local changed = false
       for index, line in ipairs(range) do
-        local replaced, hit = hide_inline_code(line, hidden)
+        local replaced, hit = hide_protected_spans(line, hidden)
         if hit then
           range[index], changed = replaced, true
         end
@@ -183,7 +189,7 @@ local function pangu_prose()
       -- Pangu rewrites text within lines only, so the range keeps its size.
       local range = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
       for index, line in ipairs(range) do
-        if line:find(placeholder_begin, 1, true) then range[index] = show_inline_code(line, hidden) end
+        if line:find(placeholder_begin, 1, true) then range[index] = show_protected_spans(line, hidden) end
       end
       vim.api.nvim_buf_set_lines(0, first - 1, last, false, range)
     end
@@ -219,7 +225,7 @@ vim.api.nvim_create_autocmd('BufWritePre', {
     local view = vim.fn.winsaveview()
     local ok, err = pcall(pangu_prose)
     if not ok then
-      -- Never leave hidden inline-code placeholders in a user's file when
+      -- Never leave hidden Markdown placeholders in a user's file when
       -- Pangu fails midway through formatting.
       vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
       vim.fn.winrestview(view)

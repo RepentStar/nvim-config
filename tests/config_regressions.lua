@@ -18,6 +18,13 @@ local markdown = {
   '再次test',
   '',
   '内联 `[中文]` 与 `[链接](https://example.com/中文)` 保持原样',
+  '',
+  '- [一些计算机基础]()',
+  '    - [操作系统与文件系统](Basics/OS.md)',
+  '    - [硬件组成简介]()',
+  '    - [常用快捷键与技巧](Basics/Shortcuts.md)',
+  '[空目标]( ) 与 ![图片]() 与 [嵌套[标签]]() 与 [另一个]() 与 [标签 `[代码]`]()',
+  '正文[中文]标点',
 }
 vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
 vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
@@ -26,6 +33,10 @@ local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
 assert(formatted[5] == markdown[5] and formatted[6] == markdown[6], 'Pangu must preserve fenced code blocks')
 assert(formatted[9] == '再次 test', 'Pangu must resume after fenced code blocks')
 assert(formatted[11] == markdown[11], 'Pangu must preserve inline code spans')
+for row = 13, 17 do
+  assert(formatted[row] == markdown[row], 'Pangu must preserve Markdown links, including empty destinations: ' .. markdown[row])
+end
+assert(formatted[18] == '正文【中文】标点', 'Pangu must still normalize brackets in ordinary prose')
 
 -- A formatter failure must not leave control-character placeholders in text.
 vim.cmd [[function! PanGuSpacingCore(...) range
