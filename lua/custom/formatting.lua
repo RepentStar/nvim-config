@@ -16,7 +16,10 @@ if toolchains.enabled 'java' then
   format_on_save.java = true
 end
 if toolchains.enabled 'npm' then
-  formatters_by_ft.markdown = { 'prettierd', 'prettier', stop_after_first = true }
+  formatters_by_ft.markdown = function(bufnr)
+    local prettier = require('conform').get_formatter_info('prettierd', bufnr).available and 'prettierd' or 'prettier'
+    return { 'markdown_table_pipes', prettier }
+  end
   formatters_by_ft.javascript = { 'prettierd', 'prettier', stop_after_first = true }
   format_on_save.markdown = true
 end
@@ -41,6 +44,12 @@ return {
   default_format_opts = { lsp_format = 'fallback' },
   formatters_by_ft = formatters_by_ft,
   formatters = {
+    markdown_table_pipes = {
+      format = function(_, ctx, lines, callback)
+        local normalized = require('custom.markdown').normalize(lines, ctx.range)
+        callback(nil, normalized)
+      end,
+    },
     stylua = { prepend_args = { '--indent-type', 'Spaces', '--indent-width', '2' } },
     clang_format = { prepend_args = { '--style=file' } },
     prettier = { prepend_args = { '--tab-width', '4', '--single-quote' } },

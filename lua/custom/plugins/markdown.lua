@@ -20,12 +20,17 @@ vim.g.table_mode_map_prefix = '<leader>mt'
 vim.g.table_mode_disable_mappings = 1
 vim.g.table_mode_disable_tableize_mappings = 1
 vim.g.table_mode_corner = '|'
+-- Route idle alignment through the same GFM normalization as manual alignment.
+vim.g.table_mode_auto_align = 0
 
 vim.pack.add {
   gh 'MeanderingProgrammer/render-markdown.nvim',
   gh 'bullets-vim/bullets.vim',
   gh 'dhruvasagar/vim-table-mode',
 }
+
+vim.api.nvim_create_user_command('TableModeRealign', function() require('custom.markdown').realign() end, { force = true })
+vim.keymap.set('i', '<Plug>(custom-markdown-tableize)', '|<Esc><Cmd>lua require("custom.markdown").tableize()<CR>a')
 
 require('render-markdown').setup {
   file_types = { 'markdown' },
@@ -57,10 +62,21 @@ vim.api.nvim_create_autocmd('User', {
   callback = function(event)
     if vim.bo.filetype ~= 'markdown' then return end
     if event.match == 'TableModeEnabled' then
-      vim.keymap.set('i', '|', '<Plug>(table-mode-tableize)', { buffer = true, desc = 'Markdown: Align table separator' })
-    elseif vim.fn.maparg('|', 'i') == '<Plug>(table-mode-tableize)' then
+      vim.keymap.set(
+        'i',
+        '|',
+        function() return require('custom.markdown').insert_pipe() end,
+        { buffer = true, expr = true, desc = 'Markdown: Align table separator' }
+      )
+    elseif vim.fn.maparg('|', 'i', false, true).desc == 'Markdown: Align table separator' then
       vim.keymap.del('i', '|', { buffer = true })
     end
+  end,
+})
+vim.api.nvim_create_autocmd('CursorHold', {
+  group = group,
+  callback = function()
+    if vim.bo.filetype == 'markdown' and vim.bo.modified and vim.fn['tablemode#IsActive']() == 1 then require('custom.markdown').realign() end
   end,
 })
 vim.api.nvim_create_autocmd('FileType', {

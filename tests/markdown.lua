@@ -37,10 +37,40 @@ local table_lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
 assert(#table_lines[1] == #table_lines[3], 'Table columns must align')
 assert(not table_lines[2]:find('+', 1, true), 'Table borders must use Markdown pipe separators')
 vim.cmd 'TableModeEnable'
-assert(vim.fn.maparg('|', 'i') == '<Plug>(table-mode-tableize)', 'Table editing must map pipe for immediate alignment')
+assert(vim.fn.maparg('|', 'i', false, true).expr == 1, 'Table editing must distinguish code pipes from column separators')
 assert(vim.fn.maparg('<leader>tm', 'n', false, true).desc == 'Existing minimap', 'Table mode must preserve minimap shortcut')
 vim.cmd 'TableModeDisable'
 assert(vim.fn.maparg('|', 'i') == '', 'Disabling table editing must restore plain pipe input')
+
+lines { '| key | value |', '| --- | --- |', '| `hour|region` | ok |' }
+vim.api.nvim_win_set_cursor(0, { 3, 8 })
+vim.cmd 'TableModeRealign'
+table_lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+assert(table_lines[3]:find('`hour\\|region`', 1, true), 'Manual alignment must escape code pipes before splitting columns')
+assert(#table_lines[1] == #table_lines[3], 'Code pipes must not create additional columns')
+vim.cmd 'TableModeEnable'
+lines { '| key | value |', '| --- | --- |', '| `hour` | ok |' }
+vim.api.nvim_win_set_cursor(0, { 3, 6 })
+keys 'a|region<Esc>'
+assert(vim.api.nvim_get_current_line() == '| `hour\\|region` | ok |', 'Typing a code pipe must escape it without triggering alignment')
+keys 'A extra |last<Esc>'
+assert(vim.api.nvim_get_current_line():find('`hour\\|region`', 1, true), 'Typing a later separator must preserve code pipes')
+assert(vim.api.nvim_get_current_line():match 'last$', 'Alignment must preserve the insertion position after a separator')
+lines { '| key | value |', '| --- | --- |', '| `hour|region` | ok |' }
+vim.api.nvim_win_set_cursor(0, { 3, 0 })
+vim.api.nvim_exec_autocmds('CursorHold', { buffer = 0 })
+assert(vim.api.nvim_get_current_line():find('`hour\\|region`', 1, true), 'Idle alignment must protect code pipes too')
+lines { '| key | value |', '|' }
+vim.api.nvim_win_set_cursor(0, { 2, 0 })
+keys 'A|<Esc>'
+assert(vim.api.nvim_get_current_line():find('-', 1, true), 'Double pipes must still generate a table border')
+lines { '```markdown', '| key | value |', '| --- | --- |', '| `hour` | ok |', '```' }
+vim.api.nvim_win_set_cursor(0, { 4, 6 })
+keys 'a|region<Esc>'
+assert(vim.api.nvim_get_current_line() == '| `hour|region` | ok |', 'Table mode must preserve literal pipes in fenced examples')
+vim.cmd 'TableModeRealign'
+assert(vim.api.nvim_get_current_line() == '| `hour|region` | ok |', 'Manual alignment must leave fenced examples untouched')
+vim.cmd 'TableModeDisable'
 
 lines { '# Heading', '', '```lua', 'local answer = 42', '```', '', '- [ ] task', '', 'End' }
 vim.api.nvim_win_set_cursor(0, { 9, 0 })
@@ -60,6 +90,27 @@ local source = vim.api.nvim_buf_get_lines(0, 0, -1, false)
 renderer.disable()
 assert(vim.deep_equal(source, vim.api.nvim_buf_get_lines(0, 0, -1, false)), 'Rendering must preserve Markdown source')
 renderer.enable()
+
+vim.cmd 'enew!'
+vim.bo.filetype = 'markdown'
+lines { '| key | value |', '| --- | --- |', '| `hour|region` | ok |', '', '', '', '', '', '', 'End' }
+vim.cmd 'TableModeRealign'
+vim.api.nvim_win_set_cursor(0, { 10, 0 })
+vim.treesitter.start(0, 'markdown')
+vim.treesitter.get_parser(0, 'markdown'):parse(true)
+renderer.render { buf = vim.api.nvim_get_current_buf() }
+assert(
+  vim.wait(3000, function()
+    local borders = 0
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, ns, { 2, 0 }, { 2, -1 }, { details = true })) do
+      for _, chunk in ipairs(mark[4].virt_text or {}) do
+        if chunk[1] == '│' then borders = borders + 1 end
+      end
+    end
+    return borders == 3
+  end, 20),
+  'Rendered body row must have exactly three borders for two cells, leaving the code pipe literal'
+)
 
 vim.cmd 'enew!'
 vim.bo.filetype = 'lua'

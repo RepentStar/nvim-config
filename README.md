@@ -134,6 +134,12 @@ Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack
 `Tab` 保留补全/代码片段行为，`<Space>tm` 保留小地图开关。
 表格模式默认关闭，用 `<Space>mt` 按需启用。
 
+GFM 表格中，行内代码里的竖线也必须转义，例如单元格源码写成
+`` `hour\|region` ``。格式化（保存、粘贴及 `<Space>f`）和 `<Space>ma`
+会先自动为表格内完整代码片段的竖线补上转义，再对齐列，供实时渲染正确识别。
+表格编辑模式下，在行内代码中输入 `|` 会自动插入 `\|`，不会触发分列对齐；
+正文和围栏代码块中的竖线保持原样。已有未转义的表格可先格式化一次。
+
 ## Jupyter Notebook
 
 `.ipynb` 文件会通过 Jupytext 以 Markdown 形式显示，保存时再写回合法的
