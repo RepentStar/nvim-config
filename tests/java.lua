@@ -93,6 +93,34 @@ local ok, err = xpcall(function()
     assert(name ~= 'jacocoagent.jar')
   end
 
+  local glob = vim.fn.glob
+  vim.fn.glob = function(pattern)
+    if pattern:find('/jdtls/plugins/', 1, true) then
+      return '/jdtls/plugins/org.objectweb.asm_9.10.1.jar\n/jdtls/plugins/org.objectweb.asm.tree_9.10.1.jar\n/jdtls/plugins/org.objectweb.asm.commons_9.10.1.jar'
+    elseif pattern:find('/java-test/', 1, true) then
+      return table.concat({
+        '/java-test/org.objectweb.asm_9.10.1.jar',
+        '/java-test/org.objectweb.asm.tree_9.10.1.jar',
+        '/java-test/org.objectweb.asm.commons_9.10.1.jar',
+        '/java-test/org.objectweb.asm_9.11.jar',
+        '/java-test/com.microsoft.java.test.plugin-0.43.1.jar',
+        '/java-test/jacocoagent.jar',
+        '/java-test/com.microsoft.java.test.runner-jar-with-dependencies.jar',
+      }, '\n')
+    end
+    return '/java-debug/com.microsoft.java.debug.plugin-0.53.jar'
+  end
+  local filtered = java.extension_bundles()
+  vim.fn.glob = glob
+  assert(
+    vim.deep_equal(filtered, {
+      '/java-debug/com.microsoft.java.debug.plugin-0.53.jar',
+      '/java-test/org.objectweb.asm_9.11.jar',
+      '/java-test/com.microsoft.java.test.plugin-0.43.1.jar',
+    }),
+    'Only dependencies already shipped with jdtls and non-extension jars must be excluded'
+  )
+
   jdtls_available = false
   runtime_available = false
   vim.cmd.enew()

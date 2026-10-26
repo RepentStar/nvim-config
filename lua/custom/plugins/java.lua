@@ -29,6 +29,14 @@ local function extension_bundles()
   local bundles = {}
   add_glob(bundles, vim.fs.joinpath(mason_packages, 'java-debug-adapter', 'extension', 'server', 'com.microsoft.java.debug.plugin-*.jar'))
 
+  -- Recent java-test packages ship dependencies already provided by jdtls
+  -- (notably ASM). Installing the same bundle/version from a second path fails.
+  local builtin_jars, provided = {}, {}
+  add_glob(builtin_jars, vim.fs.joinpath(mason_packages, 'jdtls', 'plugins', '*.jar'))
+  for _, path in ipairs(builtin_jars) do
+    provided[vim.fs.basename(path)] = true
+  end
+
   local excluded = {
     ['com.microsoft.java.test.runner-jar-with-dependencies.jar'] = true,
     ['jacocoagent.jar'] = true,
@@ -36,7 +44,8 @@ local function extension_bundles()
   local test_jars = {}
   add_glob(test_jars, vim.fs.joinpath(mason_packages, 'java-test', 'extension', 'server', '*.jar'))
   for _, path in ipairs(test_jars) do
-    if not excluded[vim.fs.basename(path)] then bundles[#bundles + 1] = path end
+    local name = vim.fs.basename(path)
+    if not excluded[name] and not provided[name] then bundles[#bundles + 1] = path end
   end
   return bundles
 end
@@ -181,6 +190,9 @@ local function setup_java(buf, runtimes)
       PATH = vim.fs.joinpath(runtime.home, 'bin') .. (vim.fn.has 'win32' == 1 and ';' or ':') .. (vim.env.PATH or ''),
     },
     root_dir = root,
+    -- Full snapshots avoid accumulating a server/client document mismatch.
+    flags = { allow_incremental_sync = false },
+    on_init = function(client) require('custom.java_formatting').attach(client) end,
     settings = {
       java = {
         configuration = { updateBuildConfiguration = 'interactive' },

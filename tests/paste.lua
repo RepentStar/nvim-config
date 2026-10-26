@@ -1,7 +1,12 @@
 -- Run with: nvim --headless -u NONE -i NONE -n -l tests/paste.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
 local calls = {}
-package.loaded.conform = { format = function(opts) calls[#calls + 1] = opts end }
+package.loaded.conform = {
+  format = function(opts)
+    opts.current_buf = vim.api.nvim_get_current_buf()
+    calls[#calls + 1] = opts
+  end,
+}
 require 'custom.plugins.formatting'
 local function keys(input)
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(input, true, false, true), 'xt', false)
@@ -66,6 +71,14 @@ calls = {}
 assert(vim.api.nvim_paste('\nvalue=1', false, -1))
 vim.wait(20, function() return false end)
 assert(#calls == 0, 'Pasting into existing Python code must not format unrelated lines')
+reset()
+local pasted_buf = vim.api.nvim_get_current_buf()
+vim.api.nvim_paste('PASTED', false, -1)
+local other_buf = vim.api.nvim_create_buf(true, false)
+vim.api.nvim_set_current_buf(other_buf)
+assert(vim.wait(500, function() return #calls == 1 end))
+assert(calls[1].bufnr == pasted_buf and calls[1].current_buf == pasted_buf, 'Scheduled LSP formatting must use the pasted buffer context')
+assert(vim.api.nvim_get_current_buf() == other_buf, 'Formatting must restore the active buffer')
 reset()
 vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.fn['repeat']({ 'large buffer' }, 5001))
 keys '"ap'

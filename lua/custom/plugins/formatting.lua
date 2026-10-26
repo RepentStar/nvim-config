@@ -61,7 +61,9 @@ local function format_paste(before)
     }
     -- Whole-buffer Black is limited to pastes into an empty Python buffer.
     if vim.bo[buf].filetype ~= 'python' then opts.range = range end
-    require('conform').format(opts)
+    -- LSP formatting params use the current buffer, even with opts.bufnr.
+    -- A scheduled paste may run after the user switches to another buffer.
+    vim.api.nvim_buf_call(buf, function() require('conform').format(opts) end)
   end)
 end
 
