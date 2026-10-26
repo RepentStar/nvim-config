@@ -91,7 +91,8 @@ end
 -- rewrite the brackets inside it: `[中文]` would become 【中文】.  Hide every
 -- inline code span behind control characters Pangu never matches, then put the
 -- original bytes back, so code survives the round trip unchanged.
--- Pangu's link repair also misses empty destinations, so protect [中文]() too.
+-- Pangu's link repair is incomplete, so protect whole inline links too,
+-- including empty destinations, Chinese paths/anchors and nested parentheses.
 local placeholder_begin, placeholder_end = '\1', '\2'
 
 local function inline_code_spans(line)
@@ -134,7 +135,7 @@ local function hide_protected_spans(line, hidden)
   parts[#parts + 1] = line:sub(cursor)
   -- Balanced brackets also cover labels containing nested brackets. Mask code
   -- first so link-like text inside a code span is left alone.
-  local replaced, links = table.concat(parts):gsub('%b[]%(%s*%)', function(link)
+  local replaced, links = table.concat(parts):gsub('%b[]%b()', function(link)
     hidden[#hidden + 1] = link
     return placeholder_begin .. #hidden .. placeholder_end
   end)
