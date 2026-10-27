@@ -33,6 +33,17 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 - `lua/custom/plugins/`：个人插件及插件专属行为，每个文件负责一个功能域。
 - `lua/custom/platform/`：仅特定平台启用的集成，目前包含 Windows 小狼毫切换。
 
+## JavaScript / TypeScript
+
+检测到 Node.js 和 npm 后，配置会通过 Mason 安装并启用 `ts_ls`
+（`typescript-language-server`），支持 JS、JSX、TS 和 TSX。
+首次安装可执行 `:MasonToolsInstall`，完成后重启 Neovim。
+
+打开源文件后，用 `:checkhealth vim.lsp` 确认 `ts_ls` 已连接。
+`grd` 跳转定义，`grr` 查找引用，`grn` 重命名，`K` 查看悬浮文档。
+Copilot 单独提供 AI 建议，不负责这些语义功能。
+项目可通过 `jsconfig.json` / `tsconfig.json` 配置路径别名、文件范围等解析选项。
+
 ## 项目运行
 
 在 Windows 上优先使用 `pwsh`，未安装时回退到 Windows PowerShell。

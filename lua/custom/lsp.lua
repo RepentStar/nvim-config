@@ -39,6 +39,9 @@ local servers = {
 if toolchains.enabled 'c' then servers.clangd = {} end
 if toolchains.enabled 'go' then servers.gopls = {} end
 if toolchains.enabled 'rust' then servers.rust_analyzer = {} end
+-- typescript-language-server provides semantic features for both JS and TS.
+-- Copilot's language server only supplies AI suggestions.
+if toolchains.enabled 'npm' then servers.ts_ls = {} end
 
 if toolchains.enabled 'python' then
   servers.basedpyright = {

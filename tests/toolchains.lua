@@ -66,6 +66,13 @@ local ok, err = xpcall(function()
   assert(servers.gopls == nil)
   assert(servers.rust_analyzer ~= nil)
   assert(servers.basedpyright ~= nil and servers.ruff ~= nil)
+  assert(servers.ts_ls ~= nil, 'Node/npm must enable the JavaScript and TypeScript language server')
+
+  available.npm = nil
+  toolchains.clear_cache()
+  package.loaded['custom.lsp'] = nil
+  assert(require('custom.lsp').ts_ls == nil, 'Do not install npm-based servers without npm')
+  assert(toolchains.enabled 'node', 'Node remains usable without npm')
 end, debug.traceback)
 
 vim.fn.executable = original_executable
