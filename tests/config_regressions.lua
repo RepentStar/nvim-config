@@ -29,6 +29,7 @@ local markdown = {
   '[混合锚点](OS.md#磁盘C分区) 与 ![图片](图片/磁盘C分区.png)',
   '[嵌套目标](OS(备份).md#磁盘分区) 与 [标签 `[代码]`](OS.md#中文)',
   '[带标题](OS.md#中文 "中文title") 与 [嵌套[标签]](OS.md#中文)',
+  '结果\\A.png 和 目录\\ 文件\\子目录 以及 你好world,中文',
   '正文[中文]标点',
 }
 vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
@@ -38,9 +39,10 @@ local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
 assert(formatted[5] == markdown[5] and formatted[6] == markdown[6], 'Pangu must preserve fenced code blocks')
 assert(formatted[9] == '再次 test', 'Pangu must resume after fenced code blocks')
 assert(formatted[11] == markdown[11], 'Pangu must preserve inline code spans')
-for row = 13, #markdown - 1 do
+for row = 13, #markdown - 2 do
   assert(formatted[row] == markdown[row], 'Pangu must preserve Markdown links, including Chinese destinations and anchors: ' .. markdown[row])
 end
+assert(formatted[#markdown - 1] == '结果\\A.png 和 目录\\ 文件\\子目录 以及 你好 world,中文', 'Pangu must preserve backslashes and still add spacing')
 assert(formatted[#markdown] == '正文【中文】标点', 'Pangu must still normalize brackets in ordinary prose')
 
 -- A formatter failure must not leave control-character placeholders in text.

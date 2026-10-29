@@ -139,7 +139,13 @@ local function hide_protected_spans(line, hidden)
     hidden[#hidden + 1] = link
     return placeholder_begin .. #hidden .. placeholder_end
   end)
-  return replaced, #spans > 0 or links > 0
+  -- Pangu's full-width punctuation rule turns backslashes after CJK into 、.
+  local backslashes
+  replaced, backslashes = replaced:gsub('\\', function()
+    hidden[#hidden + 1] = '\\'
+    return placeholder_begin .. #hidden .. placeholder_end
+  end)
+  return replaced, #spans > 0 or links > 0 or backslashes > 0
 end
 
 local function show_protected_spans(line, hidden)
@@ -164,9 +170,14 @@ local function pangu_prose()
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   local prose_start = 1
   local marker, fence_length
-  -- A file already carrying these control characters keeps the previous
-  -- behavior rather than risking a false match during restore.
+  -- Avoid false placeholder matches in files containing these characters.
   local can_hide = placeholders_available(lines)
+  -- If placeholders cannot safely be used, avoid rewriting backslashes.
+  if not can_hide then
+    for _, line in ipairs(lines) do
+      if line:find('\\', 1, true) then return end
+    end
+  end
 
   local function format_range(first, last)
     if first > last then return end
