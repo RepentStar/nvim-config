@@ -7,9 +7,7 @@ vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q
 
 vim.api.nvim_create_user_command('Q', function(opts)
   local current = vim.api.nvim_get_current_buf()
-  local has_other_buffer = vim.iter(vim.api.nvim_list_bufs()):any(function(buf)
-    return buf ~= current and vim.bo[buf].buflisted
-  end)
+  local has_other_buffer = vim.iter(vim.api.nvim_list_bufs()):any(function(buf) return buf ~= current and vim.bo[buf].buflisted end)
 
   if not has_other_buffer then
     vim.cmd.quit { bang = opts.bang }
@@ -17,7 +15,7 @@ vim.api.nvim_create_user_command('Q', function(opts)
   end
 
   if vim.bo[current].modified and not opts.bang then
-    vim.api.nvim_err_writeln('E37: No write since last change (add ! to override)')
+    vim.api.nvim_err_writeln 'E37: No write since last change (add ! to override)'
     return
   end
 
@@ -87,3 +85,4 @@ vim.fn.setreg(
   }, '\r')
 )
 vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
+vim.fn.setreg('d', [[:%s/。$//g]] .. '\r')
