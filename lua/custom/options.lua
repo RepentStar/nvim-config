@@ -1,6 +1,8 @@
 -- lua/custom/options.lua
 -- 在 Kickstart 基础选项之上追加，先于所有插件加载。
 
+require('custom.platform.shell').setup()
+
 vim.opt.tabstop = 4 -- Tab 宽度为 4
 vim.opt.shiftwidth = 4 -- 自动缩进宽度为 4
 vim.opt.softtabstop = 4 -- 编辑时 Tab 视作 4 个空格

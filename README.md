@@ -16,9 +16,72 @@ External Requirements:
     - If you want to write Golang, you will need `go`
     - etc.
 
-```bash
+Windows（CMD）：
+
+```cmd
 git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 ```
+
+Linux：
+
+```sh
+git clone https://github.com/RepentStar/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+```
+
+已有配置时先自行备份配置目录。Linux 的配置、插件和缓存分别使用 Neovim 的
+`stdpath('config')`、`stdpath('data')`、`stdpath('cache')`，支持 XDG 环境变量，
+无需复制 Windows 的 `nvim-data`、Mason 工具或 Python 虚拟环境。
+
+### Linux 首次安装
+
+先运行 `nvim --version`，确认版本为 **0.12+**。发行版仓库中的版本可能较旧；
+需要时从 [Neovim Releases](https://github.com/neovim/neovim/releases) 安装适合
+本机架构的 Linux 压缩包或 AppImage，并确保该 `nvim` 位于 PATH 前面。
+
+Ubuntu / Debian 基础依赖：
+
+```sh
+sudo apt update
+sudo apt install git build-essential unzip curl ripgrep fd-find xxd
+```
+
+Fedora 基础依赖：
+
+```sh
+sudo dnf install git gcc gcc-c++ make unzip curl ripgrep fd-find vim-common
+```
+
+按桌面会话选择剪贴板工具（Neovim 自动探测，无需在配置中切换）：
+
+| 环境             | 工具                   | Ubuntu / Debian 安装命令                                          |
+| ---------------- | ---------------------- | ----------------------------------------------------------------- |
+| Wayland          | `wl-copy` / `wl-paste` | `sudo apt install wl-clipboard`                                   |
+| X11              | `xclip` 或 `xsel`      | `sudo apt install xclip`                                          |
+| SSH / 无图形界面 | 支持 OSC 52 的本地终端 | 由 Neovim 内置 provider 探测；复制/读取能力取决于终端及 tmux 设置 |
+
+Fedora 对应使用 `sudo dnf install wl-clipboard` 或 `sudo dnf install xclip`。
+无需在无桌面的服务器上安装 X11 剪贴板工具。可用 `:checkhealth vim.provider`
+查看当前剪贴板 provider。Ubuntu / Debian 的 `fd-find` 提供 `fdfind` 命令，
+Telescope 原生支持该名称，无需创建 `fd` 软链接。
+
+另外安装 [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/releases)
+并确认 `tree-sitter --version` 可用。若已安装 Rust，也可以执行
+`cargo install --locked tree-sitter-cli`。请把 `~/.cargo/bin`、`~/.local/bin`
+等实际使用的工具目录加入启动 Neovim 时的 PATH。
+
+语言运行时按需安装即可：Java 需要 JDK 21+，JS/TS 和 Copilot 需要 Node.js，
+npm 用于安装 JS/TS LSP 和 Prettier；Python、Go、Rust 分别需要其工具链。
+Notebook 的 `:JupyterSetup` 另需 `uv` 和 Python 3.10+。配置只会为检测到的
+工具链安装相关插件和 Mason 工具。
+
+首次联网启动 `nvim` 后等待插件安装完成，再执行 `:ToolchainInfo`、
+`:MasonToolsInstall`；Java / Notebook 用户分别执行 `:JavaSetup` /
+`:JupyterSetup`，随后重启。可用 `:checkhealth kickstart` 检查基础依赖。
+
+Linux 使用现有的 sh/bash/zsh/dash/ksh；如果登录 Shell 是 fish、nu、csh
+或所配置的 Shell 不存在，Neovim 内部终端和外部命令改用 `/bin/sh`，确保
+运行器生成的命令可执行。小狼毫自动切换只在 Windows 启用，Linux 不调用
+`WeaselServer.exe`；Fcitx/IBus 保持系统自身的输入法行为。
 
 ## 配置结构
 
@@ -31,7 +94,7 @@ git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 - `lua/custom/{options,keymaps,autocmds}.lua`：不依赖具体插件的基础设置。
 - `lua/custom/{toolchains,lsp,completion,formatting,treesitter}.lua`：本机工具链探测及从 `init.lua` 挂载的插件配置数据。
 - `lua/custom/plugins/`：个人插件及插件专属行为，每个文件负责一个功能域。
-- `lua/custom/platform/`：仅特定平台启用的集成，目前包含 Windows 小狼毫切换。
+- `lua/custom/platform/`：平台相关设置，包括 Shell 兼容处理和 Windows 小狼毫切换。
 
 ## JavaScript / TypeScript
 
@@ -48,6 +111,8 @@ Copilot 单独提供 AI 建议，不负责这些语义功能。
 
 在 Windows 上优先使用 `pwsh`，未安装时回退到 Windows PowerShell。
 内置编译命令兼容两者，编译失败时不会运行旧的可执行文件。
+Linux 使用 POSIX Shell；C/C++/Rust 单文件编译支持含空格、单引号等字符的路径，
+每次运行使用独立的临时可执行文件，遵循系统 `TMPDIR`，退出 Neovim 时清理。
 `<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
 
 以下项目可自动识别：
@@ -77,6 +142,16 @@ Rust 发布版示例：
 自定义命令中的 `&&` 需要 PowerShell 7；旧版 Windows PowerShell 应使用
 `; if ($LASTEXITCODE -eq 0) { 下一条命令 }` 来串联外部程序。
 
+Linux 的 CMake 构建并运行示例：
+
+```json
+{
+    "command": "cmake -S . -B build && cmake --build build && ./build/my_app"
+}
+```
+
+`.nvim-run.json` 中的命令按当前系统 Shell 编写，不会自动翻译 PowerShell 语法。
+
 ## 外部依赖
 
 `tree-sitter` 需在 PATH 中可用。配置启动时会由
@@ -93,6 +168,8 @@ LSP、DAP、formatter、linter、测试扩展及首批 Treesitter parser。例�
 ```powershell
 $env:NVIM_TOOLCHAINS = "-go,+rust"
 ```
+
+Linux 可在启动前设置，例如 `export NVIM_TOOLCHAINS='-go,+rust'`。
 
 也可以在加载配置前用 Lua 覆盖判断：
 
@@ -130,17 +207,17 @@ Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack
 
 以下快捷键仅在 Markdown 缓冲区生效：
 
-| 快捷键 | 功能 |
-| --- | --- |
-| `<Space>mr` | 切换实时渲染 |
-| `<Space>mt` | 切换表格编辑模式，输入 `|` 自动对齐，单独输入 `||` 生成分隔线 |
-| `<Space>ma` | 对齐光标所在表格 |
-| 可视模式 `<Space>mc` | 将选中的 CSV 转成表格 |
-| `<Space>mx` | 切换任务框状态 |
-| 普通/可视模式 `<Space>mn` | 重排列表编号 |
-| 插入模式 `Enter` / 普通模式 `o` | 续写列表；空列表项再次换行结束列表 |
-| 插入模式 `Ctrl-T` / `Ctrl-D` | 降低/提升列表层级 |
-| 插入模式 `Ctrl-Enter` | 普通换行（需要终端支持该组合键） |
+| 快捷键                          | 功能                                                             |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `<Space>mr`                     | 切换实时渲染                                                     |
+| `<Space>mt`                     | 切换表格编辑模式，输入 `\|` 自动对齐，单独输入 `\|\|` 生成分隔线 |
+| `<Space>ma`                     | 对齐光标所在表格                                                 |
+| 可视模式 `<Space>mc`            | 将选中的 CSV 转成表格                                            |
+| `<Space>mx`                     | 切换任务框状态                                                   |
+| 普通/可视模式 `<Space>mn`       | 重排列表编号                                                     |
+| 插入模式 `Enter` / 普通模式 `o` | 续写列表；空列表项再次换行结束列表                               |
+| 插入模式 `Ctrl-T` / `Ctrl-D`    | 降低/提升列表层级                                                |
+| 插入模式 `Ctrl-Enter`           | 普通换行（需要终端支持该组合键）                                 |
 
 `Tab` 保留补全/代码片段行为，`<Space>tm` 保留小地图开关。
 表格模式默认关闭，用 `<Space>mt` 按需启用。
@@ -178,6 +255,10 @@ Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专
 $env:NVIM_JUPYTER_PYTHON = "D:\venvs\nvim-jupyter\Scripts\python.exe"
 ```
 
+Linux 对应使用 `export NVIM_JUPYTER_PYTHON="$HOME/.venvs/nvim-jupyter/bin/python"`。
+默认的专用 host 位于 `~/.local/share/nvim/jupyter/bin/python`（设置了
+`XDG_DATA_HOME` 时随之变化），推荐直接通过 `:JupyterSetup` 创建。
+
 计算 kernel 默认从 PATH 中寻找全局 Python，跳过已激活的 venv/Conda 环境和
 虚拟环境的 bin/Scripts 目录，不查找项目 `.venv`。全局解释器需要安装 `ipykernel`。
 也可单独指定后再运行 `:JupyterSetup`：
@@ -185,6 +266,10 @@ $env:NVIM_JUPYTER_PYTHON = "D:\venvs\nvim-jupyter\Scripts\python.exe"
 ```powershell
 $env:NVIM_JUPYTER_KERNEL_PYTHON = "C:\Program Files\Python314\python.exe"
 ```
+
+Linux 可使用 `export NVIM_JUPYTER_KERNEL_PYTHON="$(command -v python3)"`，
+请在未激活项目虚拟环境的终端中设置。JDK 路径同样可通过
+`export JDTLS_JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` 指定（以本机路径为准）。
 
 可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
 不同解释器使用独立的 kernel 名称，避免互相覆盖。升级此配置或更换全局 Python
@@ -205,7 +290,8 @@ Jupyter 快捷键只在 `.ipynb` buffer 中生效：
 
 Windows 下 `image.nvim` 不支持原生内联图片，因此默认保留文本虚拟输出，图片
 通过 `<Space>jv` 打开。若以后改用 WezTerm，可再启用 Molten 的 `wezterm`
-图片 provider。Notebook buffer 会禁用 Gitsigns、保存时 Prettier 和粘贴后自动
+图片 provider。Linux 目前也默认使用文本输出，图片通过 `<Space>jv` 交给系统
+查看器（桌面环境需有可用的 `xdg-open`）。Notebook buffer 会禁用 Gitsigns、保存时 Prettier 和粘贴后自动
 格式化，并跳过 Markdown lint，以免转换后的 Markdown 与磁盘中的 JSON
 行号错位或被意外重排。
 

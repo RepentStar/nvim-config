@@ -1,0 +1,21 @@
+name: Linux compatibility
+on:
+  push:
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: nightly
+      - name: Check platform behavior and run compiled programs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in shell runner_posix options python_environment toolchains java_discovery; do
+            nvim --headless -u NONE -i NONE -n -l "tests/$test.lua"
+          done

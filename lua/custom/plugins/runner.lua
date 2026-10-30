@@ -25,9 +25,6 @@ local function runner_java()
   return vim.fn.shellescape(runtime.executable)
 end
 
--- Windows 没有 /tmp，用 TEMP；Unix 用 /tmp
-local tmp = is_win and (vim.env.TEMP or vim.env.TMP or '.') or '/tmp'
--- 路径分隔：code_runner 变量里用 $dir，shell 由 pwsh/cmd 解释
 local exe_suffix = is_win and '.exe' or ''
 
 -- PowerShell 对带空格的绝对路径需要 "& 'path'" 才会将其作为命令执行。
@@ -38,8 +35,23 @@ local function runner_compiled(compiler, flags)
   return function()
     local file = vim.fn.expand '%:p'
     local dir = vim.fn.fnamemodify(file, ':h')
-    local output = vim.fs.joinpath(tmp, vim.fn.fnamemodify(file, ':t:r') .. exe_suffix)
+    -- Respect TMPDIR/TEMP and avoid collisions between projects with the same
+    -- source filename. Neovim removes its temporary directory on exit.
+    local output = vim.fn.tempname() .. exe_suffix
     local extra = flags ~= '' and (' ' .. flags) or ''
+
+    if not is_win then
+      -- Quote complete paths, including the temporary executable. The marker
+      -- stops code_runner from appending the source file as a program argument.
+      return ('cd %s && %s %s%s -o %s && %s # $end'):format(
+        vim.fn.shellescape(dir),
+        vim.fn.shellescape(compiler),
+        vim.fn.shellescape(file),
+        extra,
+        vim.fn.shellescape(output),
+        vim.fn.shellescape(output)
+      )
+    end
 
     -- code_runner 会给不含变量的命令自动追加源文件参数。将 $file 放入
     -- PowerShell 注释可阻止该行为，同时不把源文件误传给编译后的程序。
@@ -124,16 +136,8 @@ require('code_runner').setup {
     ps1 = is_win and (vim.o.shell .. ' -NoProfile -File') or 'pwsh -File',
 
     -- C / C++（单文件）
-    c = is_win and runner_compiled('gcc', '') or {
-      'cd $dir &&',
-      ('gcc $fileName -o %s/$fileNameWithoutExt%s &&'):format(tmp, exe_suffix),
-      ('%s/$fileNameWithoutExt%s'):format(tmp, exe_suffix),
-    },
-    cpp = is_win and runner_compiled('g++', '-std=c++17 -O2') or {
-      'cd $dir &&',
-      ('g++ $fileName -std=c++17 -O2 -o %s/$fileNameWithoutExt%s &&'):format(tmp, exe_suffix),
-      ('%s/$fileNameWithoutExt%s'):format(tmp, exe_suffix),
-    },
+    c = runner_compiled('gcc', ''),
+    cpp = runner_compiled('g++', '-std=c++17 -O2'),
 
     -- Go
     go = 'go run',
@@ -146,12 +150,7 @@ require('code_runner').setup {
     typescript = 'npx tsx', -- 或 deno run / ts-node，按你环境改
 
     -- Rust 单文件
-    rust = is_win and runner_compiled('rustc', '') or {
-      'cd $dir &&',
-      'rustc $fileName -o',
-      ('%s/$fileNameWithoutExt%s &&'):format(tmp, exe_suffix),
-      ('%s/$fileNameWithoutExt%s'):format(tmp, exe_suffix),
-    },
+    rust = runner_compiled('rustc', '--crate-name nvim_runner'),
   },
 
   -- 项目级：路径用 Lua pattern，目录末尾写 /.- ；- . 等要 % 转义
