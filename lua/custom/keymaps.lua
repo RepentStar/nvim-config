@@ -86,3 +86,4 @@ vim.fn.setreg(
 )
 vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
 vim.fn.setreg('d', [[:%s/。$//g]] .. '\r')
+vim.fn.setreg('s', [[:%s/^#/##]] .. '\r')
