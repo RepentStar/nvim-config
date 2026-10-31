@@ -58,9 +58,7 @@ vim.api.nvim_create_autocmd('VimEnter', {
     end
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       local cursor = vim.api.nvim_win_get_cursor(win)
-      if cursor[1] == 1 and cursor[2] == 0 then
-        vim.api.nvim_win_call(win, function() restore_view(vim.api.nvim_win_get_buf(win)) end)
-      end
+      if cursor[1] == 1 and cursor[2] == 0 then vim.api.nvim_win_call(win, function() restore_view(vim.api.nvim_win_get_buf(win)) end) end
     end
   end,
 })
@@ -78,150 +76,125 @@ vim.api.nvim_create_autocmd('VimLeavePre', {
   end,
 })
 
-local function fence_at(line)
-  local indent, fence, rest = line:match '^( *)([`~]+)(.*)$'
-  if not indent or #indent > 3 or #fence < 3 then return end
-
-  local marker = fence:sub(1, 1)
-  if fence ~= marker:rep(#fence) then return end
-  return marker, #fence, rest
-end
-
--- Inline code is CommonMark syntax, but Pangu's full-width punctuation rules
--- rewrite the brackets inside it: `[中文]` would become 【中文】.  Hide every
--- inline code span behind control characters Pangu never matches, then put the
--- original bytes back, so code survives the round trip unchanged.
--- Pangu's link repair is incomplete, so protect whole inline links too,
--- including empty destinations, Chinese paths/anchors and nested parentheses.
-local placeholder_begin, placeholder_end = '\1', '\2'
-
-local function inline_code_spans(line)
-  local spans, cursor = {}, 1
-
-  while cursor <= #line do
-    local open_first, open_last = line:find('`+', cursor)
-    if not open_first then break end
-
-    local ticks, close_last, search = open_last - open_first + 1, nil, open_last + 1
-    while not close_last do
-      local found_first, found_last = line:find('`+', search)
-      if not found_first then break end
-      if found_last - found_first + 1 == ticks then close_last = found_last end
-      search = found_last + 1
-    end
-
-    -- A run of backticks without a matching closing run is literal text.
-    if close_last then
-      spans[#spans + 1] = { open_first, close_last }
-      cursor = close_last + 1
-    else
-      cursor = open_last + 1
+-- Parse Markdown structure instead of guessing where nested code and links end.
+-- Only inject the inline grammar: prose formatting does not need code parsers.
+local function protected_spans(lines)
+  assert(vim.treesitter.language.add 'markdown_inline', 'Markdown inline parser unavailable')
+  local source = table.concat(lines, '\n')
+  local parser = vim.treesitter.get_string_parser(source, 'markdown', {
+    injections = {
+      markdown = '([(inline) (pipe_table_cell)] @injection.content (#set! injection.language "markdown_inline"))',
+      markdown_inline = '',
+    },
+  })
+  local blocks = {
+    fenced_code_block = true,
+    indented_code_block = true,
+    link_reference_definition = true,
+    html_block = true,
+    minus_metadata = true,
+    plus_metadata = true,
+  }
+  local inlines = {
+    code_span = true,
+    inline_link = true,
+    image = true,
+    full_reference_link = true,
+    collapsed_reference_link = true,
+    uri_autolink = true,
+    email_autolink = true,
+  }
+  local spans, references = {}, {}
+  local function label(node)
+    local text = vim.treesitter.get_node_text(node, source):sub(2, -2)
+    return vim.fn.tolower(vim.trim(text:gsub('%s+', ' ')))
+  end
+  local function protect(node, whole_lines)
+    local first, col, last, end_col = node:range()
+    for row = first, last do
+      local line = lines[row + 1]
+      if line and (row < last or end_col > 0) then
+        local a = whole_lines and 1 or (row == first and col + 1 or 1)
+        local b = whole_lines and #line or (row == last and end_col or #line)
+        if b >= a then
+          spans[row + 1] = spans[row + 1] or {}
+          table.insert(spans[row + 1], { a, b })
+        end
+      end
     end
   end
-
+  local function visit(node, block)
+    if block and node:type() == 'link_reference_definition' then
+      for child in node:iter_children() do
+        if child:type() == 'link_label' then references[label(child)] = true end
+      end
+    end
+    if block and blocks[node:type()] or not block and (inlines[node:type()] or node:type() == 'shortcut_link' and references[label(node)]) then
+      protect(node, block)
+    else
+      for child in node:iter_children() do
+        visit(child, block)
+      end
+    end
+  end
+  local trees = parser:parse(true)
+  visit(trees[1]:root(), true)
+  parser:for_each_tree(function(tree, language)
+    if language:lang() == 'markdown_inline' then visit(tree:root(), false) end
+  end)
   return spans
 end
 
-local function hide_protected_spans(line, hidden)
-  local spans = inline_code_spans(line)
-
-  local parts, cursor = {}, 1
-  for _, span in ipairs(spans) do
-    hidden[#hidden + 1] = line:sub(span[1], span[2])
-    parts[#parts + 1] = line:sub(cursor, span[1] - 1)
-    parts[#parts + 1] = placeholder_begin .. #hidden .. placeholder_end
-    cursor = span[2] + 1
-  end
-  parts[#parts + 1] = line:sub(cursor)
-  -- Balanced brackets also cover labels containing nested brackets. Mask code
-  -- first so link-like text inside a code span is left alone.
-  local replaced, links = table.concat(parts):gsub('%b[]%b()', function(link)
-    hidden[#hidden + 1] = link
-    return placeholder_begin .. #hidden .. placeholder_end
-  end)
-  -- Pangu's full-width punctuation rule turns backslashes after CJK into 、.
-  local backslashes
-  replaced, backslashes = replaced:gsub('\\', function()
-    hidden[#hidden + 1] = '\\'
-    return placeholder_begin .. #hidden .. placeholder_end
-  end)
-  return replaced, #spans > 0 or links > 0 or backslashes > 0
-end
-
-local function show_protected_spans(line, hidden)
-  local function restore(index)
-    local span = hidden[tonumber(index)]
-    assert(span, 'Pangu lost a hidden Markdown span')
-    -- Link labels can contain code spans masked earlier in the same pass.
-    return (span:gsub(placeholder_begin .. '(%d+)' .. placeholder_end, restore))
-  end
-  return (line:gsub(placeholder_begin .. '(%d+)' .. placeholder_end, restore))
-end
-
-local function placeholders_available(lines)
-  for _, line in ipairs(lines) do
-    if line:find '[\1\2]' then return false end
-  end
-  return true
-end
-
 local function pangu_prose()
-  local view = vim.fn.winsaveview()
   local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  local prose_start = 1
-  local marker, fence_length
-  -- Avoid false placeholder matches in files containing these characters.
-  local can_hide = placeholders_available(lines)
-  -- If placeholders cannot safely be used, avoid rewriting backslashes.
-  if not can_hide then
-    for _, line in ipairs(lines) do
-      if line:find('\\', 1, true) then return end
-    end
+  -- Reserved placeholders or unavailable grammars must never risk rewriting code.
+  for _, line in ipairs(lines) do
+    if line:find '[\1\2]' then return end
   end
+  local ok, spans = pcall(protected_spans, lines)
+  if not ok then return end
 
-  local function format_range(first, last)
-    if first > last then return end
-
-    local hidden = {}
-    if can_hide then
-      local range = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
-      local changed = false
-      for index, line in ipairs(range) do
-        local replaced, hit = hide_protected_spans(line, hidden)
-        if hit then
-          range[index], changed = replaced, true
-        end
-      end
-      if changed then vim.api.nvim_buf_set_lines(0, first - 1, last, false, range) end
-    end
-
-    vim.cmd(('%d,%dcall PanGuSpacingCore("RANGE")'):format(first, last))
-
-    if next(hidden) then
-      -- Pangu rewrites text within lines only, so the range keeps its size.
-      local range = vim.api.nvim_buf_get_lines(0, first - 1, last, false)
-      for index, line in ipairs(range) do
-        if line:find(placeholder_begin, 1, true) then range[index] = show_protected_spans(line, hidden) end
-      end
-      vim.api.nvim_buf_set_lines(0, first - 1, last, false, range)
-    end
-  end
-
+  local view, hidden, masked = vim.fn.winsaveview(), {}, {}
   for row, line in ipairs(lines) do
-    local found_marker, found_length, rest = fence_at(line)
-    if not marker then
-      -- Backtick fences cannot contain a backtick in their info string.
-      if found_marker and (found_marker ~= '`' or not rest:find('`', 1, true)) then
-        format_range(prose_start, row - 1)
-        marker, fence_length = found_marker, found_length
-      end
-    elseif found_marker == marker and found_length >= fence_length and rest:match '^%s*$' then
-      marker, fence_length = nil, nil
-      prose_start = row + 1
+    local ranges = spans[row] or {}
+    -- Preserve draft links with empty destinations even when the grammar treats
+    -- nested labels as plain text instead of a valid inline_link.
+    for col, link in line:gmatch '()(%b[]%b())' do
+      ranges[#ranges + 1] = { col, col + #link - 1 }
     end
+    -- Pangu also rewrites backslashes after CJK characters.
+    for col in line:gmatch '()\\' do
+      ranges[#ranges + 1] = { col, col }
+    end
+    table.sort(ranges, function(a, b) return a[1] < b[1] end)
+    local merged = {}
+    for _, range in ipairs(ranges) do
+      local previous = merged[#merged]
+      if previous and range[1] <= previous[2] + 1 then
+        previous[2] = math.max(previous[2], range[2])
+      else
+        merged[#merged + 1] = { range[1], range[2] }
+      end
+    end
+    local parts, cursor = {}, 1
+    for _, range in ipairs(merged) do
+      hidden[#hidden + 1] = line:sub(range[1], range[2])
+      parts[#parts + 1] = line:sub(cursor, range[1] - 1)
+      parts[#parts + 1] = '\1' .. #hidden .. '\2'
+      cursor = range[2] + 1
+    end
+    parts[#parts + 1] = line:sub(cursor)
+    masked[row] = table.concat(parts)
   end
-
-  if not marker then format_range(prose_start, #lines) end
+  if next(hidden) then vim.api.nvim_buf_set_lines(0, 0, -1, false, masked) end
+  vim.cmd '%call PanGuSpacingCore("RANGE")'
+  if next(hidden) then
+    local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    for row, line in ipairs(formatted) do
+      formatted[row] = line:gsub('\1(%d+)\2', function(index) return assert(hidden[tonumber(index)], 'Pangu lost a protected Markdown span') end)
+    end
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, formatted)
+  end
   vim.fn.winrestview(view)
 end
 

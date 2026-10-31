@@ -23,6 +23,31 @@ vim.fs.find = function(name, opts)
 end
 vim.api.nvim_buf_set_name(0, root .. '/project/src/main.py')
 assert(util.get_python_path(util.buffer_dir()) == project_python)
+-- Neovim answers workspace/configuration from client.settings, independently
+-- of client.config.settings. Basedpyright queries this to choose its Python.
+vim.g.custom_toolchains = { python = true }
+local server = require('custom.lsp').basedpyright
+local settings = vim.deepcopy(server.settings)
+local client = {
+  id = 98765,
+  config = { settings = settings },
+  settings = settings,
+  workspace_folders = { { name = root .. '/project/src' } },
+  notify = function(_, method, params)
+    assert(method == 'workspace/didChangeConfiguration')
+    assert(params.settings.python.pythonPath == project_python)
+  end,
+}
+server.on_init(client)
+local get_client = vim.lsp.get_client_by_id
+vim.lsp.get_client_by_id = function(id)
+  assert(id == client.id)
+  return client
+end
+local response = vim.lsp.handlers['workspace/configuration'](nil, { items = { { section = 'python' } } }, { client_id = client.id })
+assert(response[1].pythonPath == project_python, 'LSP configuration queries must return the project interpreter')
+assert(client.config.settings == client.settings)
+vim.lsp.get_client_by_id = get_client
 vim.pack.add = function() end
 local runner_opts
 package.loaded.code_runner = { setup = function(opts) runner_opts = opts end }

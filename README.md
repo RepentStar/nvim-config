@@ -32,6 +32,9 @@ git clone https://github.com/RepentStar/nvim-config.git "${XDG_CONFIG_HOME:-$HOM
 `stdpath('config')`、`stdpath('data')`、`stdpath('cache')`，支持 XDG 环境变量，
 无需复制 Windows 的 `nvim-data`、Mason 工具或 Python 虚拟环境。
 
+`nvim-pack-lock.json` 随配置一起提交，用于在新机器上复用相同的插件提交版本。
+主动更新插件后，请检查并提交锁文件的变化。
+
 ### Linux 首次安装
 
 先运行 `nvim --version`，确认版本为 **0.12+**。发行版仓库中的版本可能较旧；
@@ -115,6 +118,9 @@ Linux 使用 POSIX Shell；C/C++/Rust 单文件编译支持含空格、单引号
 每次运行使用独立的临时可执行文件，遵循系统 `TMPDIR`，退出 Neovim 时清理。
 `<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
 
+单文件运行只保存当前文件；项目运行只保存项目根目录内已修改的普通文件。
+其他项目和无名缓冲区不参与保存，必要文件保存失败时取消本次运行。
+
 以下项目可自动识别：
 
 - `Cargo.toml`：执行 `cargo run`。
@@ -193,9 +199,16 @@ Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt
 自动运行 Black。Markdown 保存时继续执行盘古排版。
 终端使用 `<Space>tf/th/tv` 打开，`Ctrl-T` 保留原生行为。
 
+十六进制编辑使用 `:HexToggle` 或 `<Space>tx`。切换模式会重置撤销历史，
+使文本与十六进制编辑互不混用；模式内保存保留字节编辑的撤销/重做记录。
+无效或地址不连续的十六进制内容会拒绝写入。
+
 ## Markdown
 
 Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack` 安装：
+
+保存时的盘古排版使用 Markdown 语法解析保护代码块、行内代码、链接及参考链接定义。
+Markdown 解析器不可用时跳过自动排版，保留原文。
 
 - [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
 - [bullets.vim](https://github.com/bullets-vim/bullets.vim)：自动续写列表、调整层级、重排编号和切换任务状态。

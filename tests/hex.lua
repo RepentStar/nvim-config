@@ -19,6 +19,41 @@ local function equal(actual, expected) assert(actual == expected, vim.inspect { 
 local hex = require 'custom.hex'
 local ok, err = xpcall(function()
   local original, copy = root .. '/original.bin', root .. '/copy with spaces.bin'
+  -- Undo must never restore plain text into an active hex writer.
+  write(original, 'ABC\n')
+  vim.cmd.edit(original)
+  vim.bo.undofile = true
+  hex.enable()
+  assert(not vim.bo.undofile, 'Hex undo must not be persisted as the binary file undo history')
+  local initial = vim.api.nvim_get_current_line()
+  vim.cmd 'undo'
+  equal(vim.api.nvim_get_current_line(), initial)
+  vim.cmd.write()
+  equal(read(original), 'ABC\n')
+  -- Saving must preserve undo/redo of actual byte edits, excluding conversions.
+  vim.api.nvim_buf_set_lines(0, 0, 1, false, { (initial:gsub('41 42 43', '44 42 43')) })
+  vim.cmd.write()
+  equal(read(original), 'DBC\n')
+  vim.cmd 'undo'
+  equal(vim.api.nvim_get_current_line(), initial)
+  vim.cmd 'redo'
+  assert(vim.api.nvim_get_current_line():find('44 42 43', 1, true))
+  -- xxd itself accepts invalid text; our writer must reject it before writing.
+  for _, invalid in ipairs { 'ABC', '00000000: gg', '00000010: 41' } do
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { invalid })
+    assert(not pcall(vim.cmd.write), 'Invalid hex must fail to save')
+    equal(read(original), 'DBC\n')
+    assert(vim.bo.modified)
+  end
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { initial })
+  hex.disable { quiet = true }
+  assert(vim.bo.undofile, 'Leaving hex mode must restore the original undo-file setting')
+  vim.bo.undofile = false
+  local plain = vim.api.nvim_get_current_line()
+  vim.cmd 'undo'
+  equal(vim.api.nvim_get_current_line(), plain)
+  vim.cmd.bwipeout { bang = true }
+
   write(original, 'ABC\n')
   vim.cmd.edit(original)
   hex.enable()

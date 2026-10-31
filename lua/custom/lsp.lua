@@ -60,10 +60,11 @@ if toolchains.enabled 'python' then
       local python = get_python_path(root)
       if not python then return end
 
-      client.config.settings = vim.tbl_deep_extend('force', client.config.settings or {}, {
+      client.settings = vim.tbl_deep_extend('force', client.settings or client.config.settings or {}, {
         python = { pythonPath = python },
       })
-      client:notify('workspace/didChangeConfiguration', { settings = client.config.settings })
+      client.config.settings = client.settings
+      client:notify('workspace/didChangeConfiguration', { settings = client.settings })
     end,
   }
 

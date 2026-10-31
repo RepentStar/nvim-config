@@ -21,6 +21,36 @@ local function replace_buffer(buf, contents)
   vim.bo[buf].endofline = has_eol
 end
 
+-- Text and hex are different representations: undo must not cross that boundary.
+local function replace_without_undo(buf, contents)
+  local levels = vim.bo[buf].undolevels
+  vim.bo[buf].undolevels = -1
+  local ok, err = pcall(replace_buffer, buf, contents)
+  vim.bo[buf].undolevels = levels
+  if not ok then error(err) end
+end
+
+-- xxd -r silently skips malformed input. Validate the displayed -g 1 layout
+-- before decoding so an ordinary text/invalid buffer cannot truncate a file.
+local function decode_buffer(buf)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  if #lines == 1 and lines[1] == '' then return '' end
+  local bytes = {}
+  for row, line in ipairs(lines) do
+    local offset, body = line:match '^(%x+): (.*)$'
+    local function invalid() error(('第 %d 行不是有效、连续的 xxd -g 1 内容，已取消写入'):format(row)) end
+    if not offset or #offset < 8 or tonumber(offset, 16) ~= #bytes then invalid() end
+    if #body > 47 and body:sub(48, 49) ~= '  ' then invalid() end
+    local field, count = body:sub(1, 47), 0
+    for byte in field:gmatch '%S+' do
+      if not byte:match '^%x%x$' then invalid() end
+      bytes[#bytes + 1], count = string.char(tonumber(byte, 16)), count + 1
+    end
+    if count == 0 or count > 16 or row < #lines and count ~= 16 then invalid() end
+  end
+  return table.concat(bytes)
+end
+
 -- 不使用 :%!：它会经由用户配置的 shell 启动 PowerShell，可能加载 profile、
 -- 输出终端控制码，甚至等待交互输入。直接执行 xxd 可避免这些副作用。
 local function filter(contents, args)
@@ -103,12 +133,13 @@ function M.enable()
     buf = buf,
     filetype = vim.bo[buf].filetype,
     modified = vim.bo[buf].modified,
+    undofile = vim.bo[buf].undofile,
   }
   for _, option in ipairs(text_options) do
     state[option] = vim.bo[buf][option]
   end
 
-  local ok, err = pcall(function() replace_buffer(buf, filter(original_bytes(buf, state), { '-g', '1' })) end)
+  local ok, err = pcall(function() replace_without_undo(buf, filter(original_bytes(buf, state), { '-g', '1' })) end)
   if not ok then
     restore_options(state)
     vim.notify('进入十六进制模式失败：' .. tostring(err), vim.log.levels.ERROR)
@@ -116,6 +147,7 @@ function M.enable()
   end
 
   states[buf] = state
+  vim.bo[buf].undofile = false
   vim.bo[buf].binary = true
   vim.bo[buf].fileencoding = ''
   vim.bo[buf].fileformat = 'unix'
@@ -149,7 +181,7 @@ function M.disable(opts)
 
   local was_modified = vim.bo[buf].modified
   local ok, err = pcall(function()
-    local raw = filter(buffer_contents(buf), { '-r' })
+    local raw = decode_buffer(buf)
     local decoded = with_scratch_file(function(temp)
       local file = assert(io.open(temp, 'wb'))
       assert(file:write(raw))
@@ -165,7 +197,7 @@ function M.disable(opts)
       end
       return result
     end)
-    vim.api.nvim_buf_set_lines(buf, 0, -1, false, decoded.lines)
+    replace_without_undo(buf, table.concat(decoded.lines, '\n') .. (decoded.endofline and '\n' or ''))
     for _, option in ipairs(text_options) do
       state[option] = decoded[option]
     end
@@ -179,6 +211,7 @@ function M.disable(opts)
   if state.cleanup_autocmd then pcall(vim.api.nvim_del_autocmd, state.cleanup_autocmd) end
   states[buf] = nil
   restore_options(state)
+  vim.bo[buf].undofile = state.undofile
   vim.bo[buf].modified = was_modified
   if not opts.quiet then vim.notify('已退出十六进制模式', vim.log.levels.INFO) end
 end
@@ -191,13 +224,21 @@ function M.write(target)
   local view = vim.fn.winsaveview()
   local force = vim.v.cmdbang == 1
   local hex_contents = buffer_contents(buf)
-  local raw = filter(hex_contents, { '-r' })
+  local raw = decode_buffer(buf)
+  -- Preserve hex edits across the temporary binary representation used by :write.
+  local undo = vim.fn.tempname()
+  if #vim.fn.undotree().entries > 0 then vim.cmd.wundo { args = { undo }, mods = { silent = true } } end
   local ok, err = pcall(function()
-    replace_buffer(buf, raw)
+    replace_without_undo(buf, raw)
     vim.cmd.write { args = target and { target } or {}, bang = force, mods = { noautocmd = true } }
   end)
 
-  local encoded, encode_err = pcall(replace_buffer, buf, hex_contents)
+  local encoded, encode_err = pcall(replace_without_undo, buf, hex_contents)
+  local undo_ok, undo_err = true, nil
+  if encoded and vim.fn.filereadable(undo) == 1 then
+    undo_ok, undo_err = pcall(vim.cmd.rundo, { args = { undo }, mods = { silent = true } })
+  end
+  vim.fn.delete(undo)
   vim.bo[buf].filetype = 'xxd'
   vim.fn.winrestview(view)
 
@@ -211,6 +252,7 @@ function M.write(target)
   end
 
   vim.bo[buf].modified = false
+  if not undo_ok then vim.notify('文件已保存，但恢复十六进制撤销历史失败：' .. tostring(undo_err), vim.log.levels.ERROR) end
 end
 
 function M.toggle()

@@ -42,7 +42,10 @@ assert(formatted[11] == markdown[11], 'Pangu must preserve inline code spans')
 for row = 13, #markdown - 2 do
   assert(formatted[row] == markdown[row], 'Pangu must preserve Markdown links, including Chinese destinations and anchors: ' .. markdown[row])
 end
-assert(formatted[#markdown - 1] == '结果\\A.png 和 目录\\ 文件\\子目录 以及 你好 world,中文', 'Pangu must preserve backslashes and still add spacing')
+assert(
+  formatted[#markdown - 1] == '结果\\A.png 和 目录\\ 文件\\子目录 以及 你好 world,中文',
+  'Pangu must preserve backslashes and still add spacing'
+)
 assert(formatted[#markdown] == '正文【中文】标点', 'Pangu must still normalize brackets in ordinary prose')
 
 -- A formatter failure must not leave control-character placeholders in text.
@@ -136,15 +139,18 @@ vim.api.nvim_create_user_command('RunClose', function() native_closed = true end
 require 'custom.plugins.runner'
 
 local save_targets = { vim.fn.tempname() .. '.lua', vim.fn.tempname() .. '.lua' }
+local save_buffers = {}
 for index, path in ipairs(save_targets) do
   vim.fn.writefile({ 'old' }, path)
   local buf = vim.fn.bufadd(path)
   vim.fn.bufload(buf)
   vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'new' .. index })
+  save_buffers[index] = buf
 end
+vim.api.nvim_set_current_buf(save_buffers[1])
 runner_opts.before_run_filetype()
 for index, path in ipairs(save_targets) do
-  assert(vim.fn.readfile(path)[1] == 'new' .. index, 'Runner must save every modified file')
+  assert(vim.fn.readfile(path)[1] == (index == 1 and 'new1' or 'old'), 'Single-file running must save only the current buffer')
   vim.fn.delete(path)
 end
 

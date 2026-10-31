@@ -7,8 +7,31 @@ local is_win = vim.fn.has 'win32' == 1
 
 vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
--- 运行前写入所有已修改的文件，确保项目内跨文件改动也参与本次执行。
-local function save_all() vim.cmd.wall() end
+local function save_buffer(buf)
+  if vim.bo[buf].modified then vim.api.nvim_buf_call(buf, function() vim.cmd.write() end) end
+end
+
+local function save_current()
+  local buf = vim.api.nvim_get_current_buf()
+  if vim.bo[buf].buftype ~= '' or vim.api.nvim_buf_get_name(buf) == '' then error '运行单文件前请先将当前缓冲区保存为文件' end
+  save_buffer(buf)
+end
+
+local function normalized_path(path)
+  path = vim.fs.normalize(vim.uv.fs_realpath(path) or path):gsub('/+$', '')
+  return is_win and path:lower() or path
+end
+
+-- 项目运行只保存根目录内的普通文件；其他项目和无名缓冲区不参与。
+local function save_project(root)
+  local prefix = normalized_path(root) .. '/'
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == '' and vim.bo[buf].modified then
+      local name = vim.api.nvim_buf_get_name(buf)
+      if name ~= '' and normalized_path(name):sub(1, #prefix) == prefix then save_buffer(buf) end
+    end
+  end
+end
 
 -- runner 命令里需要带引号（Windows 路径可能含空格），且 -u 走非缓冲输出
 local function runner_python()
@@ -98,8 +121,8 @@ local function run_project()
   local marker_path = vim.fs.find(project_markers, { path = start_dir, upward = true, type = 'file' })[1]
   if not marker_path then return false end
 
-  save_all()
   local root = vim.fs.dirname(marker_path)
+  save_project(root)
   local marker = vim.fs.basename(marker_path)
   local command = project_command(root, marker)
   if not command then return true end
@@ -120,8 +143,7 @@ require('code_runner').setup {
   float = {
     border = 'curved', -- 与 toggleterm float_opts 风格一致
   },
-  -- 保存所有文件后再跑，避免项目依赖读到其他缓冲区中的旧内容
-  before_run_filetype = save_all,
+  before_run_filetype = save_current,
   filetype = {
     -- Python：走 venv
     python = runner_python,

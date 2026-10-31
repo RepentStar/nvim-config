@@ -25,13 +25,43 @@ end, {
   desc = 'Close the current buffer, or quit when it is the last one',
 })
 
--- Keep delete/change operations out of the default register.
-map({ 'n', 'x' }, 'd', '"_d', { desc = 'Delete (no clipboard)' })
-map('n', 'D', '"_D', { desc = 'Delete to end of line (no clipboard)' })
-map({ 'n', 'x' }, 'c', '"_c', { desc = 'Change (no clipboard)' })
-map('n', 'C', '"_C', { desc = 'Change to end of line (no clipboard)' })
-map('n', 'cc', '"_cc', { desc = 'Change line (no clipboard)' })
-map('n', 'S', '"_S', { desc = 'Substitute line (no clipboard)' })
+-- Default deletes/changes leave the clipboard alone; explicit registers win.
+-- v:register is also '+'/'*' for implicit clipboard use. Remember a typed
+-- register prefix so an explicit "+dd remains distinguishable from plain dd.
+local register_input, explicit_register = 0, nil
+-- This mapping only runs for a register command, not for the quote in f"/r".
+map({ 'n', 'x' }, '"', function()
+  register_input, explicit_register = 1, nil
+  return '"'
+end, { expr = true, desc = 'Select register' })
+vim.on_key(function(key)
+  local mode = vim.api.nvim_get_mode().mode
+  if mode ~= 'n' and mode ~= 'v' and mode ~= 'V' and mode ~= '\22' then
+    register_input, explicit_register = 0, nil
+    return
+  end
+  if register_input == 1 then
+    register_input = 2
+  elseif register_input == 2 then
+    explicit_register, register_input = key:match '^[%w"%.:%%#=*+_/%-]$', 0
+  elseif not key:match '^%d$' then
+    explicit_register = nil
+  end
+end, vim.api.nvim_create_namespace 'custom-delete-register')
+
+local function delete_map(mode, key, desc)
+  map(mode, key, function()
+    local register = vim.v.register
+    local default = not explicit_register and (register == '"' or register == '+' or register == '*')
+    return (default and '"_' or '') .. key
+  end, { expr = true, desc = desc })
+end
+delete_map({ 'n', 'x' }, 'd', 'Delete (no clipboard)')
+delete_map('n', 'D', 'Delete to end of line (no clipboard)')
+delete_map({ 'n', 'x' }, 'c', 'Change (no clipboard)')
+delete_map('n', 'C', 'Change to end of line (no clipboard)')
+delete_map('n', 'cc', 'Change line (no clipboard)')
+delete_map('n', 'S', 'Substitute line (no clipboard)')
 
 -- Move lines without touching registers.
 map('n', '<A-j>', '<cmd>move .+1<CR>==', { desc = 'Move line down' })
