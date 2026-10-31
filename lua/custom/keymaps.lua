@@ -107,12 +107,12 @@ require('which-key').add {
 vim.fn.setreg(
   'l',
   table.concat({
-    [[:%s/\v\[.{-}\]\(.{-}\)//g]],
+    [[:%s/\v\[.{-}\]\(.{-}\)//ge]],
     [[:%s/\v\\\[/$$/ge]],
     [[:%s/\v\\\]/$$/ge]],
     [[:%s/\v\\\(/$/ge]],
     [[:%s/\v\\\)/$/ge]],
-  }, '\r')
+  }, '\r') .. '\r'
 )
 vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
 vim.fn.setreg('d', [[:%s/。$//g]] .. '\r')
