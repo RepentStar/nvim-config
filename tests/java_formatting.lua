@@ -1,6 +1,6 @@
 -- nvim --headless -u NONE -i NONE -n -l tests/java_formatting.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
-vim.lsp.log._set_filename(vim.fn.has 'win32' == 1 and 'NUL' or '/dev/null')
+vim.lsp.log.set_level(vim.log.levels.OFF)
 local formatting = require 'custom.java_formatting'
 local buf = vim.api.nvim_get_current_buf()
 vim.api.nvim_buf_set_name(buf, vim.fn.tempname() .. '.java')

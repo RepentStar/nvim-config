@@ -1,6 +1,6 @@
 -- nvim --headless -u NONE -i NONE -n -l tests/config_regressions.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
-vim.lsp.log._set_filename(vim.fn.has 'win32' == 1 and 'NUL' or '/dev/null')
+vim.lsp.log.set_level(vim.log.levels.OFF)
 local base = vim.fn.stdpath 'data' .. '/site/pack/core/opt/'
 vim.opt.rtp:append(base .. 'pangu.vim')
 vim.cmd 'runtime plugin/pangu.vim'

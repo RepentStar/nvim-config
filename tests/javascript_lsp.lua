@@ -1,7 +1,7 @@
 -- nvim --headless -u NONE -i NONE -n -l tests/javascript_lsp.lua
 -- Requires the Mason typescript-language-server package (including TypeScript).
 vim.opt.rtp:prepend(vim.fn.getcwd())
-vim.lsp.log._set_filename(vim.fn.has 'win32' == 1 and 'NUL' or '/dev/null')
+vim.lsp.log.set_level(vim.log.levels.OFF)
 local base = vim.fn.stdpath 'data' .. '/site/pack/core/opt/'
 for _, plugin in ipairs { 'mason.nvim', 'nvim-lspconfig' } do
   vim.opt.rtp:append(base .. plugin)

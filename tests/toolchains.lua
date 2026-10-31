@@ -1,6 +1,6 @@
 -- nvim --headless -u NONE -i NONE -n -l tests/toolchains.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
-vim.lsp.log._set_filename(vim.fn.has 'win32' == 1 and 'NUL' or '/dev/null')
+vim.lsp.log.set_level(vim.log.levels.OFF)
 
 local original_executable = vim.fn.executable
 local original_exepath = vim.fn.exepath
