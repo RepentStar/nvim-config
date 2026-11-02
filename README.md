@@ -60,12 +60,29 @@ sudo dnf install git gcc gcc-c++ make unzip curl ripgrep fd-find vim-common
 | ---------------- | ---------------------- | ----------------------------------------------------------------- |
 | Wayland          | `wl-copy` / `wl-paste` | `sudo apt install wl-clipboard`                                   |
 | X11              | `xclip` 或 `xsel`      | `sudo apt install xclip`                                          |
-| SSH / 无图形界面 | 支持 OSC 52 的本地终端 | 由 Neovim 内置 provider 探测；复制/读取能力取决于终端及 tmux 设置 |
+| SSH / 无图形界面 | 支持 OSC 52 的本地终端 | 使用下述 SSH 剪贴板设置 |
 
 Fedora 对应使用 `sudo dnf install wl-clipboard` 或 `sudo dnf install xclip`。
 无需在无桌面的服务器上安装 X11 剪贴板工具。可用 `:checkhealth vim.provider`
 查看当前剪贴板 provider。Ubuntu / Debian 的 `fd-find` 提供 `fdfind` 命令，
 Telescope 原生支持该名称，无需创建 `fd` 软链接。
+
+### SSH 剪贴板
+
+在远端安装这份配置后，通过 Windows Terminal 的交互式 SSH 会话启动 Neovim。
+配置会检测 `SSH_TTY`，使用 Neovim 内置的 OSC 52 provider 将 `y`、`yy` 或
+可视模式的复制发送到 Windows 剪贴板，无需在服务器安装剪贴板工具。普通删除和
+修改仍不会覆盖剪贴板；显式使用 `"+` 或 `"*` 寄存器可复制删除的内容。
+
+从 Windows 复制到远端时，在 Neovim 中按 Windows Terminal 的粘贴快捷键
+`Ctrl+Shift+V`（也可使用终端配置的其他粘贴方式）。SSH 下的 `p` / `"+p`
+粘贴的是当前 Neovim 会话最后一次复制的内容，并不读取 Windows 上之后复制的
+内容；终端粘贴用于导入这些新内容。这样也避免不支持 OSC 52 读取查询的终端等待超时。
+
+如果使用 tmux，需要允许它将剪贴板写入外层终端，例如在远端 `~/.tmux.conf`
+加入 `set -s set-clipboard on`，重新加载配置或重启 tmux；具体还取决于 tmux
+版本和终端能力。通过 `:checkhealth vim.provider` 可检查 provider。若修改了
+Windows Terminal 的默认快捷键，请使用其设置中配置的粘贴键。
 
 另外安装 [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/releases)
 并确认 `tree-sitter --version` 可用。若已安装 Rust，也可以执行
