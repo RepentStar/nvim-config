@@ -104,16 +104,16 @@ require('which-key').add {
 }
 
 -- Persistent text-cleanup macros.
-vim.fn.setreg(
-  'l',
-  table.concat({
-    [[:%s/\v\[.{-}\]\(.{-}\)//ge]],
-    [[:%s/\v\\\[/$$/ge]],
-    [[:%s/\v\\\]/$$/ge]],
-    [[:%s/\v\\\(/$/ge]],
-    [[:%s/\v\\\)/$/ge]],
-  }, '\r') .. '\r'
-)
+vim.fn.setreg('l', table.concat({
+  [[:%s/\v\[.{-}\]\(.{-}\)//ge]],
+  [[:%s/\v\\\[/$$/ge]],
+  [[:%s/\v\\\]/$$/ge]],
+  [[:%s/\v\\\(/$/ge]],
+  [[:%s/\v\\\)/$/ge]],
+}, '\r') .. '\r')
+vim.fn.setreg('d', table.concat({
+  [[:%s/。$//g]],
+  [[:%s/。 $//g]],
+}, '\r') .. '\r')
 vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
-vim.fn.setreg('d', [[:%s/。$//g]] .. '\r')
 vim.fn.setreg('s', [[:%s/^#/##]] .. '\r')
