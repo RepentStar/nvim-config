@@ -38,14 +38,26 @@ for name, parsers in pairs(parsers_by_toolchain) do
 end
 table.sort(M.parsers)
 
+---@param buf integer
+---@param language string
 function M.attach(buf, language)
+  -- Check if the buffer is valid (might not be after install completes).
+  -- Also skip unloaded buffers or buffers whose language changed during installation.
+  if not vim.api.nvim_buf_is_valid(buf) then return end
   if not vim.api.nvim_buf_is_loaded(buf) or vim.treesitter.language.get_lang(vim.bo[buf].filetype) ~= language then return end
+  -- Check if a parser exists and load it.
   if not vim.treesitter.language.add(language) then return end
+  -- Enable syntax highlighting and other treesitter features.
   vim.treesitter.start(buf, language)
+  -- Enable treesitter based folds; see `:help folds`.
+  -- vim.wo.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+  -- vim.wo.foldmethod = 'expr'
   M.setup_buffer(buf)
-  if not indent_disabled[language] and vim.treesitter.query.get(language, 'indents') then
-    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-  end
+  -- Check if treesitter indentation is available for this language, and if so enable it.
+  -- Without an indent query, keep Vim's built-in indentation.
+  local has_indent_query = vim.treesitter.query.get(language, 'indents') ~= nil
+  -- Enable treesitter based indentation, except for the personal language overrides above.
+  if not indent_disabled[language] and has_indent_query then vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()" end
 end
 
 ---@param buf integer

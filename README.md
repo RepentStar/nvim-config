@@ -67,6 +67,24 @@ Fedora 对应使用 `sudo dnf install wl-clipboard` 或 `sudo dnf install xclip`
 查看当前剪贴板 provider。Ubuntu / Debian 的 `fd-find` 提供 `fdfind` 命令，
 Telescope 原生支持该名称，无需创建 `fd` 软链接。
 
+<details><summary>Alpine Install Steps</summary>
+
+> [!CAUTION]
+> Neovim works fine on Alpine, but some tooling appears incompatible with musl
+> (lua-language-server, etc., check `:Mason` or `:MasonLog`).
+> Quickfix Lua-LSP-Support: `:%s/lua_ls/emmylua_ls`
+
+```shell
+sudo apk add gcc make git fd ripgrep tree-sitter-cli unzip bash gzip curl musl-dev neovim-doc neovim
+```
+
+</details>
+
+### Alternative neovim installation methods
+
+发行版提供的 Neovim 版本过旧时，可从 [Neovim Releases](https://github.com/neovim/neovim/releases)
+安装新版，或参考 [官方安装文档](https://github.com/neovim/neovim/blob/master/INSTALL.md)。
+
 ### SSH 剪贴板
 
 在远端安装这份配置后，通过 Windows Terminal 的交互式 SSH 会话启动 Neovim。

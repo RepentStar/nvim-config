@@ -1,6 +1,5 @@
 -- Adds git related signs to the gutter, as well as utilities for managing changes
--- NOTE: gitsigns is already included in init.lua but contains only the base
--- config. This will add also the recommended keymaps.
+-- Loaded by init.lua as the single owner of signs and recommended keymaps.
 
 vim.pack.add { 'https://github.com/lewis6991/gitsigns.nvim' }
 
@@ -24,7 +23,15 @@ vim.keymap.set('n', '[c', function()
   end
 end, { desc = 'Jump to previous git [c]hange' })
 
-require('gitsigns').setup {
+gitsigns.setup {
+  signs = {
+    add = { text = '+' }, ---@diagnostic disable-line: missing-fields
+    change = { text = '~' }, ---@diagnostic disable-line: missing-fields
+    delete = { text = '_' }, ---@diagnostic disable-line: missing-fields
+    topdelete = { text = '‾' }, ---@diagnostic disable-line: missing-fields
+    changedelete = { text = '~' }, ---@diagnostic disable-line: missing-fields
+  },
+  -- gitsigns.nvim's recommended keymaps:
   on_attach = function(bufnr)
     -- jupytext presents an .ipynb file as Markdown in memory, so the buffer no
     -- longer corresponds line-for-line with the JSON tracked by Git.
@@ -37,10 +44,10 @@ require('gitsigns').setup {
     end
 
     -- Actions
-    -- visual mode
+    -- Visual mode actions
     map('v', '<leader>hs', function() gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = 'git [s]tage hunk' })
     map('v', '<leader>hr', function() gitsigns.reset_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = 'git [r]eset hunk' })
-    -- normal mode
+    -- Normal mode actions
     map('n', '<leader>hs', gitsigns.stage_hunk, { desc = 'git [s]tage hunk' })
     map('n', '<leader>hr', gitsigns.reset_hunk, { desc = 'git [r]eset hunk' })
     map('n', '<leader>hS', gitsigns.stage_buffer, { desc = 'git [S]tage buffer' })

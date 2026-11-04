@@ -14,6 +14,11 @@ vim.api.nvim_create_user_command(
   { desc = 'Show detected language toolchains and automatic installs' }
 )
 
+-- You can add your own plugins here or in other files in this directory!
+-- See the kickstart.nvim README for more information.
+-- Upstream's convenience loader iterates over all Lua files in the plugins directory.
+-- `vim.fs.dir()` iteration order is unspecified and must not be relied upon.
+-- Keep explicit ordering and toolchain selection here instead.
 local plugins = {
   'buffers',
   'debug',
