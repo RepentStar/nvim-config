@@ -4,8 +4,10 @@ local M = {}
 function M.setup()
   if vim.fn.has 'win32' == 1 then
     vim.opt.shell = vim.fn.executable 'pwsh' == 1 and 'pwsh' or 'powershell'
+    -- :! displays output as text, so suppress PowerShell 7's ANSI formatting.
+    -- Windows PowerShell and older pwsh versions do not provide $PSStyle.
     vim.opt.shellcmdflag =
-      '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;'
+      [[-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; if ($PSStyle) { $PSStyle.OutputRendering = 'PlainText' };]]
     vim.opt.shellredir = '-RedirectStandardOutput %s -NoNewWindow -Wait'
     vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode'
     vim.opt.shellquote = ''
