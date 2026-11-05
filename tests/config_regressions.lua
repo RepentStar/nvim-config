@@ -75,13 +75,25 @@ vim.opt.rtp:append(base .. 'blink.cmp')
 local completion = require 'custom.completion'
 local tab = completion.keymap['<Tab>'] or require('blink.cmp.keymap.presets').get(completion.keymap.preset)['<Tab>']
 assert(vim.tbl_contains(tab, 'snippet_forward'))
-local servers = require 'custom.lsp'
-local client = { config = {}, server_capabilities = {} }
 local paths = vim.api.nvim_get_runtime_file('', true)
+local initialized = 0
+local servers = require('custom.lsp') {
+  lua_ls = {
+    on_init = function(client)
+      initialized = initialized + 1
+      client.config.settings = { Lua = { workspace = { library = vim.deepcopy(paths) } } }
+    end,
+  },
+}
+local client = { config = {}, server_capabilities = {} }
 servers.lua_ls.on_init(client)
 servers.lua_ls.on_init { config = {}, server_capabilities = {}, workspace_folders = {} }
+assert(initialized == 2, 'Personal LSP settings must preserve the upstream on_init callback')
 for _, path in ipairs(paths) do
   assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Lost runtime: ' .. path)
+end
+for _, path in ipairs { '${3rd}/luv/library', '${3rd}/busted/library' } do
+  assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Missing personal library: ' .. path)
 end
 
 local target = vim.api.nvim_create_buf(true, false)

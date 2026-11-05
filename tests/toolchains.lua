@@ -14,6 +14,9 @@ vim.fn.exepath = function(name) return available[name] and ('/test/bin/' .. name
 package.loaded['custom.java'] = { find_runtime = function() return available.java and {} or nil end }
 package.loaded['custom.toolchains'] = nil
 local toolchains = require 'custom.toolchains'
+local function load_servers()
+  return require('custom.lsp') { lua_ls = { on_init = function() end } }
+end
 
 local ok, err = xpcall(function()
   assert(toolchains.enabled 'lua')
@@ -45,7 +48,7 @@ local ok, err = xpcall(function()
   package.loaded['custom.lsp'] = nil
   package.loaded['custom.formatting'] = nil
   package.loaded['custom.treesitter'] = nil
-  local disabled_servers = require 'custom.lsp'
+  local disabled_servers = load_servers()
   assert(vim.deep_equal(vim.tbl_keys(disabled_servers), { 'lua_ls' }))
   assert(vim.deep_equal(toolchains.tools(), { 'stylua' }))
   assert(#toolchains.debuggers() == 0)
@@ -62,7 +65,7 @@ local ok, err = xpcall(function()
   assert(not toolchains.enabled 'go' and toolchains.enabled 'rust', 'Explicit overrides must win')
 
   package.loaded['custom.lsp'] = nil
-  local servers = require 'custom.lsp'
+  local servers = load_servers()
   assert(servers.gopls == nil)
   assert(servers.rust_analyzer ~= nil)
   assert(servers.basedpyright ~= nil and servers.ruff ~= nil)
@@ -71,7 +74,7 @@ local ok, err = xpcall(function()
   available.npm = nil
   toolchains.clear_cache()
   package.loaded['custom.lsp'] = nil
-  assert(require('custom.lsp').ts_ls == nil, 'Do not install npm-based servers without npm')
+  assert(load_servers().ts_ls == nil, 'Do not install npm-based servers without npm')
   assert(toolchains.enabled 'node', 'Node remains usable without npm')
 end, debug.traceback)
 

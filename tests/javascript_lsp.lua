@@ -7,7 +7,7 @@ for _, plugin in ipairs { 'mason.nvim', 'nvim-lspconfig' } do
   vim.opt.rtp:append(base .. plugin)
 end
 require('mason').setup()
-local server = assert(require('custom.lsp').ts_ls, 'Node.js and npm are required')
+local server = assert(require('custom.lsp')({ lua_ls = { on_init = function() end } }).ts_ls, 'Node.js and npm are required')
 vim.lsp.config('ts_ls', server)
 vim.lsp.enable 'ts_ls'
 vim.cmd 'filetype on'
