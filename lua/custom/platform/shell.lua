@@ -8,7 +8,8 @@ function M.setup()
     -- Windows PowerShell and older pwsh versions do not provide $PSStyle.
     vim.opt.shellcmdflag =
       [[-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command [Console]::InputEncoding=[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; if ($PSStyle) { $PSStyle.OutputRendering = 'PlainText' };]]
-    vim.opt.shellredir = '-RedirectStandardOutput %s -NoNewWindow -Wait'
+    -- Backtick expansion and :! redirection append this to the command directly.
+    vim.opt.shellredir = '2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode'
     vim.opt.shellpipe = '2>&1 | Out-File -Encoding UTF8 %s; exit $LastExitCode'
     vim.opt.shellquote = ''
     vim.opt.shellxquote = ''
