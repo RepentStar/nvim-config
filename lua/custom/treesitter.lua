@@ -13,6 +13,7 @@ local indent_disabled = { java = true }
 M.parsers = {
   'diff',
   'json',
+  'latex',
   'lua',
   'luadoc',
   'markdown',
