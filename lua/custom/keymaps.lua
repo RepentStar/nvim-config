@@ -2,6 +2,10 @@
 
 local map = vim.keymap.set
 
+-- Restrict search match starts to the last visual selection.
+map('x', '<leader>/', '<Esc>/\\%V', { desc = 'Search forward in selection' })
+map('x', '<leader>?', '<Esc>?\\%V', { desc = 'Search backward in selection' })
+
 -- Route :q and :q! through :Q, while leaving longer commands like :qall alone.
 vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q' : 'q']]
 
