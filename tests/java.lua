@@ -65,6 +65,10 @@ vim.fn.mkdir(vim.fs.joinpath(root, 'src'), 'p')
 vim.fn.writefile({ '<project />' }, vim.fs.joinpath(root, 'pom.xml'))
 local source = vim.fs.joinpath(root, 'src', 'Main.java')
 vim.fn.writefile({ 'class Main { public static void main(String[] args) {} }' }, source)
+local unmanaged = root .. '-unmanaged'
+vim.fn.mkdir(vim.fs.joinpath(unmanaged, 'Calc', 'calc'), 'p')
+local packaged_source = vim.fs.joinpath(unmanaged, 'Calc', 'calc', 'Main.java')
+vim.fn.writefile({ 'package calc;', 'class Main {}' }, packaged_source)
 
 local ok, err = xpcall(function()
   local java = require 'custom.plugins.java'
@@ -81,6 +85,7 @@ local ok, err = xpcall(function()
   assert(captured.cmd[5] == vim.fs.joinpath(captured.cmd[3], 'configuration'))
   assert(captured.capabilities.textDocument.completion.completionItem.snippetSupport)
   assert(captured.cmd_env.JAVA_HOME == [[C:\jdk-25]])
+  assert(captured.settings.java.project == nil, 'Marked projects must retain their source-path configuration')
   assert(vim.fn.maparg('<leader>rr', 'n', false, true).buffer ~= 1)
   assert(vim.fn.maparg('<leader>rt', 'n', false, true).buffer ~= 1)
   assert(vim.fn.maparg('<leader>Jr', 'n', false, true).buffer == 1)
@@ -93,6 +98,13 @@ local ok, err = xpcall(function()
   assert(vim.fn.maparg('<leader>Ju', 'n', false, true).buffer == 1)
   assert(vim.fn.maparg('<leader>rd', 'n', false, true).lhs == nil)
   assert(vim.fn.maparg('<leader>ro', 'n', false, true).lhs == nil)
+
+  vim.cmd.edit(packaged_source)
+  vim.bo.filetype = 'java'
+  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  assert(captured.root_dir == vim.fs.normalize(vim.fs.joinpath(unmanaged, 'Calc')), captured.root_dir)
+  assert(vim.deep_equal(captured.settings.java.project.sourcePaths, { '.' }))
+  assert(captured.cmd[3] == java.workspace_dir(captured.root_dir))
 
   local bundles = java.extension_bundles()
   assert(#bundles >= 2, 'Java debug/test bundles are missing')
@@ -162,5 +174,6 @@ end, debug.traceback)
 vim.fn.executable = executable
 vim.fn.exepath = exepath
 vim.fn.delete(root, 'rf')
+vim.fn.delete(unmanaged, 'rf')
 if not ok then error(err) end
 print 'Java configuration tests passed'

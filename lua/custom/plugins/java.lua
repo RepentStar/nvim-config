@@ -58,7 +58,24 @@ local function java_root(buf)
   if root then return vim.fs.normalize(root) end
 
   local name = vim.api.nvim_buf_get_name(buf)
-  return vim.fs.normalize(name ~= '' and vim.fs.dirname(name) or vim.fn.getcwd())
+  local directory = vim.fs.normalize(name ~= '' and vim.fs.dirname(name) or vim.fn.getcwd())
+  if name == '' then return directory end
+
+  -- Unmanaged projects have no build markers. Infer their source root from
+  -- the package, but only when every directory component actually matches.
+  local source = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n')
+  source = source:gsub('/%*.-%*/', ' '):gsub('//[^\n]*', '')
+  local package_name = source:match '^%s*package%s+([%w_$.%s]+)%s*;'
+  if package_name then
+    local parts = vim.split((package_name:gsub('%s+', '')), '.', { plain = true })
+    local candidate = directory
+    for index = #parts, 1, -1 do
+      if not parts[index]:match '^[%a_$][%w_$]*$' or vim.fs.basename(candidate) ~= parts[index] then return directory end
+      candidate = vim.fs.dirname(candidate)
+    end
+    return candidate, true
+  end
+  return directory
 end
 
 local function workspace_dir(root)
@@ -190,15 +207,17 @@ local function setup_java(buf, runtimes)
     return
   end
 
-  local root = java_root(buf)
+  local root, inferred_source_root = java_root(buf)
   local jdtls = require 'jdtls'
   local config = {
     name = 'jdtls',
     cmd = {
       vim.fn.exepath 'jdtls',
-      '-data', workspace_dir(root),
+      '-data',
+      workspace_dir(root),
       -- Keep Equinox's writable state out of the installation and user.home.
-      '-configuration', vim.fs.joinpath(workspace_dir(root), 'configuration'),
+      '-configuration',
+      vim.fs.joinpath(workspace_dir(root), 'configuration'),
     },
     capabilities = require('blink.cmp').get_lsp_capabilities(),
     cmd_env = {
@@ -216,6 +235,8 @@ local function setup_java(buf, runtimes)
         implementationsCodeLens = { enabled = true },
         inlayHints = { parameterNames = { enabled = 'all' } },
         maven = { downloadSources = true },
+        -- Do not let jdtls infer each package directory as a source folder.
+        project = inferred_source_root and { sourcePaths = { '.' } } or nil,
         referencesCodeLens = { enabled = true },
         signatureHelp = { enabled = true },
       },
