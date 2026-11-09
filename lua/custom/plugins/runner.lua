@@ -194,7 +194,15 @@ require('code_runner').setup {
 -- 键位：leader=Space，与 which-key 的 <leader>r 分组对齐
 -- 注意：不要占用已有的 <leader>t*（终端）和 LSP gr*
 vim.keymap.set('n', '<leader>rr', function()
-  if not run_project() then vim.cmd.RunFile() end
+  if run_project() then return end
+  if vim.bo.filetype == 'java' then
+    save_current()
+    local command, root = require('custom.java_runner').command(vim.api.nvim_buf_get_name(0))
+    save_project(root)
+    require('toggleterm').exec(command)
+    return
+  end
+  vim.cmd.RunFile()
 end, { desc = '[R]un code (project/file)' })
 vim.keymap.set('n', '<leader>rf', '<cmd>RunFile<CR>', { desc = '[R]un [F]ile' })
 vim.keymap.set('n', '<leader>rp', function()
