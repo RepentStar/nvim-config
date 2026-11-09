@@ -37,4 +37,16 @@ process_callback { code = 0, stderr = 'openjdk version "21.0.8"' }
 assert(vim.wait(1000, function() return resolved == 4 end))
 runtime.runtimes_async(done)
 assert(resolved == 5 and processes == 1)
+
+local portable_pattern = vim.fs.joinpath(vim.fn.stdpath 'data', 'java', '*', 'bin', vim.fs.basename(java))
+vim.fn.glob = function(pattern)
+  assert(pattern ~= portable_pattern, 'Neovim data directory must not be scanned for JDKs')
+  return {}
+end
+vim.fn.readfile = function() return { 'JAVA_VERSION="25.0.5"' } end
+runtime.clear_cache()
+runtime.runtimes_async(function(found)
+  local selected = assert(runtime.find_runtime(25, found))
+  assert(selected.source == 'JDTLS_JAVA_HOME' and selected.major == 25)
+end)
 print 'Java discovery tests passed'

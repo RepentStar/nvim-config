@@ -11,7 +11,7 @@ External Requirements:
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
     - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
 - Language Setup:
-    - Java 开发需要 JDK 21 或更新版本来启动 `jdtls`（项目本身仍可使用 JDK 8+）
+    - Java 开发需要 JDK 25 或更新版本来启动 `jdtls`（项目本身仍可使用 JDK 8+）
     - If you want to write Typescript, you need `npm`
     - If you want to write Golang, you will need `go`
     - etc.
@@ -107,7 +107,7 @@ Windows Terminal 的默认快捷键，请使用其设置中配置的粘贴键。
 `cargo install --locked tree-sitter-cli`。请把 `~/.cargo/bin`、`~/.local/bin`
 等实际使用的工具目录加入启动 Neovim 时的 PATH。
 
-语言运行时按需安装即可：Java 需要 JDK 21+，JS/TS 和 Copilot 需要 Node.js，
+语言运行时按需安装即可：Java 需要 JDK 25+，JS/TS 和 Copilot 需要 Node.js，
 npm 用于安装 JS/TS LSP 和 Prettier；Python、Go、Rust 分别需要其工具链。
 Notebook 的 `:JupyterSetup` 另需 `uv` 和 Python 3.10+。配置只会为检测到的
 工具链安装相关插件和 Mason 工具。
@@ -198,7 +198,7 @@ Linux 的 CMake 构建并运行示例：
 `tree-sitter` 需在 PATH 中可用。配置启动时会由
 `lua/custom/toolchains.lua` 探测本机已有的语言运行时或编译器，再只安装对应的
 LSP、DAP、formatter、linter、测试扩展及首批 Treesitter parser。例如 PATH 中
-没有 `go` 时，不启用或安装 `gopls`、`delve` 和 `nvim-dap-go`；没有 JDK 21
+没有 `go` 时，不启用或安装 `gopls`、`delve` 和 `nvim-dap-go`；没有 JDK 25
 时不安装 Java IDE 组件。可用 `:ToolchainInfo` 查看本机探测结果，用
 `:MasonToolsInstall` 手动补齐当前已启用语言的 Mason 工具。
 
@@ -317,7 +317,7 @@ $env:NVIM_JUPYTER_KERNEL_PYTHON = "C:\Program Files\Python314\python.exe"
 
 Linux 可使用 `export NVIM_JUPYTER_KERNEL_PYTHON="$(command -v python3)"`，
 请在未激活项目虚拟环境的终端中设置。JDK 路径同样可通过
-`export JDTLS_JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64` 指定（以本机路径为准）。
+`export JDTLS_JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` 指定（以本机路径为准）。
 
 可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
 不同解释器使用独立的 kernel 名称，避免互相覆盖。升级此配置或更换全局 Python
@@ -375,7 +375,7 @@ Copilot 使用 GitHub 官方的 `copilot.vim` 和插件内置语言服务器，�
 首次启动后执行 `:JavaSetup`（或等待 Mason 自动安装完成），然后重启
 Neovim。配置会安装 `jdtls`、Java 调试器和测试扩展，并按 Maven、Gradle
 或 Git 项目根目录为每个项目创建独立的 LSP 索引。`jdtls` 自身要求用于
-启动它的 Java 为 JDK 21+。配置依次检查 `JDTLS_JAVA_HOME`、`JAVA_HOME`、
+启动它的 Java 为 JDK 25+。配置依次检查 `JDTLS_JAVA_HOME`、`JAVA_HOME`、
 PATH 和常见系统安装目录；环境变量指定的 JDK 优先，否则自动选用找到的
 最新 JDK。推荐用
 `JDTLS_JAVA_HOME` 单独指定启动 jdtls 的 JDK。项目使用的其他 JDK 可通过
@@ -412,6 +412,6 @@ Java 保留输入、粘贴和保存时自动格式化。针对 `jdtls` 偶发返
 会短暂等待后重试，最多两次，仍异常则拒绝应用。期间继续编辑时，旧结果会
 被丢弃。此检查只作用于格式化，不影响重命名、整理 imports 等代码修改操作。
 
-若新机器上尚无 `jdtls` 或 JDK 21，Java 缓冲区不会启动 LSP，但配置仍
+若新机器上尚无 `jdtls` 或 JDK 25，Java 缓冲区不会启动 LSP，但配置仍
 保留 `<Space>rf`，找到任意 JDK 11+ 时会回退到单文件运行。完全找不到
 Java 时会显示安装及环境变量提示；可随时运行 `:JavaHealth` 重新检查。

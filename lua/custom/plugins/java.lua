@@ -2,6 +2,9 @@
 
 local gh = require('custom.util').gh
 local java_runtime = require 'custom.java'
+-- Current jdtls/Eclipse bundles require JavaSE 25 even though the launcher
+-- still accepts Java 21. Project source/target versions are independent.
+local jdtls_minimum = 25
 
 vim.pack.add { gh 'mfussenegger/nvim-jdtls' }
 
@@ -71,16 +74,16 @@ local function save_buffer()
 end
 
 local function install_hint()
-  if vim.fn.has 'win32' == 1 then return '可执行：winget install EclipseAdoptium.Temurin.21.JDK' end
-  if vim.fn.has 'macunix' == 1 then return '可执行：brew install openjdk@21' end
-  return '请使用系统包管理器安装 OpenJDK 21（例如 openjdk-21-jdk）。'
+  if vim.fn.has 'win32' == 1 then return '可执行：winget install EclipseAdoptium.Temurin.25.JDK' end
+  if vim.fn.has 'macunix' == 1 then return '可执行：brew install openjdk@25' end
+  return '请使用系统包管理器安装 OpenJDK 25（例如 openjdk-25-jdk）。'
 end
 
 local function missing_runtime_message(minimum)
   return table.concat({
     ('未找到 JDK %d+；较旧的 JDK 不满足此操作。'):format(minimum),
     install_hint(),
-    '请安装 JDK 21+，然后设置 JDTLS_JAVA_HOME（推荐）或 JAVA_HOME，',
+    '请安装 JDK 25+，然后设置 JDTLS_JAVA_HOME（推荐）或 JAVA_HOME，',
     '也可以把 <JDK>/bin 加入 PATH；完成后重开 Java 文件。',
     '执行 :JavaHealth 可查看探测结果。',
   }, '\n')
@@ -92,17 +95,24 @@ local function java_health()
   lines[#lines + 1] = ('  jdtls: %s'):format(jdtls and vim.fn.exepath 'jdtls' or '未安装（运行 :JavaSetup）')
 
   local runtimes = java_runtime.runtimes()
-  local jdtls_runtime = java_runtime.find_runtime(21, runtimes)
+  local jdtls_runtime = java_runtime.find_runtime(jdtls_minimum, runtimes)
   if #runtimes == 0 then
-    lines[#lines + 1] = '  JDK: 未找到（需要 JDK 21+ 才能启动 jdtls）'
+    lines[#lines + 1] = '  JDK: 未找到（需要 JDK 25+ 才能启动 jdtls）'
   else
     for _, runtime in ipairs(runtimes) do
       lines[#lines + 1] = ('  JDK %s [%s]: %s'):format(runtime.major or '?', runtime.source, runtime.home)
     end
-    if not jdtls_runtime then lines[#lines + 1] = '  jdtls runtime: 缺少 JDK 21+' end
+    lines[#lines + 1] = '  jdtls runtime (JDK 25+): ' .. (jdtls_runtime and jdtls_runtime.home or '缺少 JDK 25+')
   end
+  local clients = vim.lsp.get_clients { bufnr = 0, name = 'jdtls' }
+  if vim.bo.filetype == 'java' then
+    lines[#lines + 1] = '  当前缓冲区 jdtls: ' .. (#clients > 0 and '已连接' or '未连接（启动中或启动失败）')
+    lines[#lines + 1] = '  workspace: ' .. workspace_dir(java_root(0))
+  end
+  lines[#lines + 1] = '  LSP log: ' .. vim.lsp.log.get_filename()
   lines[#lines + 1] = ('  debug/test bundles: %d'):format(#extension_bundles())
   local ready = jdtls and jdtls_runtime ~= nil and #extension_bundles() >= 2
+  if vim.bo.filetype == 'java' and #clients == 0 then ready = false end
   vim.notify(table.concat(lines, '\n'), ready and vim.log.levels.INFO or vim.log.levels.WARN, { title = 'JavaHealth' })
 end
 
@@ -115,7 +125,7 @@ local function java_setup()
       vim.notify(':MasonToolsInstall 不可用，请检查 Mason 配置', vim.log.levels.ERROR)
     end
   end
-  if not java_runtime.find_runtime(21) then vim.notify(missing_runtime_message(21), vim.log.levels.WARN, { title = 'JavaSetup' }) end
+  if not java_runtime.find_runtime(jdtls_minimum) then vim.notify(missing_runtime_message(jdtls_minimum), vim.log.levels.WARN, { title = 'JavaSetup' }) end
   java_health()
 end
 
@@ -171,10 +181,10 @@ local function setup_java(buf, runtimes)
     return
   end
 
-  local runtime = java_runtime.find_runtime(21, runtimes)
+  local runtime = java_runtime.find_runtime(jdtls_minimum, runtimes)
   if not runtime then
     vim.notify(
-      '未找到 JDK 21+，jdtls 未启动；<leader>rf 仍可使用已有 Java 11+ 运行单文件。执行 :JavaHealth 查看详情',
+      '未找到 JDK 25+，jdtls 未启动；<leader>rf 仍可使用已有 Java 11+ 运行单文件。执行 :JavaHealth 查看详情',
       vim.log.levels.WARN
     )
     return
@@ -184,7 +194,13 @@ local function setup_java(buf, runtimes)
   local jdtls = require 'jdtls'
   local config = {
     name = 'jdtls',
-    cmd = { vim.fn.exepath 'jdtls', '-data', workspace_dir(root) },
+    cmd = {
+      vim.fn.exepath 'jdtls',
+      '-data', workspace_dir(root),
+      -- Keep Equinox's writable state out of the installation and user.home.
+      '-configuration', vim.fs.joinpath(workspace_dir(root), 'configuration'),
+    },
+    capabilities = require('blink.cmp').get_lsp_capabilities(),
     cmd_env = {
       JAVA_HOME = runtime.home,
       PATH = vim.fs.joinpath(runtime.home, 'bin') .. (vim.fn.has 'win32' == 1 and ';' or ':') .. (vim.env.PATH or ''),

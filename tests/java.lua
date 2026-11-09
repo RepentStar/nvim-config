@@ -20,10 +20,11 @@ assert(runtime_module.find_runtime(21).source == 'JDTLS_JAVA_HOME')
 runtime_module.runtimes = real_runtimes
 
 local runtime_available = true
+local runtime_major = 25
 package.loaded['custom.java'] = {
   find_runtime = function(minimum)
-    if not runtime_available or minimum > 21 then return nil end
-    return { executable = [[C:\jdk-21\bin\java.exe]], home = [[C:\jdk-21]], major = 21, source = 'test' }
+    if not runtime_available or minimum > runtime_major then return nil end
+    return { executable = [[C:\jdk-25\bin\java.exe]], home = [[C:\jdk-25]], major = 25, source = 'test' }
   end,
   runtimes = function() return {} end,
   runtimes_async = function(callback) callback {} end,
@@ -31,6 +32,11 @@ package.loaded['custom.java'] = {
 }
 
 local captured
+package.loaded['blink.cmp'] = {
+  get_lsp_capabilities = function()
+    return { textDocument = { completion = { completionItem = { snippetSupport = true } } } }
+  end,
+}
 package.loaded.jdtls = {
   start_or_attach = function(config, opts)
     captured = config
@@ -71,7 +77,10 @@ local ok, err = xpcall(function()
   assert(captured.cmd[1] == 'jdtls-test')
   assert(captured.cmd[2] == '-data')
   assert(captured.cmd[3] == java.workspace_dir(vim.fs.normalize(root)))
-  assert(captured.cmd_env.JAVA_HOME == [[C:\jdk-21]])
+  assert(captured.cmd[4] == '-configuration')
+  assert(captured.cmd[5] == vim.fs.joinpath(captured.cmd[3], 'configuration'))
+  assert(captured.capabilities.textDocument.completion.completionItem.snippetSupport)
+  assert(captured.cmd_env.JAVA_HOME == [[C:\jdk-25]])
   assert(vim.fn.maparg('<leader>rr', 'n', false, true).buffer ~= 1)
   assert(vim.fn.maparg('<leader>rt', 'n', false, true).buffer ~= 1)
   assert(vim.fn.maparg('<leader>Jr', 'n', false, true).buffer == 1)
@@ -120,6 +129,14 @@ local ok, err = xpcall(function()
     }),
     'Only dependencies already shipped with jdtls and non-extension jars must be excluded'
   )
+
+  runtime_major = 21
+  captured = nil
+  vim.cmd.enew()
+  vim.api.nvim_buf_set_name(0, vim.fs.joinpath(root, 'src', 'OldRuntime.java'))
+  vim.bo.filetype = 'java'
+  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  assert(not captured, 'JDK 21 must not be accepted for current jdtls bundles')
 
   jdtls_available = false
   runtime_available = false
