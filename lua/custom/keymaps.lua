@@ -116,8 +116,8 @@ vim.fn.setreg('l', table.concat({
   [[:%s/\v\\\)/$/ge]],
 }, '\r') .. '\r')
 vim.fn.setreg('d', table.concat({
-  [[:%s/。$//g]],
-  [[:%s/。 $//g]],
+  [[:%s/ $//ge]],
+  [[:%s/。$//ge]],
 }, '\r') .. '\r')
 vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
 vim.fn.setreg('s', [[:%s/^#/##]] .. '\r')
