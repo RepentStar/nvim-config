@@ -191,6 +191,9 @@ local function setup_fallback_maps(buf)
 end
 
 local function setup_java(buf, runtimes)
+  local root, inferred_source_root = java_root(buf)
+  local clients = vim.lsp.get_clients { bufnr = buf, name = 'jdtls' }
+  if #clients > 0 and vim.iter(clients):all(function(client) return client.config.root_dir == root end) then return end
   setup_fallback_maps(buf)
 
   if vim.fn.executable 'jdtls' ~= 1 then
@@ -207,7 +210,14 @@ local function setup_java(buf, runtimes)
     return
   end
 
-  local root, inferred_source_root = java_root(buf)
+  -- A new file may acquire its package after FileType has already fired.
+  -- Move only this buffer; other files may still need the old client.
+  for _, client in ipairs(clients) do
+    if client.config.root_dir ~= root then
+      vim.lsp.buf_detach_client(buf, client.id)
+      if next(client.attached_buffers) == nil then client:stop() end
+    end
+  end
   local jdtls = require 'jdtls'
   local config = {
     name = 'jdtls',
@@ -227,6 +237,14 @@ local function setup_java(buf, runtimes)
     root_dir = root,
     -- Full snapshots avoid accumulating a server/client document mismatch.
     flags = { allow_incremental_sync = false },
+    handlers = {
+      ['textDocument/publishDiagnostics'] = function(err, result, ctx, opts)
+        -- The old server can finish a validation after this buffer moves.
+        local buf = result and vim.fn.bufnr(vim.uri_to_fname(result.uri)) or -1
+        if buf ~= -1 and not vim.lsp.buf_is_attached(buf, ctx.client_id) then return end
+        return vim.lsp.handlers['textDocument/publishDiagnostics'](err, result, ctx, opts)
+      end,
+    },
     on_init = function(client) require('custom.java_formatting').attach(client) end,
     settings = {
       java = {
@@ -274,23 +292,33 @@ local function setup_java(buf, runtimes)
   jdtls.start_or_attach(config, { dap = { hotcodereplace = 'auto' } })
 end
 
+local function start_java(args)
+  local buf = args.buf
+  if vim.bo[buf].filetype ~= 'java' then return end
+  if #vim.lsp.get_clients { bufnr = buf, name = 'jdtls' } == 0 then setup_fallback_maps(buf) end
+  if vim.fn.executable 'jdtls' ~= 1 then
+    setup_java(buf, {})
+    return
+  end
+  local name = vim.api.nvim_buf_get_name(buf)
+  java_runtime.runtimes_async(function(runtimes)
+    if not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].filetype ~= 'java' or vim.api.nvim_buf_get_name(buf) ~= name then return end
+    vim.api.nvim_buf_call(buf, function() setup_java(buf, runtimes) end)
+  end)
+end
+
+local java_group = vim.api.nvim_create_augroup('custom-java-jdtls', { clear = true })
 vim.api.nvim_create_autocmd('FileType', {
-  group = vim.api.nvim_create_augroup('custom-java-jdtls', { clear = true }),
+  group = java_group,
   pattern = 'java',
-  callback = function(args)
-    local buf = args.buf
-    setup_fallback_maps(buf)
-    if vim.fn.executable 'jdtls' ~= 1 then
-      setup_java(buf, {})
-      return
-    end
-    local name = vim.api.nvim_buf_get_name(buf)
-    java_runtime.runtimes_async(function(runtimes)
-      if not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].filetype ~= 'java' or vim.api.nvim_buf_get_name(buf) ~= name then return end
-      vim.api.nvim_buf_call(buf, function() setup_java(buf, runtimes) end)
-    end)
-  end,
+  callback = start_java,
   desc = 'Start or attach jdtls for Java projects',
+})
+vim.api.nvim_create_autocmd('BufWritePost', {
+  group = java_group,
+  pattern = '*.java',
+  callback = start_java,
+  desc = 'Recheck Java project root after saving a package declaration',
 })
 
 pcall(function()
