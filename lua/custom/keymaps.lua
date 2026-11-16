@@ -11,9 +11,12 @@ vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q
 
 vim.api.nvim_create_user_command('Q', function(opts)
   local current = vim.api.nvim_get_current_buf()
-  local has_other_buffer = vim.iter(vim.api.nvim_list_bufs()):any(function(buf) return buf ~= current and vim.bo[buf].buflisted end)
+  local win = vim.api.nvim_get_current_win()
+  local normal_windows = vim.tbl_filter(function(id) return vim.api.nvim_win_get_config(id).relative == '' end, vim.api.nvim_list_wins())
 
-  if not has_other_buffer then
+  -- Closing the last editing window exits Neovim. Let :quit check for
+  -- unsaved buffers before deleting anything, including hidden buffers.
+  if #normal_windows == 1 and normal_windows[1] == win then
     vim.cmd.quit { bang = opts.bang }
     return
   end
@@ -23,10 +26,10 @@ vim.api.nvim_create_user_command('Q', function(opts)
     return
   end
 
-  require('mini.bufremove').delete(current, opts.bang)
+  if require('mini.bufremove').delete(current, opts.bang) and vim.api.nvim_win_is_valid(win) then vim.api.nvim_win_close(win, true) end
 end, {
   bang = true,
-  desc = 'Close the current buffer, or quit when it is the last one',
+  desc = 'Delete the current buffer and close its window, or quit at the last window',
 })
 
 -- Default deletes/changes leave the clipboard alone; explicit registers win.
