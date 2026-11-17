@@ -60,7 +60,7 @@ vim.pack.add {
 }
 
 vim.g.molten_auto_open_output = false
-vim.g.molten_auto_image_popup = false
+vim.g.molten_auto_image_popup = true
 vim.g.molten_image_provider = 'none'
 vim.g.molten_output_show_more = true
 vim.g.molten_output_virt_lines = true
