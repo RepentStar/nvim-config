@@ -245,9 +245,19 @@ Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack
 保存时的盘古排版使用 Markdown 语法解析保护代码块、行内代码、链接及参考链接定义。
 Markdown 解析器不可用时跳过自动排版，保留原文。
 
-- [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
+- [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；LaTeX 公式在源码上方渲染，不添加上下留白（需要 `utftex` 或 `latex2text`）；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
 - [bullets.vim](https://github.com/bullets-vim/bullets.vim)：自动续写列表、调整层级、重排编号和切换任务状态。
 - [vim-table-mode](https://github.com/dhruvasagar/vim-table-mode)：创建、编辑及对齐 Markdown 表格。
+
+包含分数、求和或复杂上下标的公式使用独立的 `$$` 块，避免与正文混排时错位：
+
+```latex
+$$
+\sigma_{OK}^2(s_0)=\sum_i\lambda_i\gamma_{i0}+\mu
+$$
+```
+
+行内 `$...$` 公式也会在源码上方渲染，当前位置配置对两种公式统一生效。
 
 代码块由已有的 Tree-sitter 按围栏语言名称高亮，例如 `lua`、`python`、`json`。
 `markdown`、`markdown_inline` 及本机启用语言的解析器会自动安装；其他语言可用

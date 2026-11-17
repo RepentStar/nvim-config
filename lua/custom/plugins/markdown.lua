@@ -37,6 +37,16 @@ require('render-markdown').setup {
   render_modes = { 'n', 'c', 'i' },
   debounce = 100,
   anti_conceal = { enabled = true },
+  latex = {
+    enabled = true,
+    converter = { 'utftex', 'latex2text' },
+    inline = true,
+    block = true,
+    highlight = 'RenderMarkdownMath',
+    position = 'above',
+    top_pad = 0,
+    bottom_pad = 0,
+  },
   code = { sign = false, style = 'full', width = 'block', left_pad = 1, right_pad = 1 },
   heading = { enabled = false }, -- Keep # markers visible at every heading level.
   -- Table mode edits the source; rendering keeps the same rows and columns.
