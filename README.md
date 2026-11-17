@@ -283,6 +283,11 @@ Notebook JSON；已有输出和 metadata 会保留。Quarto/Otter 为 Markdown �
 Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter kernel
 以及执行和保存输出。
 
+打开空的 `.ipynb` 文件（包括只有空白字符的文件）时，会询问是否初始化，默认选择
+`n`。输入 `y` 会立即写入合法的空 Python Notebook，并通过 Jupytext 重新打开；
+未安装 Jupytext 时以 JSON 显示。也可执行 `:JupyterNew` 初始化当前空 `.ipynb`，
+已有内容的文件不会被覆盖。
+
 首次使用执行 `:JupyterSetup`。该命令通过 `uv` 在
 `stdpath('data')/jupyter` 中创建专用 Python host、安装依赖、注册名为
 `nvim-python3` 的备用 kernel，并将全局 Python 注册为

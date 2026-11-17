@@ -9,7 +9,7 @@ if vim.fn.has 'win32' ~= 1 then vim.fn.setfperm(fake_jupytext, 'rwx------') end
 vim.g.python3_host_prog = vim.fs.joinpath(fake_bin, vim.fn.has 'win32' == 1 and 'python.exe' or 'python')
 
 local empty_notebook = vim.fn.tempname() .. '.ipynb'
-vim.fn.writefile({}, empty_notebook)
+vim.fn.writefile({ '{invalid json' }, empty_notebook)
 local converted = false
 local notifications = {}
 vim.pack.add = function() end

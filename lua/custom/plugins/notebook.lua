@@ -75,6 +75,11 @@ vim.g.molten_wrap_output = true
 -- keeps first-run setup from becoming an ENOENT startup error.
 if jupytext_available then
   local jupytext_plugin = require 'jupytext'
+  -- Jupytext's temporary-file basename parser only recognizes forward slashes.
+  if is_win and jupytext_plugin.write_notebook then
+    local write_notebook = jupytext_plugin.write_notebook
+    jupytext_plugin.write_notebook = function(path, ...) return write_notebook(vim.fs.normalize(path), ...) end
+  end
   jupytext_plugin.setup {
     jupytext = jupytext,
     format = 'markdown',
@@ -100,7 +105,6 @@ if jupytext_available then
         vim.api.nvim_buf_set_lines(args.buf, 0, -1, false, ok and #lines > 0 and lines or { '' })
         vim.bo[args.buf].filetype = 'json'
         vim.bo[args.buf].modified = false
-        notify_invalid_notebook(args.file)
         vim.cmd.doautocmd { args = { 'BufReadPost', args.file }, mods = { emsg_silent = true } }
       end,
     })
@@ -130,12 +134,71 @@ local group = vim.api.nvim_create_augroup('custom-jupyter-notebook', { clear = t
 
 local function is_notebook(buf) return vim.api.nvim_buf_get_name(buf):match '%.ipynb$' ~= nil end
 
+local function empty_notebook(buf)
+  if not vim.api.nvim_buf_is_loaded(buf) or not is_notebook(buf) then return false end
+  local path = vim.api.nvim_buf_get_name(buf)
+  if path:find '^.+://' or not vim.bo[buf].modifiable or vim.bo[buf].readonly then return false end
+  if table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), '\n'):find '%S' then return false end
+  local stat = vim.uv.fs_stat(path)
+  if not stat then return true end
+  if stat.type ~= 'file' then return false end
+  local ok, lines = pcall(vim.fn.readfile, path)
+  return ok and not table.concat(lines, '\n'):find '%S'
+end
+
+local function create_notebook(buf)
+  if not empty_notebook(buf) then
+    vim.notify('只能初始化可写的空 .ipynb 文件，已有内容不会被覆盖', vim.log.levels.WARN)
+    return
+  end
+  local path = vim.api.nvim_buf_get_name(buf)
+  local lines = {
+    '{',
+    '  "cells": [],',
+    '  "metadata": {',
+    '    "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},',
+    '    "language_info": {"name": "python"}',
+    '  },',
+    '  "nbformat": 4,',
+    '  "nbformat_minor": 5',
+    '}',
+  }
+  local ok, err = pcall(vim.fn.writefile, lines, path)
+  if not ok then
+    vim.notify('Notebook 初始化失败：' .. tostring(err), vim.log.levels.ERROR)
+    return
+  end
+  vim.api.nvim_buf_call(buf, function()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].filetype = 'json'
+    vim.bo[buf].modified = false
+    vim.cmd.edit()
+  end)
+end
+
+vim.api.nvim_create_user_command('JupyterNew', function() create_notebook(vim.api.nvim_get_current_buf()) end, {
+  desc = 'Initialize the current empty .ipynb file',
+})
+
+local function prompt_empty_notebook(buf)
+  if not empty_notebook(buf) then return false end
+  if vim.b[buf].jupyter_init_prompted then return true end
+  vim.b[buf].jupyter_init_prompted = true
+  local path = vim.api.nvim_buf_get_name(buf)
+  vim.schedule(function()
+    if not vim.api.nvim_buf_is_valid(buf) or vim.api.nvim_buf_get_name(buf) ~= path then return end
+    if not empty_notebook(buf) then return end
+    if vim.fn.confirm('空 Notebook，是否初始化？\n' .. path, '&y\n&n', 2) == 1 then create_notebook(buf) end
+  end)
+  return true
+end
+
 local function recover_json_notebook(buf)
   if not is_notebook(buf) or vim.bo[buf].filetype ~= 'json' or vim.bo[buf].modified then return false end
   local path = vim.api.nvim_buf_get_name(buf)
   if not valid_notebook_file(path) then
     notify_invalid_notebook(path)
-    return false
+    return true
   end
   vim.api.nvim_buf_call(buf, function()
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '' })
@@ -353,11 +416,12 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
-vim.api.nvim_create_autocmd('BufReadPost', {
+vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
   group = group,
   pattern = '*.ipynb',
   nested = true,
   callback = function(event)
+    if prompt_empty_notebook(event.buf) then return end
     if not jupytext_available then
       notify_missing_jupytext()
       return
@@ -387,7 +451,9 @@ vim.api.nvim_create_autocmd('BufWritePost', {
 local function recover_loaded_notebooks()
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_loaded(buf) and is_notebook(buf) then
-      if jupytext_available then
+      if prompt_empty_notebook(buf) then
+        -- Defer conversion until the user has accepted initialization.
+      elseif jupytext_available then
         recover_json_notebook(buf)
       else
         notify_missing_jupytext()
