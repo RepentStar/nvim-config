@@ -350,11 +350,11 @@ Jupyter 快捷键只在 `.ipynb` buffer 中生效：
 - `<Space>jc`：清除全部 Molten 输出。
 - `<Space>jx` / `<Space>jX`：中断 / 重启 kernel。
 - `<Space>jv`：使用系统图片查看器打开当前图片输出。
+- `<Space>jV`：在 Windows Terminal 中用 Sixel 浮窗预览当前单元的图片输出，需要 `chafa` 在 `PATH` 中。
 
-Windows 下 `image.nvim` 不支持原生内联图片，因此默认保留文本虚拟输出，图片
-在单元执行完成后自动通过系统查看器弹出，也可通过 `<Space>jv` 再次打开。
-若以后改用 WezTerm，可再启用 Molten 的 `wezterm` 图片 provider。
-Linux 目前也默认使用文本输出并自动弹出图片（桌面环境需有可用的图片查看器）。
+Windows Terminal 检测到 `chafa` 后，运行单元时只显示文本输出。光标放在已运行的
+代码单元内可按 `<Space>jV` 查看图片，多张图时先选图，按 `Esc` 或 `q` 关闭浮窗。
+其他环境中图片会在执行结束后自动通过系统查看器弹出，需要桌面环境提供图片查看器。
 Notebook buffer 会禁用 Gitsigns、保存时 Prettier 和粘贴后自动
 格式化，并跳过 Markdown lint，以免转换后的 Markdown 与磁盘中的 JSON
 行号错位或被意外重排。

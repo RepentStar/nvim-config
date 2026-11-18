@@ -2,6 +2,7 @@
 
 local gh = require('custom.util').gh
 local notebook_runtime = require 'custom.notebook'
+local image_preview_enabled = vim.fn.exists ':MarkdownImagePreview' == 2
 local is_win = vim.fn.has 'win32' == 1
 local host_python = vim.g.python3_host_prog
 local default_env = vim.fs.joinpath(vim.fn.stdpath 'data', 'jupyter')
@@ -60,7 +61,7 @@ vim.pack.add {
 }
 
 vim.g.molten_auto_open_output = false
-vim.g.molten_auto_image_popup = true
+vim.g.molten_auto_image_popup = not image_preview_enabled
 vim.g.molten_image_provider = 'none'
 vim.g.molten_output_show_more = true
 vim.g.molten_output_virt_lines = true
@@ -391,6 +392,7 @@ local function set_notebook_keymaps(buf)
   map('n', '<leader>jx', '<cmd>MoltenInterrupt<CR>', '中断 kernel')
   map('n', '<leader>jX', '<cmd>MoltenRestart!<CR>', '重启 kernel 并清除输出')
   map('n', '<leader>jv', '<cmd>MoltenImagePopup<CR>', '用系统查看器打开图片')
+  if image_preview_enabled then map('n', '<leader>jV', notebook_runtime.preview_image, '在终端预览图片') end
 
   -- Keep the group local: outside an .ipynb buffer these mappings do not
   -- exist, so which-key should not advertise them either.
