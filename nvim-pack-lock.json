@@ -59,6 +59,10 @@
       "src": "https://github.com/goerz/jupytext.nvim",
       "version": "0.2.0 - 0.3.0"
     },
+    "markdown-image-preview.nvim": {
+      "rev": "3a671d6e35ab9e63e7a5f8f9613b826eaccc2132",
+      "src": "https://github.com/ACupofAir/markdown-image-preview.nvim"
+    },
     "mason-lspconfig.nvim": {
       "rev": "40276c4df7e6bdce6801d6c035c6227f9115a855",
       "src": "https://github.com/mason-org/mason-lspconfig.nvim"

@@ -29,6 +29,12 @@ vim.pack.add {
   gh 'dhruvasagar/vim-table-mode',
 }
 
+local image_preview_enabled = vim.env.WT_SESSION ~= nil and vim.fn.executable 'chafa' == 1
+if image_preview_enabled then
+  vim.pack.add { gh 'ACupofAir/markdown-image-preview.nvim' }
+  require('markdown-image-preview').setup { keymap = false }
+end
+
 vim.api.nvim_create_user_command('TableModeRealign', function() require('custom.markdown').realign() end, { force = true })
 vim.keymap.set('i', '<Plug>(custom-markdown-tableize)', '|<Esc><Cmd>lua require("custom.markdown").tableize()<CR>a')
 
@@ -57,6 +63,7 @@ require('render-markdown').setup {
 local function setup_buffer(buf)
   local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = 'Markdown: ' .. desc }) end
   map('n', '<leader>mr', '<Cmd>RenderMarkdown toggle<CR>', 'Toggle rendering')
+  if image_preview_enabled then map('n', '<leader>mi', '<Cmd>MarkdownImagePreview<CR>', 'Preview image') end
   map('n', '<leader>mt', '<Cmd>TableModeToggle<CR>', 'Toggle table editing')
   map('n', '<leader>ma', '<Cmd>TableModeRealign<CR>', 'Align table')
   map('x', '<leader>mc', ':Tableize<CR>', 'Convert CSV selection to table')
