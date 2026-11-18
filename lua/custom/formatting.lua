@@ -39,7 +39,9 @@ return {
   format_on_save = function(bufnr)
     if vim.bo[bufnr].buftype ~= '' or not vim.bo[bufnr].modifiable or vim.bo[bufnr].binary then return end
     if vim.api.nvim_buf_get_name(bufnr):lower():match '%.ipynb$' then return end
-    if format_on_save[vim.bo[bufnr].filetype] then return { timeout_ms = 500 } end
+    local filetype = vim.bo[bufnr].filetype
+    -- Give Black's Python startup enough time on Windows.
+    if format_on_save[filetype] then return { timeout_ms = filetype == 'python' and 3000 or 500 } end
   end,
   default_format_opts = { lsp_format = 'fallback' },
   formatters_by_ft = formatters_by_ft,
