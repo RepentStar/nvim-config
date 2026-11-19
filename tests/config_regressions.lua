@@ -6,6 +6,7 @@ vim.opt.rtp:append(base .. 'pangu.vim')
 vim.cmd 'runtime plugin/pangu.vim'
 require 'custom.autocmds'
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
+vim.bo.filetype = 'markdown'
 local markdown = {
   '你好world',
   '',
@@ -54,7 +55,7 @@ vim.cmd [[function! PanGuSpacingCore(...) range
 endfunction]]
 vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
 local spacing = vim.api.nvim_get_autocmds({ group = 'custom-config', event = 'BufWritePre' })[1].callback
-local formatted_ok = pcall(spacing)
+local formatted_ok = pcall(spacing, { buf = vim.api.nvim_get_current_buf() })
 assert(not formatted_ok, 'Pangu errors must be reported')
 assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), markdown), 'Failed Pangu formatting must restore the original text')
 vim.g.load_pangu_space = nil

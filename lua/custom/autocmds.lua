@@ -198,13 +198,13 @@ local function pangu_prose()
   vim.fn.winrestview(view)
 end
 
--- Apply Pangu spacing only to prose, leaving fenced code blocks byte-for-byte intact.
+-- Apply Pangu spacing to Markdown prose on save.
 vim.api.nvim_create_autocmd('BufWritePre', {
   group = group,
-  desc = 'Normalize CJK and Latin spacing in prose files',
-  pattern = { '*.md', '*.markdown', '*.txt', '*.text', '*.wiki' },
-  callback = function()
-    if vim.bo.buftype ~= '' or vim.bo.binary or not vim.bo.modifiable then return end
+  desc = 'Normalize CJK and Latin spacing in Markdown',
+  callback = function(event)
+    local opts = vim.bo[event.buf]
+    if opts.filetype ~= 'markdown' or opts.buftype ~= '' or opts.binary or not opts.modifiable then return end
     if vim.fn.exists '*PanGuSpacingCore' ~= 1 then return end
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
     local view = vim.fn.winsaveview()

@@ -4,11 +4,15 @@ vim.opt.rtp:append(vim.fn.stdpath 'data' .. '/site/pack/core/opt/pangu.vim')
 vim.cmd 'runtime plugin/pangu.vim'
 require 'custom.autocmds'
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
+vim.bo.filetype = 'markdown'
 local function format(lines)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
   vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
   return vim.api.nvim_buf_get_lines(0, 0, -1, false)
 end
+vim.bo.filetype = 'text'
+assert(format { '你好world' }[1] == '你好world', 'Pangu must skip plain text on save')
+vim.bo.filetype = 'markdown'
 local cases = {
   { '    print("你好world")' },
   { '> ```python', '> print("你好world")', '> ```' },
