@@ -10,32 +10,28 @@ local function enter(command)
   vim.api.nvim_feedkeys(keys, 'xt', false)
 end
 
--- Exercise actual process exit in a child so the remaining tests can run.
-local exit_case = vim.env.NVIM_QUIT_EXIT_CASE
-if exit_case then
-  local current = vim.api.nvim_get_current_buf()
-  local hidden = vim.api.nvim_create_buf(true, false)
-  vim.api.nvim_buf_set_lines(hidden, 0, -1, false, { 'hidden unsaved work' })
-  if exit_case == 'hidden' then
-    enter('q')
-    assert(vim.api.nvim_buf_is_loaded(hidden) and vim.bo[hidden].modified, 'q must preserve hidden unsaved work')
-    assert(vim.api.nvim_buf_is_valid(current), 'a failed quit must not delete the original buffer')
-  elseif exit_case == 'force' then
-    vim.api.nvim_buf_set_lines(current, 0, -1, false, { 'current unsaved work' })
+-- Verify process exit in a separate Neovim instance.
+local exit_command = vim.env.NVIM_QUIT_EXIT_COMMAND
+if exit_command then
+  vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'unsaved work' })
+  if not exit_command:find('!', 1, true) then
+    enter(exit_command)
+    assert(vim.bo.modified, 'the last unsaved buffer must survive a failed quit')
+    vim.bo.modified = false
   end
-  vim.bo[hidden].modified = false
-  enter(exit_case == 'force' and 'q!' or 'q')
-  error('q must exit at the last normal window, even with hidden buffers')
+  enter(exit_command)
+  error(exit_command .. ' must exit when only the current listed buffer remains')
 end
 
-local function check(command, force, floating)
+local function check(command, force, layout)
   local other = vim.api.nvim_get_current_buf()
   local current = vim.api.nvim_create_buf(true, false)
   local win
-  if floating then
+  if layout == 'float' then
     win = vim.api.nvim_open_win(current, true, { relative = 'editor', row = 1, col = 1, width = 40, height = 10 })
   else
-    vim.cmd.vsplit()
+    if layout == 'split' then vim.cmd.vsplit() end
     win = vim.api.nvim_get_current_win()
     vim.api.nvim_win_set_buf(win, current)
   end
@@ -52,25 +48,27 @@ local function check(command, force, floating)
   enter(command)
   assert(vim.api.nvim_get_current_buf() ~= current, command .. ' must leave the current buffer')
   assert(not vim.api.nvim_buf_is_valid(current) or not vim.bo[current].buflisted, command .. ' must delete the current buffer')
-  assert(not vim.api.nvim_win_is_valid(win), command .. ' must close the current window')
+  assert(vim.api.nvim_get_current_win() == win, command .. ' must keep the current window')
   assert(vim.bo[other].buflisted, command .. ' must preserve other buffers')
+  assert(vim.api.nvim_get_current_buf() == other, command .. ' must return to the alternate buffer')
+  if layout ~= 'single' then vim.api.nvim_win_close(win, true) end
 end
 
-for _, floating in ipairs { false, true } do
-  check('q', false, floating)
-  check('Q', false, floating)
-  check('q!', true, floating)
-  check('Q!', true, floating)
+for _, layout in ipairs { 'single', 'split', 'float' } do
+  check('q', false, layout)
+  check('Q', false, layout)
+  check('q!', true, layout)
+  check('Q!', true, layout)
 end
 
--- Deleting a buffer shared by splits must leave the other window usable.
+-- With a single buffer shared across splits, use native window closing.
 local shared = vim.api.nvim_get_current_buf()
+local first_win = vim.api.nvim_get_current_win()
 vim.cmd.vsplit()
 local shared_win = vim.api.nvim_get_current_win()
 enter('q')
-assert(not vim.api.nvim_win_is_valid(shared_win), 'q must close its window when the buffer is shared')
-assert(not vim.bo[shared].buflisted, 'q must delete a shared buffer')
-assert(vim.api.nvim_win_is_valid(vim.api.nvim_get_current_win()), 'q must preserve the other editing window')
+assert(not vim.api.nvim_win_is_valid(shared_win), 'q must close the current split when only one buffer remains')
+assert(vim.api.nvim_win_get_buf(first_win) == shared, 'q must preserve the buffer in the other split')
 
 vim.opt.rtp:append(vim.fn.stdpath 'data' .. '/site/pack/core/opt/toggleterm.nvim')
 require('toggleterm').setup {
@@ -89,15 +87,16 @@ vim.cmd.stopinsert()
 local term_win, term_buf, job = term.window, term.bufnr, term.job_id
 assert(vim.fn.jobwait({ job }, 0)[1] == -1, 'terminal job must be running before q')
 vim.cmd.Q()
-assert(not vim.api.nvim_win_is_valid(term_win), 'q must close the terminal float')
+assert(vim.api.nvim_win_is_valid(term_win), 'q must keep the terminal window')
 assert(not vim.api.nvim_buf_is_valid(term_buf) or not vim.api.nvim_buf_is_loaded(term_buf), 'q must delete the terminal buffer')
 assert(vim.fn.jobwait({ job }, 1000)[1] ~= -1, 'q must stop the terminal job')
 
-for _, case in ipairs { 'clean', 'hidden', 'force' } do
+for _, command in ipairs { 'q', 'Q', 'q!', 'Q!' } do
   local result = vim.system({ vim.v.progpath, '--headless', '-u', 'NONE', '-i', 'NONE', '-n', '-l', 'tests/quit.lua' }, {
-    env = { NVIM_QUIT_EXIT_CASE = case },
+    env = { NVIM_QUIT_EXIT_COMMAND = command },
     text = true,
   }):wait(10000)
-  assert(result.code == 0, 'last-window quit failed (' .. case .. '): ' .. (result.stderr or ''))
+  assert(result.code == 0, 'last-buffer quit failed (' .. command .. '): ' .. (result.stderr or ''))
 end
+
 print 'quit command tests passed'
