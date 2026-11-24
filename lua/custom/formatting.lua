@@ -3,17 +3,17 @@
 local toolchains = require 'custom.toolchains'
 
 local formatters_by_ft = { lua = { 'stylua' } }
-local format_on_save = { lua = true }
+local save_timeout_ms = { lua = 500 }
 
 if toolchains.enabled 'c' then
   formatters_by_ft.c = { 'clang_format' }
   formatters_by_ft.cpp = { 'clang_format' }
-  format_on_save.c = true
-  format_on_save.cpp = true
+  save_timeout_ms.c = 500
+  save_timeout_ms.cpp = 500
 end
 if toolchains.enabled 'java' then
   formatters_by_ft.java = { lsp_format = 'fallback' }
-  format_on_save.java = true
+  save_timeout_ms.java = 500
 end
 if toolchains.enabled 'npm' then
   formatters_by_ft.markdown = function(bufnr)
@@ -21,16 +21,16 @@ if toolchains.enabled 'npm' then
     return { 'markdown_table_pipes', prettier }
   end
   formatters_by_ft.javascript = { 'prettierd', 'prettier', stop_after_first = true }
-  format_on_save.markdown = true
+  save_timeout_ms.markdown = 5000
 end
 if toolchains.enabled 'python' then
   formatters_by_ft.python = { 'black', lsp_format = 'never' }
-  format_on_save.python = true
+  save_timeout_ms.python = 3000
 end
 if toolchains.enabled 'rust' then
   -- rustfmt comes from the project's Rust toolchain, not Mason.
   formatters_by_ft.rust = { 'rustfmt' }
-  format_on_save.rust = true
+  save_timeout_ms.rust = 500
 end
 if toolchains.enabled 'shell' then formatters_by_ft.sh = { 'shfmt' } end
 
@@ -39,9 +39,8 @@ return {
   format_on_save = function(bufnr)
     if vim.bo[bufnr].buftype ~= '' or not vim.bo[bufnr].modifiable or vim.bo[bufnr].binary then return end
     if vim.api.nvim_buf_get_name(bufnr):lower():match '%.ipynb$' then return end
-    local filetype = vim.bo[bufnr].filetype
-    -- Give Black's Python startup enough time on Windows.
-    if format_on_save[filetype] then return { timeout_ms = filetype == 'python' and 3000 or 500 } end
+    local timeout_ms = save_timeout_ms[vim.bo[bufnr].filetype]
+    if timeout_ms then return { timeout_ms = timeout_ms } end
   end,
   default_format_opts = { lsp_format = 'fallback' },
   formatters_by_ft = formatters_by_ft,
