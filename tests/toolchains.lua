@@ -40,7 +40,7 @@ local ok, err = xpcall(function()
   for _, name in ipairs { 'stylua', 'black', 'clang-format', 'java-debug-adapter', 'java-test', 'jdtls', 'markdownlint', 'prettier', 'shfmt' } do
     assert(vim.tbl_contains(tools, name), 'Missing mapped tool: ' .. name)
   end
-  for _, name in ipairs { 'delve', 'debugpy', 'codelldb' } do
+  for _, name in ipairs { 'delve', 'python', 'codelldb' } do
     assert(vim.tbl_contains(toolchains.debuggers(), name), 'Missing mapped debugger: ' .. name)
   end
 

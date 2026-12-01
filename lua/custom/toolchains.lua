@@ -83,11 +83,12 @@ function M.dap_enabled()
   return false
 end
 
+---Return adapter names accepted by mason-nvim-dap.
 ---@return string[]
 function M.debuggers()
   local result = {}
   if M.enabled 'go' then result[#result + 1] = 'delve' end
-  if M.enabled 'python' then result[#result + 1] = 'debugpy' end
+  if M.enabled 'python' then result[#result + 1] = 'python' end
   if M.enabled 'c' or M.enabled 'rust' then result[#result + 1] = 'codelldb' end
   return result
 end

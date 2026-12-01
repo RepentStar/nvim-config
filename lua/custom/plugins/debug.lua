@@ -43,7 +43,8 @@ if #debuggers > 0 then
   require('mason-nvim-dap').setup {
     -- The custom toolchain map is the sole source of automatic installations.
     automatic_installation = false,
-    handlers = {},
+    -- dap-python owns the adapter and launch configuration.
+    handlers = { python = function() end },
     ensure_installed = debuggers,
   }
 end
