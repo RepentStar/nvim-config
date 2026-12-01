@@ -38,13 +38,18 @@ end
 vim.api.nvim_create_user_command('TableModeRealign', function() require('custom.markdown').realign() end, { force = true })
 vim.keymap.set('i', '<Plug>(custom-markdown-tableize)', '|<Esc><Cmd>lua require("custom.markdown").tableize()<CR>a')
 
-require('render-markdown').setup {
+local renderer = require 'render-markdown'
+local state_dir = vim.fn.stdpath 'state'
+local latex_disabled_file = vim.fs.joinpath(state_dir, 'markdown-latex-disabled')
+
+renderer.setup {
   file_types = { 'markdown' },
   render_modes = { 'n', 'c', 'i' },
   debounce = 100,
+  change_events = { 'BufWinEnter' }, -- Refresh buffers that were hidden when LaTeX was toggled.
   anti_conceal = { enabled = true },
   latex = {
-    enabled = true,
+    enabled = not vim.uv.fs_stat(latex_disabled_file),
     converter = { 'utftex', 'latex2text' },
     inline = true,
     block = true,
@@ -60,9 +65,41 @@ require('render-markdown').setup {
   win_options = { conceallevel = { default = vim.o.conceallevel, rendered = 2 } },
 }
 
+local function toggle_latex()
+  local state = require 'render-markdown.state'
+  local enabled = not state.config.latex.enabled
+  local ok, err = pcall(function()
+    if enabled then
+      local removed, message, code = vim.uv.fs_unlink(latex_disabled_file)
+      if not removed and code ~= 'ENOENT' then error(message, 0) end
+    else
+      vim.fn.mkdir(state_dir, 'p')
+      if vim.fn.writefile({}, latex_disabled_file) ~= 0 then error(latex_disabled_file, 0) end
+    end
+  end)
+  if not ok then
+    vim.notify('保存 LaTeX 渲染状态失败：' .. err, vim.log.levels.ERROR)
+    return
+  end
+
+  -- Update the default and cached configs in place to preserve each buffer's renderer state.
+  state.config.latex.enabled = enabled
+  for buf, config in pairs(state.cache) do
+    config.latex.enabled = enabled
+    if config.enabled and vim.api.nvim_buf_is_loaded(buf) then
+      local debounce = config.debounce
+      config.debounce = 0 -- Apply the toggle even during a pending debounced update.
+      renderer.render { buf = buf }
+      config.debounce = debounce
+    end
+  end
+  vim.notify('LaTeX 渲染已' .. (enabled and '开启' or '关闭'))
+end
+
 local function setup_buffer(buf)
   local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = 'Markdown: ' .. desc }) end
   map('n', '<leader>mr', '<Cmd>RenderMarkdown toggle<CR>', 'Toggle rendering')
+  map('n', '<leader>ml', toggle_latex, 'Toggle LaTeX rendering')
   if image_preview_enabled then map('n', '<leader>mi', '<Cmd>MarkdownImagePreview<CR>', 'Preview image') end
   map('n', '<leader>mt', '<Cmd>TableModeToggle<CR>', 'Toggle table editing')
   map('n', '<leader>ma', '<Cmd>TableModeRealign<CR>', 'Align table')
