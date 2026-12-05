@@ -56,11 +56,11 @@ sudo dnf install git gcc gcc-c++ make unzip curl ripgrep fd-find vim-common
 
 按桌面会话选择剪贴板工具（Neovim 自动探测，无需在配置中切换）：
 
-| 环境             | 工具                   | Ubuntu / Debian 安装命令                                          |
-| ---------------- | ---------------------- | ----------------------------------------------------------------- |
-| Wayland          | `wl-copy` / `wl-paste` | `sudo apt install wl-clipboard`                                   |
-| X11              | `xclip` 或 `xsel`      | `sudo apt install xclip`                                          |
-| SSH / 无图形界面 | 支持 OSC 52 的本地终端 | 使用下述 SSH 剪贴板设置 |
+| 环境             | 工具                   | Ubuntu / Debian 安装命令        |
+| ---------------- | ---------------------- | ------------------------------- |
+| Wayland          | `wl-copy` / `wl-paste` | `sudo apt install wl-clipboard` |
+| X11              | `xclip` 或 `xsel`      | `sudo apt install xclip`        |
+| SSH / 无图形界面 | 支持 OSC 52 的本地终端 | 使用下述 SSH 剪贴板设置         |
 
 Fedora 对应使用 `sudo dnf install wl-clipboard` 或 `sudo dnf install xclip`。
 无需在无桌面的服务器上安装 X11 剪贴板工具。可用 `:checkhealth vim.provider`
@@ -268,7 +268,7 @@ $$
 | 快捷键                          | 功能                                                             |
 | ------------------------------- | ---------------------------------------------------------------- |
 | `<Space>mr`                     | 切换实时渲染                                                     |
-| `<Space>ml`                     | 切换行内和块级 LaTeX 渲染，重启后恢复上次状态                     |
+| `<Space>ml`                     | 切换行内和块级 LaTeX 渲染，重启后恢复上次状态                    |
 | `<Space>mt`                     | 切换表格编辑模式，输入 `\|` 自动对齐，单独输入 `\|\|` 生成分隔线 |
 | `<Space>ma`                     | 对齐光标所在表格                                                 |
 | 可视模式 `<Space>mc`            | 将选中的 CSV 转成表格                                            |
