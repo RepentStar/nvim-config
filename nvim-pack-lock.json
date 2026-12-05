@@ -46,10 +46,6 @@
       "rev": "84a4987ff36798c2fc1169cbaff67960aed9776f",
       "src": "https://github.com/NMAC427/guess-indent.nvim"
     },
-    "im-select.nvim": {
-      "rev": "963a4e9d528ef8a8d328eeff690593b0146d30e2",
-      "src": "https://github.com/keaising/im-select.nvim"
-    },
     "indent-blankline.nvim": {
       "rev": "d28a3f70721c79e3c5f6693057ae929f3d9c0a03",
       "src": "https://github.com/lukas-reineke/indent-blankline.nvim"
@@ -78,10 +74,6 @@
     "mason.nvim": {
       "rev": "2a6940af80375532e5e9e7c1f2fc6319a1b7a69d",
       "src": "https://github.com/mason-org/mason.nvim"
-    },
-    "mini.map": {
-      "rev": "86a150f1556d0293194d0327f7b4cb97c87920bb",
-      "src": "https://github.com/echasnovski/mini.map"
     },
     "mini.nvim": {
       "rev": "a311ed247d527db9592bb434356badc705363746",
@@ -143,10 +135,6 @@
     "nvim-spectre": {
       "rev": "72f56f7585903cd7bf92c665351aa585e150af0f",
       "src": "https://github.com/nvim-pack/nvim-spectre"
-    },
-    "nvim-surround": {
-      "rev": "8b47db616ef658b8fc27e61db2896aa2f40134de",
-      "src": "https://github.com/kylechui/nvim-surround"
     },
     "nvim-treesitter": {
       "rev": "427e9222363d07c32d6db6169e4049c28d58d141",

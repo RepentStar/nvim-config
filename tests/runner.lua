@@ -14,6 +14,7 @@ vim.fn.mkdir(root, 'p')
 local old_temp = vim.env.TEMP
 vim.env.TEMP = root
 local ok, err = xpcall(function()
+  require('custom.platform.shell').setup()
   require 'custom.plugins.terminal'
   require 'custom.plugins.runner'
   assert(options.filetype.ps1 == vim.o.shell .. ' -NoProfile -File')
@@ -46,6 +47,7 @@ local ok, err = xpcall(function()
   vim.fn.executable = function(name) return name == 'pwsh' and 0 or executable(name) end
   package.loaded['custom.plugins.terminal'] = nil
   package.loaded['custom.plugins.runner'] = nil
+  require('custom.platform.shell').setup()
   require 'custom.plugins.terminal'
   require 'custom.plugins.runner'
   vim.fn.executable = executable

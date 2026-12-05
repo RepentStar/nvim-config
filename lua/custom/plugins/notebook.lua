@@ -324,9 +324,14 @@ local function initialize_notebook(buf, path)
     -- but does not create that folder itself on a fresh Windows install.
     local runtime_dir = vim.env.JUPYTER_RUNTIME_DIR
     if not runtime_dir and is_win and vim.env.APPDATA then runtime_dir = vim.fs.joinpath(vim.env.APPDATA, 'jupyter', 'runtime') end
-    if runtime_dir and vim.fn.mkdir(runtime_dir, 'p') == -1 then
-      vim.notify('无法创建 Jupyter runtime 目录：' .. runtime_dir, vim.log.levels.ERROR)
-      return
+    if runtime_dir then
+      local ok, err = pcall(vim.fn.mkdir, runtime_dir, 'p')
+      if not ok or vim.fn.isdirectory(runtime_dir) == 0 then
+        vim.b[buf].molten_auto_started = false
+        local detail = not ok and ('\n' .. tostring(err)) or ''
+        vim.notify('无法创建 Jupyter runtime 目录：' .. runtime_dir .. detail, vim.log.levels.ERROR)
+        return
+      end
     end
 
     local kernel = notebook_kernel(path)

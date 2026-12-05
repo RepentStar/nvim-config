@@ -11,7 +11,7 @@ local function format(lines)
   return vim.api.nvim_buf_get_lines(0, 0, -1, false)
 end
 vim.bo.filetype = 'text'
-assert(format { '你好world' }[1] == '你好world', 'Pangu must skip plain text on save')
+assert(format({ '你好world' })[1] == '你好world', 'Pangu must skip plain text on save')
 vim.bo.filetype = 'markdown'
 local cases = {
   { '    print("你好world")' },

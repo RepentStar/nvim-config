@@ -34,7 +34,15 @@ local plugins = {
   'spectre',
 }
 
-if toolchains.enabled 'node' then plugins[#plugins + 1] = 'copilot' end
+if toolchains.enabled 'node' then
+  toolchains.copilot_supported_async(function(supported)
+    if supported then
+      require 'custom.plugins.copilot'
+    else
+      vim.notify('Copilot 需要 Node.js 22.11+；其他 Node 功能保持启用', vim.log.levels.WARN)
+    end
+  end)
+end
 if toolchains.enabled 'java' then plugins[#plugins + 1] = 'java' end
 if toolchains.enabled 'python' then plugins[#plugins + 1] = 'notebook' end
 if toolchains.enabled 'rust' then plugins[#plugins + 1] = 'rust' end

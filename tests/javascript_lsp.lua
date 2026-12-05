@@ -7,7 +7,7 @@ for _, plugin in ipairs { 'mason.nvim', 'nvim-lspconfig' } do
   vim.opt.rtp:append(base .. plugin)
 end
 require('mason').setup()
-local server = assert(require('custom.lsp')({ lua_ls = { on_init = function() end } }).ts_ls, 'Node.js and npm are required')
+local server = assert(require 'custom.lsp'({ lua_ls = { on_init = function() end } }).ts_ls, 'Node.js and npm are required')
 vim.lsp.config('ts_ls', server)
 vim.lsp.enable 'ts_ls'
 vim.cmd 'filetype on'
@@ -26,9 +26,7 @@ local ok, err = xpcall(function()
     vim.cmd.edit(vim.fn.fnameescape(target))
     local buf = vim.api.nvim_get_current_buf()
     assert(vim.bo[buf].filetype == ft, ext .. ': wrong filetype')
-    assert(vim.wait(20000, function()
-      return #vim.lsp.get_clients { bufnr = buf, name = 'ts_ls' } > 0
-    end, 50), ext .. ': ts_ls did not attach')
+    assert(vim.wait(20000, function() return #vim.lsp.get_clients { bufnr = buf, name = 'ts_ls' } > 0 end, 50), ext .. ': ts_ls did not attach')
     local client = vim.lsp.get_clients({ bufnr = buf, name = 'ts_ls' })[1]
     local function request(method, extra)
       assert(client:supports_method(method, buf), ext .. ': unsupported ' .. method)
@@ -42,11 +40,13 @@ local ok, err = xpcall(function()
     end
     -- tsserver may initially return the import while its project is loading.
     local definitions
-    assert(vim.wait(20000, function()
-      definitions = request 'textDocument/definition'
-      return definitions and definitions[1]
-        and vim.fs.normalize(vim.uri_to_fname(definitions[1].uri or definitions[1].targetUri)) == vim.fs.normalize(source)
-    end, 100), ext .. ': wrong definition: ' .. vim.inspect(definitions))
+    assert(
+      vim.wait(20000, function()
+        definitions = request 'textDocument/definition'
+        return definitions and definitions[1] and vim.fs.normalize(vim.uri_to_fname(definitions[1].uri or definitions[1].targetUri)) == vim.fs.normalize(source)
+      end, 100),
+      ext .. ': wrong definition: ' .. vim.inspect(definitions)
+    )
     local references = request('textDocument/references', { context = { includeDeclaration = true } })
     assert(references and #references >= 3, ext .. ': missing references')
     local hover = request 'textDocument/hover'

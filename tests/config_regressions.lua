@@ -78,7 +78,7 @@ local tab = completion.keymap['<Tab>'] or require('blink.cmp.keymap.presets').ge
 assert(vim.tbl_contains(tab, 'snippet_forward'))
 local paths = vim.api.nvim_get_runtime_file('', true)
 local initialized = 0
-local servers = require('custom.lsp') {
+local servers = require 'custom.lsp' {
   lua_ls = {
     on_init = function(client)
       initialized = initialized + 1

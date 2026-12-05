@@ -66,7 +66,7 @@ local shared = vim.api.nvim_get_current_buf()
 local first_win = vim.api.nvim_get_current_win()
 vim.cmd.vsplit()
 local shared_win = vim.api.nvim_get_current_win()
-enter('q')
+enter 'q'
 assert(not vim.api.nvim_win_is_valid(shared_win), 'q must close the current split when only one buffer remains')
 assert(vim.api.nvim_win_get_buf(first_win) == shared, 'q must preserve the buffer in the other split')
 
@@ -92,10 +92,12 @@ assert(not vim.api.nvim_buf_is_valid(term_buf) or not vim.api.nvim_buf_is_loaded
 assert(vim.fn.jobwait({ job }, 1000)[1] ~= -1, 'q must stop the terminal job')
 
 for _, command in ipairs { 'q', 'Q', 'q!', 'Q!' } do
-  local result = vim.system({ vim.v.progpath, '--headless', '-u', 'NONE', '-i', 'NONE', '-n', '-l', 'tests/quit.lua' }, {
-    env = { NVIM_QUIT_EXIT_COMMAND = command },
-    text = true,
-  }):wait(10000)
+  local result = vim
+    .system({ vim.v.progpath, '--headless', '-u', 'NONE', '-i', 'NONE', '-n', '-l', 'tests/quit.lua' }, {
+      env = { NVIM_QUIT_EXIT_COMMAND = command },
+      text = true,
+    })
+    :wait(10000)
   assert(result.code == 0, 'last-buffer quit failed (' .. command .. '): ' .. (result.stderr or ''))
 end
 

@@ -8,6 +8,7 @@ local M = {}
 
 local cache = {}
 local environment_cache, environment_source
+local node_version_cache
 
 local function environment_overrides()
   local source = vim.env.NVIM_TOOLCHAINS or ''
@@ -24,6 +25,24 @@ local function has_any(names)
     if vim.fn.executable(name) == 1 then return true end
   end
   return false
+end
+
+local function parse_node_version(result)
+  if result.code ~= 0 then return false end
+  local major, minor, patch = (result.stdout or ''):match '^v?(%d+)%.(%d+)%.(%d+)'
+  return major and { major = tonumber(major), minor = tonumber(minor), patch = tonumber(patch) } or false
+end
+
+local function node_version()
+  if node_version_cache ~= nil then return node_version_cache or nil end
+  if not has_any { 'node' } then
+    node_version_cache = false
+    return nil
+  end
+
+  local ok, result = pcall(function() return vim.system({ 'node', '--version' }, { text = true }):wait(3000) end)
+  node_version_cache = ok and parse_node_version(result) or false
+  return node_version_cache or nil
 end
 
 local detectors = {
@@ -45,7 +64,7 @@ local detectors = {
   shell = function() return has_any { 'bash', 'sh', 'zsh' } end,
   java = function()
     local ok, runtime = pcall(require, 'custom.java')
-    return ok and runtime.find_runtime(21) ~= nil
+    return ok and runtime.find_runtime(25) ~= nil
   end,
 }
 
@@ -70,9 +89,38 @@ function M.enabled(name)
   return cache[name]
 end
 
+function M.copilot_supported()
+  if not M.enabled 'node' then return false end
+  local version = node_version()
+  return version ~= nil and (version.major > 22 or version.major == 22 and version.minor >= 11)
+end
+
+function M.copilot_supported_async(callback)
+  if not M.enabled 'node' then
+    callback(false)
+    return
+  end
+  if node_version_cache ~= nil then
+    callback(M.copilot_supported())
+    return
+  end
+
+  local ok = pcall(vim.system, { 'node', '--version' }, { text = true }, function(result)
+    vim.schedule(function()
+      node_version_cache = parse_node_version(result)
+      callback(M.copilot_supported())
+    end)
+  end)
+  if not ok then
+    node_version_cache = false
+    callback(false)
+  end
+end
+
 function M.clear_cache()
   cache = {}
   environment_source = nil
+  node_version_cache = nil
 end
 
 ---@return boolean

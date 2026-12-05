@@ -33,9 +33,7 @@ package.loaded['custom.java'] = {
 
 local captured
 package.loaded['blink.cmp'] = {
-  get_lsp_capabilities = function()
-    return { textDocument = { completion = { completionItem = { snippetSupport = true } } } }
-  end,
+  get_lsp_capabilities = function() return { textDocument = { completion = { completionItem = { snippetSupport = true } } } } end,
 }
 package.loaded.jdtls = {
   start_or_attach = function(config, opts)

@@ -11,9 +11,7 @@ vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q
 
 vim.api.nvim_create_user_command('Q', function(opts)
   local current = vim.api.nvim_get_current_buf()
-  local has_other_buffer = vim.tbl_contains(vim.api.nvim_list_bufs(), function(buf)
-    return buf ~= current and vim.bo[buf].buflisted
-  end, { predicate = true })
+  local has_other_buffer = vim.tbl_contains(vim.api.nvim_list_bufs(), function(buf) return buf ~= current and vim.bo[buf].buflisted end, { predicate = true })
   if not has_other_buffer then
     vim.cmd.quit { bang = opts.bang }
     return

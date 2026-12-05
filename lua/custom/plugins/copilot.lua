@@ -1,6 +1,8 @@
 -- GitHub's official Copilot plugin. Use its bundled language server so
 -- startup never needs to download or change ACLs on a native executable.
 
+if not require('custom.toolchains').copilot_supported() then return end
+
 vim.g.copilot_no_tab_map = true
 vim.g.copilot_version = false
 -- Node.js 22.11 still gates node:sqlite behind this flag.  The bundled

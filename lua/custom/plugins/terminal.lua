@@ -1,7 +1,5 @@
 -- 内置终端 shell 设置 + toggleterm.nvim
 
-require('custom.platform.shell').setup()
-
 vim.pack.add { require('custom.util').gh 'akinsho/toggleterm.nvim' }
 
 require('toggleterm').setup {

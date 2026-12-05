@@ -127,6 +127,28 @@ vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
 vim.wait(50, function() return false end)
 assert(initialized_kernel == nil, 'Missing global kernel must not silently use the host')
 assert(not vim.b[buf].molten_auto_started, 'Failed initialization must be retryable')
+
+-- A file occupying the runtime path must produce a notification and allow retry.
+vim.fn.delete(vim.env.JUPYTER_RUNTIME_DIR, 'rf')
+vim.fn.writefile({}, vim.env.JUPYTER_RUNTIME_DIR)
+vim.b[buf].molten_auto_started = false
+initialized_kernel = nil
+vim.fn.MoltenAvailableKernels = function() return { global_kernel } end
+local runtime_error
+local original_notify = vim.notify
+vim.notify = function(message, level, opts)
+  if message:match '^无法创建 Jupyter runtime 目录' then
+    runtime_error = message
+  else
+    original_notify(message, level, opts)
+  end
+end
+vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf })
+assert(vim.wait(1000, function() return runtime_error ~= nil end), 'Runtime directory failure was not reported')
+assert(initialized_kernel == nil, 'Kernel initialization must stop after runtime directory failure')
+assert(not vim.b[buf].molten_auto_started, 'Runtime directory failure must be retryable')
+vim.notify = original_notify
+vim.fn.delete(vim.env.JUPYTER_RUNTIME_DIR)
 vim.fn.delete(notebook_path)
 vim.env.JUPYTER_RUNTIME_DIR = old_runtime_dir
 vim.fn.delete(fake_bin, 'rf')

@@ -165,6 +165,7 @@ end
 
 local function dap_main(no_debug)
   save_buffer()
+  require('custom.plugins.debug').setup()
   local ok, jdtls_dap = pcall(require, 'jdtls.dap')
   if not ok then
     vim.notify('Java 调试组件尚未加载；请运行 :JavaSetup 后重启 Neovim', vim.log.levels.ERROR)

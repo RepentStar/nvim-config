@@ -7,15 +7,26 @@ local original_exepath = vim.fn.exepath
 local original_java = package.loaded['custom.java']
 local original_override = vim.g.custom_toolchains
 local original_environment = vim.env.NVIM_TOOLCHAINS
+local original_system = vim.system
 local available = {}
+local node_release = 'v22.11.0'
 
 vim.fn.executable = function(name) return available[name] and 1 or 0 end
 vim.fn.exepath = function(name) return available[name] and ('/test/bin/' .. name) or '' end
+vim.system = function(command, ...)
+  if command[1] == 'node' and command[2] == '--version' then
+    local result = { code = 0, stdout = node_release }
+    local _, callback = ...
+    if callback then callback(result) end
+    return { wait = function() return result end }
+  end
+  return original_system(command, ...)
+end
 package.loaded['custom.java'] = { find_runtime = function() return available.java and {} or nil end }
 package.loaded['custom.toolchains'] = nil
 local toolchains = require 'custom.toolchains'
 local function load_servers()
-  return require('custom.lsp') { lua_ls = { on_init = function() end } }
+  return require 'custom.lsp' { lua_ls = { on_init = function() end } }
 end
 
 local ok, err = xpcall(function()
@@ -35,7 +46,20 @@ local ok, err = xpcall(function()
 
   available.python, available.gcc, available.java = true, true, true
   available.node, available.npm, available.sh = true, true, true
+  node_release = 'v22.10.0'
   toolchains.clear_cache()
+  assert(not toolchains.copilot_supported(), 'Copilot must require Node.js 22.11+')
+  node_release = 'v22.11.0'
+  toolchains.clear_cache()
+  assert(toolchains.copilot_supported(), 'Node.js 22.11 must enable Copilot')
+  node_release = 'v23.0.0'
+  toolchains.clear_cache()
+  assert(toolchains.copilot_supported(), 'Newer Node.js versions must enable Copilot')
+  toolchains.clear_cache()
+  local async_supported
+  toolchains.copilot_supported_async(function(supported) async_supported = supported end)
+  assert(vim.wait(1000, function() return async_supported ~= nil end), 'Async Node.js detection did not finish')
+  assert(async_supported, 'Async Node.js detection must enable Copilot')
   local tools = toolchains.tools()
   for _, name in ipairs { 'stylua', 'black', 'clang-format', 'java-debug-adapter', 'java-test', 'jdtls', 'markdownlint', 'prettier', 'shfmt' } do
     assert(vim.tbl_contains(tools, name), 'Missing mapped tool: ' .. name)
@@ -80,6 +104,7 @@ end, debug.traceback)
 
 vim.fn.executable = original_executable
 vim.fn.exepath = original_exepath
+vim.system = original_system
 package.loaded['custom.java'] = original_java
 vim.g.custom_toolchains = original_override
 vim.env.NVIM_TOOLCHAINS = original_environment

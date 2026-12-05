@@ -26,7 +26,7 @@ assert(util.get_python_path(util.buffer_dir()) == project_python)
 -- Neovim answers workspace/configuration from client.settings, independently
 -- of client.config.settings. Basedpyright queries this to choose its Python.
 vim.g.custom_toolchains = { python = true }
-local server = require('custom.lsp')({ lua_ls = { on_init = function() end } }).basedpyright
+local server = require 'custom.lsp'({ lua_ls = { on_init = function() end } }).basedpyright
 local settings = vim.deepcopy(server.settings)
 local client = {
   id = 98765,

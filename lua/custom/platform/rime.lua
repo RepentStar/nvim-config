@@ -93,6 +93,14 @@ function M.setup(opts)
     desc = 'Switch Weasel to ASCII mode',
     callback = function() switch_mode '/ascii' end,
   })
+
+  vim.api.nvim_create_autocmd({ 'VimEnter', 'FocusGained' }, {
+    group = group,
+    desc = 'Keep Weasel in ASCII mode when returning to Normal mode',
+    callback = function()
+      if vim.api.nvim_get_mode().mode == 'n' then switch_mode '/ascii' end
+    end,
+  })
 end
 
 M.setup()

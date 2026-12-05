@@ -22,7 +22,8 @@ local examples = {
 for _, example in ipairs(examples) do
   if not example.toolchain or toolchains.enabled(example.toolchain) then
     vim.cmd.enew { bang = true }
-    vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.' .. example.ext)
+    local name = example.ft == 'lua' and vim.fn.getcwd() .. '/stylua-test.lua' or vim.fn.tempname() .. '.' .. example.ext
+    vim.api.nvim_buf_set_name(0, name)
     vim.bo.filetype = example.ft
     assert(conform.get_formatter_info(example.formatter).available, example.formatter)
     vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(example.text, '\n', { plain = true }))
@@ -35,7 +36,7 @@ for _, example in ipairs(examples) do
     local result = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), '\n')
     assert(result ~= example.text, example.formatter .. ' did not format')
     if example.expected then assert(result == example.expected, result) end
-    if example.ft == 'lua' then assert(result:find('\n  print', 1, true), 'StyLua must use two-space indentation') end
+    if example.ft == 'lua' then assert(result:find('\n  print', 1, true), 'StyLua must read the project two-space configuration') end
   end
 end
 if toolchains.enabled 'npm' then

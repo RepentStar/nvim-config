@@ -54,5 +54,6 @@ if arg[1] then
   end
 end
 
-assert(config.formatters.prettier.prepend_args[2] == '4', 'Prettier must retain four-space formatting')
+assert(config.formatters.prettier == nil, 'Prettier must use project configuration')
+assert(config.formatters.stylua == nil, 'StyLua must use project configuration')
 print 'Markdown HTML formatting tests passed'

@@ -215,5 +215,3 @@ vim.keymap.set('n', '<leader>rc', function()
 end, { desc = '[R]un [C]lose' })
 vim.keymap.set('n', '<leader>rF', '<cmd>RunFile float<CR>', { desc = '[R]un file [F]loat' })
 vim.keymap.set('n', '<leader>rt', '<cmd>RunFile tab<CR>', { desc = '[R]un file [T]ab' })
-
-pcall(function() require('which-key').add { { '<leader>r', group = '[R]un' } } end)

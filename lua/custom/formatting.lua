@@ -51,8 +51,6 @@ return {
         callback(nil, normalized)
       end,
     },
-    stylua = { prepend_args = { '--indent-type', 'Spaces', '--indent-width', '2' } },
     clang_format = { prepend_args = { '--style=file' } },
-    prettier = { prepend_args = { '--tab-width', '4', '--single-quote' } },
   },
 }

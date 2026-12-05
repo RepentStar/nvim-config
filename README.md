@@ -1,71 +1,328 @@
-# Install
+# kickstart.nvim
+
+## Introduction
+
+A starting point for Neovim that is:
+
+* Small
+* Single-file
+* Completely Documented
+
+**NOT** a Neovim distribution, but instead a starting point for your configuration.
+
+本仓库的个人安装、键位和维护说明见 [CUSTOM.md](CUSTOM.md)。
+
+## Installation
+
+### Install Neovim
+
+Kickstart.nvim targets *only* the latest
+['stable'](https://github.com/neovim/neovim/releases/tag/stable) and latest
+['nightly'](https://github.com/neovim/neovim/releases/tag/nightly) of Neovim.
+If you are experiencing issues, please make sure you have at least the latest
+stable version. Most likely, you want to install neovim via a [package
+manager](https://github.com/neovim/neovim/blob/master/INSTALL.md#install-from-package).
+To check your neovim version, run `nvim --version` and make sure it is not
+below the latest
+['stable'](https://github.com/neovim/neovim/releases/tag/stable) version. If
+your chosen install method only gives you an outdated version of neovim, find
+alternative [installation methods below](#alternative-neovim-installation-methods).
+
+### Install External Dependencies
 
 External Requirements:
-
-- Neovim 0.12+（使用内置 `vim.pack` 和 `vim.lsp.on_type_formatting`）。
-- Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`), zoxide etc
+- Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`)
 - [ripgrep](https://github.com/BurntSushi/ripgrep#installation),
   [fd-find](https://github.com/sharkdp/fd#installation)
 - [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/blob/master/crates/cli/README.md#installation)
 - Clipboard tool (xclip/xsel/win32yank or other depending on the platform)
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
-    - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
+  - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
+- Emoji fonts (Ubuntu only, and only if you want emoji!) `sudo apt install fonts-noto-color-emoji`
 - Language Setup:
-    - Java 开发需要 JDK 25 或更新版本来启动 `jdtls`（项目本身仍可使用 JDK 8+）
-    - If you want to write Typescript, you need `npm`
-    - If you want to write Golang, you will need `go`
-    - etc.
+  - If you want to write Typescript, you need `npm`
+  - If you want to write Golang, you will need `go`
+  - etc.
 
-Windows（CMD）：
+> [!NOTE]
+> See [Install Recipes](#Install-Recipes) for additional Windows and Linux specific notes
+> and quick install snippets
 
-```cmd
-git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
-```
+### Install Kickstart
 
-Linux：
+> [!NOTE]
+> [Backup](#FAQ) your previous configuration (if any exists)
+
+Neovim's configurations are located under the following paths, depending on your OS:
+
+| OS | PATH |
+| :- | :--- |
+| Linux, MacOS | `$XDG_CONFIG_HOME/nvim`, `~/.config/nvim` |
+| Windows (cmd)| `%localappdata%\nvim\` |
+| Windows (powershell)| `$env:LOCALAPPDATA\nvim\` |
+
+#### Recommended Step
+
+Create your own copy of this repo using GitHub's
+["Use this template"](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)
+button so that you have your own copy that you can modify, then install by
+cloning your new repo to your machine using one of the commands below,
+depending on your OS.
+
+Alternatively, you can [fork](https://docs.github.com/en/get-started/quickstart/fork-a-repo)
+this repo if you prefer an easy upstream sync path (e.g., keeping your config
+on a separate branch and fast-forwarding `master` from upstream). See the
+[discussion in #1740](https://github.com/nvim-lua/kickstart.nvim/issues/1740)
+for the tradeoffs between the two approaches.
+
+> [!NOTE]
+> Your repo's URL will be something like this:
+> `https://github.com/<your_github_username>/kickstart.nvim.git`
+
+You likely want to remove `nvim-pack-lock.json` from your repo's `.gitignore`
+file too - it's ignored in the kickstart repo to make maintenance easier, but
+it's recommended to track it in version control (see `:help vim.pack-lockfile`).
+
+#### Clone kickstart.nvim
+
+> [!NOTE]
+> If following the recommended step above (i.e., creating your own repo from
+> the template or fork), replace `nvim-lua` with `<your_github_username>`
+> in the commands below
+
+<details><summary> Linux and Mac </summary>
 
 ```sh
-git clone https://github.com/RepentStar/nvim-config.git "${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+git clone https://github.com/nvim-lua/kickstart.nvim.git "${XDG_CONFIG_HOME:-$HOME/.config}"/nvim
 ```
 
-已有配置时先自行备份配置目录。Linux 的配置、插件和缓存分别使用 Neovim 的
-`stdpath('config')`、`stdpath('data')`、`stdpath('cache')`，支持 XDG 环境变量，
-无需复制 Windows 的 `nvim-data`、Mason 工具或 Python 虚拟环境。
+</details>
 
-`nvim-pack-lock.json` 随配置一起提交，用于在新机器上复用相同的插件提交版本。
-主动更新插件后，请检查并提交锁文件的变化。
+<details><summary> Windows </summary>
 
-### Linux 首次安装
+If you're using `cmd.exe`:
 
-先运行 `nvim --version`，确认版本为 **0.12+**。发行版仓库中的版本可能较旧；
-需要时从 [Neovim Releases](https://github.com/neovim/neovim/releases) 安装适合
-本机架构的 Linux 压缩包或 AppImage，并确保该 `nvim` 位于 PATH 前面。
+```
+git clone https://github.com/nvim-lua/kickstart.nvim.git "%localappdata%\nvim"
+```
 
-Ubuntu / Debian 基础依赖：
+If you're using `powershell.exe`
+
+```
+git clone https://github.com/nvim-lua/kickstart.nvim.git "${env:LOCALAPPDATA}\nvim"
+```
+
+</details>
+
+### Post Installation
+
+Start Neovim
 
 ```sh
+nvim
+```
+
+That's it! `vim.pack` will install all the plugins from your config. Use
+`:lua vim.pack.update(nil, { offline = true })` to inspect plugin state and
+`:lua vim.pack.update()` to fetch updates (`:write` applies updates, `:quit`
+cancels them).
+
+#### Read The Friendly Documentation
+
+Read through the `init.lua` file in your configuration folder for more
+information about extending and exploring Neovim. That also includes
+examples of adding popularly requested plugins.
+
+> [!NOTE]
+> For more information about a particular plugin check its repository's documentation.
+
+
+### Getting Started
+
+[The Only Video You Need to Get Started with Neovim](https://youtu.be/m8C0Cq9Uv9o)
+
+### FAQ
+
+* What should I do if I already have a pre-existing Neovim configuration?
+  * You should back it up and then delete all associated files.
+  * This includes your existing init.lua and the Neovim files in `~/.local`
+    which can be deleted with `rm -rf ~/.local/share/nvim/`
+* Can I keep my existing configuration in parallel to kickstart?
+  * Yes! You can use [NVIM_APPNAME](https://neovim.io/doc/user/starting.html#%24NVIM_APPNAME)`=nvim-NAME`
+    to maintain multiple configurations. For example, you can install the kickstart
+    configuration in `~/.config/nvim-kickstart` and create an alias:
+    ```
+    alias nvim-kickstart='NVIM_APPNAME="nvim-kickstart" nvim'
+    ```
+    When you run Neovim using `nvim-kickstart` alias it will use the alternative
+    config directory and the matching local directory
+    `~/.local/share/nvim-kickstart`. You can apply this approach to any Neovim
+    distribution that you would like to try out.
+* What if I want to "uninstall" this configuration:
+  * Remove your config directory and local data directory (for example,
+    `~/.config/nvim` and `~/.local/share/nvim`).
+* Why is the kickstart `init.lua` a single file? Wouldn't it make sense to split it into multiple files?
+  * The main purpose of kickstart is to serve as a teaching tool and a reference
+    configuration that someone can easily use to `git clone` as a basis for their own.
+    As you progress in learning Neovim and Lua, you might consider splitting `init.lua`
+    into smaller parts. A fork of kickstart that does this while maintaining the
+    same functionality is available here:
+    * [kickstart-modular.nvim](https://github.com/dam9000/kickstart-modular.nvim)
+  * Discussions on this topic can be found here:
+    * [Restructure the configuration](https://github.com/nvim-lua/kickstart.nvim/issues/218)
+    * [Reorganize init.lua into a multi-file setup](https://github.com/nvim-lua/kickstart.nvim/pull/473)
+
+### Install Recipes
+
+Below you can find OS specific install instructions for Neovim and dependencies.
+
+After installing all the dependencies continue with the [Install Kickstart](#install-kickstart) step.
+
+#### Windows Installation
+
+<details><summary>Windows</summary>
+<details><summary>Chocolatey Install</summary>
+
+Install [chocolatey](https://chocolatey.org/install)
+Either follow the instructions on the page or use `winget`,
+Run in cmd as **admin**:
+```
+winget install --accept-source-agreements chocolatey.chocolatey
+```
+</details>
+
+With _Chocolatey_ already installed, use the below. See additional detail for minimal installs or non standard installs.
+```
+choco install -y neovim git ripgrep wget fd unzip gzip tree-sitter visualstudio2026buildtools visualstudio2026-workload-vctools mingw make
+```
+<details><summary>Windows Detail</summary>
+<details><summary>General Dependencies</summary>
+
+```
+choco install -y neovim git ripgrep wget fd unzip gzip tree-sitter
+```
+</details>
+<details><summary>Windows Microsoft C++ Build Tools</summary>
+
+The tools are required by the `tree-sitter` command line tool which is used by the `nvim-treesitter` plugin. This is the recommended way for a typical Windows install outside of _MSYS2_ , _Git Bash_, etc.
+
+The below installs the base build tools and the [_Microsoft_](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-build-tools?view=visualstudio) recommended _Visual C_ workload and components. Installing it this way is recommended by the _Chocolatey_ package maintainer and allows for easier upgrades, etc. The dependency requires the compiler ( e.g. `cl.exe` ) and header files like `stdlib.h` in the _Windows_ SDK.
+```
+choco install -y visualstudio2026buildtools visualstudio2026-workload-vctools
+```
+<details><summary>Check Previous Install</summary>
+
+If you already are a _Visual Studio_ user with _C_ workloads, you may not require the build tools. You can check your installation with the below to make sure the applicable workload and components are available. It should output something like _Visual Studio Community_ or _Microsoft Visual Studio Build Tools_. If you don't receive any output and you aren't using preview builds, etc, you may need to install the tools.
+```
+powershell -NoExit -Command "& 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe' -latest -sort -products * -requires Microsoft.VisualStudio.Workload.VCTools Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.Windows11SDK.26100 -property displayName -format value"
+```
+
+If you do not have the `vswhere.exe` binary in that location you can download the [`release`](https://github.com/microsoft/vswhere) directly. It is available too with `choco install vswhere -y`.
+</details>
+
+<details><summary>Minimal Install</summary>
+
+The below will install the minimum required for a successful config. If one wants to upgrade or add additional components, it may be necessary to install the `visualstudio2026-workload-vctools` later or use the _Visual Studio Installer_.
+```
+choco install visualstudio2026buildtools -y --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.VC.Tools.x86.x64 --add Microsoft.VisualStudio.Component.Windows11SDK.26100"
+```
+</details>
+</details>
+<details><summary>telescope-fzf-native.nvim with Microsoft C++ Build Tools and CMake</summary>
+Kickstart's default config is make-only for `telescope-fzf-native.nvim`.
+If `make` is unavailable, the plugin is skipped.
+
+Recommended: install `make` (see the chocolatey section below).
+
+If you want a CMake-only setup, customize `init.lua` in two places:
+
+1. Include `telescope-fzf-native.nvim` when `cmake` is available:
+
+```lua
+if vim.fn.executable 'make' == 1 or vim.fn.executable 'cmake' == 1 then
+  table.insert(plugins, gh 'nvim-telescope/telescope-fzf-native.nvim')
+end
+```
+
+2. In the `PackChanged` hook, use CMake when `make` is unavailable:
+
+```lua
+if name == 'telescope-fzf-native.nvim' then
+  if vim.fn.executable 'make' == 1 then
+    run_build(name, { 'make' }, ev.data.path)
+  elseif vim.fn.executable 'cmake' == 1 then
+    run_build(name, { 'cmake', '-S.', '-Bbuild', '-DCMAKE_BUILD_TYPE=Release' }, ev.data.path)
+    run_build(name, { 'cmake', '--build', 'build', '--config', 'Release', '--target', 'install' }, ev.data.path)
+  end
+  return
+end
+```
+
+See `telescope-fzf-native` documentation for [build details](https://github.com/nvim-telescope/telescope-fzf-native.nvim#installation).
+</details>
+<details><summary>telescope-fzf-native.nvim with gcc/make using chocolatey</summary>
+Alternatively, one can install gcc and make which don't require changing the config,
+the easiest way is to use choco:
+
+Install all requirements ( i.e. `gcc` and `make` ) using choco, exit the previous cmd and
+open a new one so that choco path is set, and run in cmd as **admin**:
+
+```
+choco install -y mingw make
+```
+</details>
+</details>
+</details>
+<details><summary>WSL (Windows Subsystem for Linux)</summary>
+
+```
+wsl --install
+wsl
+sudo add-apt-repository ppa:neovim-ppa/unstable -y
 sudo apt update
-sudo apt install git build-essential unzip curl ripgrep fd-find xxd
+sudo apt install make gcc ripgrep fd-find tree-sitter-cli unzip git xclip neovim
 ```
+</details>
 
-Fedora 基础依赖：
+#### Linux Install
+<details><summary>Ubuntu Install Steps</summary>
 
-```sh
-sudo dnf install git gcc gcc-c++ make unzip curl ripgrep fd-find vim-common
 ```
+sudo add-apt-repository ppa:neovim-ppa/unstable -y
+sudo apt update
+sudo apt install make gcc ripgrep fd-find tree-sitter-cli unzip git xclip neovim
+```
+</details>
+<details><summary>Debian Install Steps</summary>
 
-按桌面会话选择剪贴板工具（Neovim 自动探测，无需在配置中切换）：
+```
+sudo apt update
+sudo apt install make gcc ripgrep fd-find tree-sitter-cli unzip git xclip curl
 
-| 环境             | 工具                   | Ubuntu / Debian 安装命令        |
-| ---------------- | ---------------------- | ------------------------------- |
-| Wayland          | `wl-copy` / `wl-paste` | `sudo apt install wl-clipboard` |
-| X11              | `xclip` 或 `xsel`      | `sudo apt install xclip`        |
-| SSH / 无图形界面 | 支持 OSC 52 的本地终端 | 使用下述 SSH 剪贴板设置         |
+# Now we install nvim
+curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
+sudo rm -rf /opt/nvim-linux-x86_64
+sudo mkdir -p /opt/nvim-linux-x86_64
+sudo chmod a+rX /opt/nvim-linux-x86_64
+sudo tar -C /opt -xzf nvim-linux-x86_64.tar.gz
 
-Fedora 对应使用 `sudo dnf install wl-clipboard` 或 `sudo dnf install xclip`。
-无需在无桌面的服务器上安装 X11 剪贴板工具。可用 `:checkhealth vim.provider`
-查看当前剪贴板 provider。Ubuntu / Debian 的 `fd-find` 提供 `fdfind` 命令，
-Telescope 原生支持该名称，无需创建 `fd` 软链接。
+# make it available in /usr/local/bin, distro installs to /usr/bin
+sudo ln -sf /opt/nvim-linux-x86_64/bin/nvim /usr/local/bin/
+```
+</details>
+<details><summary>Fedora Install Steps</summary>
+
+```
+sudo dnf install -y gcc make git ripgrep fd-find tree-sitter-cli unzip neovim
+```
+</details>
+
+<details><summary>Arch Install Steps</summary>
+
+```
+sudo pacman -S --noconfirm --needed gcc make git ripgrep fd tree-sitter-cli unzip neovim
+```
+</details>
 
 <details><summary>Alpine Install Steps</summary>
 
@@ -82,353 +339,75 @@ sudo apk add gcc make git fd ripgrep tree-sitter-cli unzip bash gzip curl musl-d
 
 ### Alternative neovim installation methods
 
-发行版提供的 Neovim 版本过旧时，可从 [Neovim Releases](https://github.com/neovim/neovim/releases)
-安装新版，或参考 [官方安装文档](https://github.com/neovim/neovim/blob/master/INSTALL.md)。
+For some systems it is not unexpected that the [package manager installation
+method](https://github.com/neovim/neovim/blob/master/INSTALL.md#install-from-package)
+recommended by neovim is significantly behind. If that is the case for you,
+pick one of the following methods that are known to deliver fresh neovim versions very quickly.
+They have been picked for their popularity and because they make installing and updating
+neovim to the latest versions easy. You can also find more detail about the
+available methods being discussed
+[here](https://github.com/nvim-lua/kickstart.nvim/issues/1583).
 
-### SSH 剪贴板
 
-在远端安装这份配置后，通过 Windows Terminal 的交互式 SSH 会话启动 Neovim。
-配置会检测 `SSH_TTY`，使用 Neovim 内置的 OSC 52 provider 将 `y`、`yy` 或
-可视模式的复制发送到 Windows 剪贴板，无需在服务器安装剪贴板工具。普通删除和
-修改仍不会覆盖剪贴板；显式使用 `"+` 或 `"*` 寄存器可复制删除的内容。
+<details><summary>Bob</summary>
 
-从 Windows 复制到远端时，在 Neovim 中按 Windows Terminal 的粘贴快捷键
-`Ctrl+Shift+V`（也可使用终端配置的其他粘贴方式）。SSH 下的 `p` / `"+p`
-粘贴的是当前 Neovim 会话最后一次复制的内容，并不读取 Windows 上之后复制的
-内容；终端粘贴用于导入这些新内容。这样也避免不支持 OSC 52 读取查询的终端等待超时。
+[Bob](https://github.com/MordechaiHadad/bob) is a Neovim version manager for
+all platforms. Simply install
+[rustup](https://rust-lang.github.io/rustup/installation/other.html),
+and run the following commands:
 
-如果使用 tmux，需要允许它将剪贴板写入外层终端，例如在远端 `~/.tmux.conf`
-加入 `set -s set-clipboard on`，重新加载配置或重启 tmux；具体还取决于 tmux
-版本和终端能力。通过 `:checkhealth vim.provider` 可检查 provider。若修改了
-Windows Terminal 的默认快捷键，请使用其设置中配置的粘贴键。
-
-另外安装 [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/releases)
-并确认 `tree-sitter --version` 可用。若已安装 Rust，也可以执行
-`cargo install --locked tree-sitter-cli`。请把 `~/.cargo/bin`、`~/.local/bin`
-等实际使用的工具目录加入启动 Neovim 时的 PATH。
-
-语言运行时按需安装即可：Java 需要 JDK 25+，JS/TS 和 Copilot 需要 Node.js，
-npm 用于安装 JS/TS LSP 和 Prettier；Python、Go、Rust 分别需要其工具链。
-Notebook 的 `:JupyterSetup` 另需 `uv` 和 Python 3.10+。配置只会为检测到的
-工具链安装相关插件和 Mason 工具。
-
-首次联网启动 `nvim` 后等待插件安装完成，再执行 `:ToolchainInfo`、
-`:MasonToolsInstall`；Java / Notebook 用户分别执行 `:JavaSetup` /
-`:JupyterSetup`，随后重启。可用 `:checkhealth kickstart` 检查基础依赖。
-
-Linux 使用现有的 sh/bash/zsh/dash/ksh；如果登录 Shell 是 fish、nu、csh
-或所配置的 Shell 不存在，Neovim 内部终端和外部命令改用 `/bin/sh`，确保
-运行器生成的命令可执行。小狼毫自动切换只在 Windows 启用，Linux 不调用
-`WeaselServer.exe`；Fcitx/IBus 保持系统自身的输入法行为。
-
-## 配置结构
-
-`init.lua` 保留 Kickstart 主体。基础选项之后、插件加载之前执行
-`require 'custom.options'`，确保缩进、Python host 和 provider 设置及时生效；
-其余个人配置由末尾的 `require 'custom'` 统一加载：
-
-- `lua/kickstart/`：Kickstart 自带的示例模块，更新上游时尽量不修改。
-- `lua/custom/init.lua`：个人快捷键、自动命令和插件的集中入口，明确控制加载顺序。
-- `lua/custom/{options,keymaps,autocmds}.lua`：不依赖具体插件的基础设置。
-- `lua/custom/{toolchains,lsp,completion,formatting,treesitter}.lua`：本机工具链探测及从 `init.lua` 挂载的插件配置数据。
-- `lua/custom/plugins/`：个人插件及插件专属行为，每个文件负责一个功能域。
-- `lua/custom/platform/`：平台相关设置，包括 Shell 兼容处理和 Windows 小狼毫切换。
-
-## JavaScript / TypeScript
-
-检测到 Node.js 和 npm 后，配置会通过 Mason 安装并启用 `ts_ls`
-（`typescript-language-server`），支持 JS、JSX、TS 和 TSX。
-首次安装可执行 `:MasonToolsInstall`，完成后重启 Neovim。
-
-打开源文件后，用 `:checkhealth vim.lsp` 确认 `ts_ls` 已连接。
-`grd` 跳转定义，`grr` 查找引用，`grn` 重命名，`K` 查看悬浮文档。
-Copilot 单独提供 AI 建议，不负责这些语义功能。
-项目可通过 `jsconfig.json` / `tsconfig.json` 配置路径别名、文件范围等解析选项。
-
-## 项目运行
-
-在 Windows 上优先使用 `pwsh`，未安装时回退到 Windows PowerShell。
-内置编译命令兼容两者，编译失败时不会运行旧的可执行文件。
-Linux 使用 POSIX Shell；C/C++/Rust 单文件编译支持含空格、单引号等字符的路径，
-每次运行使用独立的临时可执行文件，遵循系统 `TMPDIR`，退出 Neovim 时清理。
-`<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
-
-单文件运行只保存当前文件；项目运行只保存项目根目录内已修改的普通文件。
-其他项目和无名缓冲区不参与保存，必要文件保存失败时取消本次运行。
-
-以下项目可自动识别：
-
-- `Cargo.toml`：执行 `cargo run`。
-- `go.mod`：执行 `go run .`。
-- `CMakeLists.txt`：执行 `cmake -S . -B build && cmake --build build`。
-- `Makefile` 或 `makefile`：执行 `make`。
-
-其中 CMake 和 Makefile 只定义了构建方式，无法可靠推断生成的可执行文件名称与运行参数。因此，任何需要“构建后运行”、传参、选择构建目录或自定义启动方式的项目，都需要在**项目根目录**创建 `.nvim-run.json`，并提供当前系统 Shell 可执行的命令。例如：
-
-```json
-{
-    "command": "cmake -S . -B build && cmake --build build && & .\\build\\my_app.exe"
-}
+```bash
+rustup default stable
+rustup update stable
+cargo install bob-nvim
+bob use stable
 ```
 
-Rust 发布版示例：
+</details>
 
-```json
-{
-    "command": "cargo run --release"
-}
+<details><summary>Homebrew</summary>
+
+[Homebrew](https://brew.sh) is a package manager popular on Mac and Linux.
+Simply install using [`brew install`](https://formulae.brew.sh/formula/neovim).
+
+</details>
+
+<details><summary>Flatpak</summary>
+
+Flatpak is a package manager for applications that allows developers to package their applications
+just once to make it available on all Linux systems. Simply [install flatpak](https://flatpak.org/setup/)
+and setup [flathub](https://flathub.org/setup) to [install neovim](https://flathub.org/apps/io.neovim.nvim).
+
+</details>
+
+<details><summary>asdf and mise-en-place</summary>
+
+[asdf](https://asdf-vm.com/) and [mise](https://mise.jdx.dev/) are tool version managers,
+mostly aimed towards project-specific tool versioning. However both support managing tools
+globally in the user-space as well:
+
+<details><summary>mise</summary>
+
+[Install mise](https://mise.jdx.dev/getting-started.html), then run:
+
+```bash
+mise plugins install neovim
+mise use neovim@stable
 ```
 
-命令会在该配置文件所在的项目根目录执行。路径含空格时，PowerShell 中的可执行文件路径需以 `&` 调用，例如 `& "C:\\path with spaces\\app.exe"`。
-自定义命令中的 `&&` 需要 PowerShell 7；旧版 Windows PowerShell 应使用
-`; if ($LASTEXITCODE -eq 0) { 下一条命令 }` 来串联外部程序。
+</details>
 
-Linux 的 CMake 构建并运行示例：
+<details><summary>asdf</summary>
 
-```json
-{
-    "command": "cmake -S . -B build && cmake --build build && ./build/my_app"
-}
+[Install asdf](https://asdf-vm.com/guide/getting-started.html), then run:
+
+```bash
+asdf plugin add neovim
+asdf install neovim stable
+asdf set neovim stable --home
+asdf reshim neovim
 ```
 
-`.nvim-run.json` 中的命令按当前系统 Shell 编写，不会自动翻译 PowerShell 语法。
+</details>
 
-## 外部依赖
-
-`tree-sitter` 需在 PATH 中可用。配置启动时会由
-`lua/custom/toolchains.lua` 探测本机已有的语言运行时或编译器，再只安装对应的
-LSP、DAP、formatter、linter、测试扩展及首批 Treesitter parser。例如 PATH 中
-没有 `go` 时，不启用或安装 `gopls`、`delve` 和 `nvim-dap-go`；没有 JDK 25
-时不安装 Java IDE 组件。可用 `:ToolchainInfo` 查看本机探测结果，用
-`:MasonToolsInstall` 手动补齐当前已启用语言的 Mason 工具。
-
-探测结果在一次 Neovim 会话内缓存；安装新工具链后重启 Neovim 即可。若运行时
-位于非标准位置，或编辑环境与执行环境分离，推荐在对应机器上设置环境变量，
-无需修改仓库文件。例如 PowerShell：
-
-```powershell
-$env:NVIM_TOOLCHAINS = "-go,+rust"
-```
-
-Linux 可在启动前设置，例如 `export NVIM_TOOLCHAINS='-go,+rust'`。
-
-也可以在加载配置前用 Lua 覆盖判断：
-
-```lua
-vim.g.custom_toolchains = { go = false, rust = true }
-```
-
-环境变量使用逗号分隔的 `+语言`/`-语言`；Lua 中显式的 `true`/`false` 优先级
-更高。未写出的语言仍保持自动判断。当前识别
-Lua、C/C++、Go、Java、Node/npm、Python、Rust 和 Shell。StyLua 始终安装，因为
-Neovim 配置本身使用 Lua。
-
-Python 格式化固定使用 Black，缺失或运行失败时会报告错误。
-Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt` 安装。
-
-普通 Python 文件的运行和调试从当前文件目录寻找环境，与 LSP 一样优先使用
-已激活环境，再查找项目虚拟环境。Notebook 默认使用全局 Python，规则见下文。
-
-粘贴格式化只记录改动行，超过 5000 行或 1 MiB 的缓冲区自动跳过。
-已有内容的 Python 文件在保存时由 Black 格式化；仅向空 Python 缓冲区粘贴时
-自动运行 Black。Markdown 保存时继续执行盘古排版。
-终端使用 `<Space>tf/th/tv` 打开，`Ctrl-T` 保留原生行为。
-
-十六进制编辑使用 `:HexToggle` 或 `<Space>tx`。切换模式会重置撤销历史，
-使文本与十六进制编辑互不混用；模式内保存保留字节编辑的撤销/重做记录。
-无效或地址不连续的十六进制内容会拒绝写入。
-
-## Markdown
-
-Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack` 安装：
-
-保存时的盘古排版使用 Markdown 语法解析保护代码块、行内代码、链接及参考链接定义。
-Markdown 解析器不可用时跳过自动排版，保留原文。
-
-- [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；LaTeX 公式在源码上方渲染，不添加上下留白（需要 `utftex` 或 `latex2text`）；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
-- [bullets.vim](https://github.com/bullets-vim/bullets.vim)：自动续写列表、调整层级、重排编号和切换任务状态。
-- [vim-table-mode](https://github.com/dhruvasagar/vim-table-mode)：创建、编辑及对齐 Markdown 表格。
-
-包含分数、求和或复杂上下标的公式使用独立的 `$$` 块，避免与正文混排时错位：
-
-```latex
-$$
-\sigma_{OK}^2(s_0)=\sum_i\lambda_i\gamma_{i0}+\mu
-$$
-```
-
-行内 `$...$` 公式也会在源码上方渲染，当前位置配置对两种公式统一生效。
-
-代码块由已有的 Tree-sitter 按围栏语言名称高亮，例如 `lua`、`python`、`json`。
-`markdown`、`markdown_inline` 及本机启用语言的解析器会自动安装；其他语言可用
-`:TSInstall typescript` 等命令补齐。无需浏览器或额外预览程序。
-
-以下快捷键仅在 Markdown 缓冲区生效：
-
-| 快捷键                          | 功能                                                             |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `<Space>mr`                     | 切换实时渲染                                                     |
-| `<Space>ml`                     | 切换行内和块级 LaTeX 渲染，重启后恢复上次状态                    |
-| `<Space>mt`                     | 切换表格编辑模式，输入 `\|` 自动对齐，单独输入 `\|\|` 生成分隔线 |
-| `<Space>ma`                     | 对齐光标所在表格                                                 |
-| 可视模式 `<Space>mc`            | 将选中的 CSV 转成表格                                            |
-| `<Space>mx`                     | 切换任务框状态                                                   |
-| 普通/可视模式 `<Space>mn`       | 重排列表编号                                                     |
-| 插入模式 `Enter` / 普通模式 `o` | 续写列表；空列表项再次换行结束列表                               |
-| 插入模式 `Ctrl-T` / `Ctrl-D`    | 降低/提升列表层级                                                |
-| 插入模式 `Ctrl-Enter`           | 普通换行（需要终端支持该组合键）                                 |
-
-`Tab` 保留补全/代码片段行为，`<Space>tm` 保留小地图开关。
-表格模式默认关闭，用 `<Space>mt` 按需启用。
-
-GFM 表格中，行内代码里的竖线也必须转义，例如单元格源码写成
-`` `hour\|region` ``。格式化（保存、粘贴及 `<Space>f`）和 `<Space>ma`
-会先自动为表格内完整代码片段的竖线补上转义，再对齐列，供实时渲染正确识别。
-表格编辑模式下，在行内代码中输入 `|` 会自动插入 `\|`，不会触发分列对齐；
-正文和围栏代码块中的竖线保持原样。已有未转义的表格可先格式化一次。
-
-## Jupyter Notebook
-
-`.ipynb` 文件会通过 Jupytext 以 Markdown 形式显示，保存时再写回合法的
-Notebook JSON；已有输出和 metadata 会保留。Quarto/Otter 为 Markdown 中的
-Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter kernel
-以及执行和保存输出。
-
-打开空的 `.ipynb` 文件（包括只有空白字符的文件）时，会询问是否初始化，默认选择
-`n`。输入 `y` 会立即写入合法的空 Python Notebook，并通过 Jupytext 重新打开；
-未安装 Jupytext 时以 JSON 显示。也可执行 `:JupyterNew` 初始化当前空 `.ipynb`，
-已有内容的文件不会被覆盖。
-
-首次使用执行 `:JupyterSetup`。该命令通过 `uv` 在
-`stdpath('data')/jupyter` 中创建专用 Python host、安装依赖、注册名为
-`nvim-python3` 的备用 kernel，并将全局 Python 注册为
-`nvim-python-《路径哈希》` 计算 kernel；随后生成 Molten 远程插件清单，完成后重启
-Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
-Python 的硬编码。
-
-Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专用环境
-承载，代码默认使用全局 Python。Notebook 即使保存了通用 `python3` 或旧的
-`nvim-python*` metadata，也会自动改用当前配置的计算 kernel；其 NumPy 等计算依赖无需
-重复安装到 Neovim 的 host 环境。
-
-如果希望复用自行管理的 Python 环境，可在启动 Neovim 前设置
-`NVIM_JUPYTER_PYTHON`，然后执行 `:JupyterSetup`。该解释器需要 Python 3.10+
-且必须是可执行文件。例如 PowerShell：
-
-```powershell
-$env:NVIM_JUPYTER_PYTHON = "D:\venvs\nvim-jupyter\Scripts\python.exe"
-```
-
-Linux 对应使用 `export NVIM_JUPYTER_PYTHON="$HOME/.venvs/nvim-jupyter/bin/python"`。
-默认的专用 host 位于 `~/.local/share/nvim/jupyter/bin/python`（设置了
-`XDG_DATA_HOME` 时随之变化），推荐直接通过 `:JupyterSetup` 创建。
-
-计算 kernel 默认从 PATH 中寻找全局 Python，跳过已激活的 venv/Conda 环境和
-虚拟环境的 bin/Scripts 目录，不查找项目 `.venv`。全局解释器需要安装 `ipykernel`。
-也可单独指定后再运行 `:JupyterSetup`：
-
-```powershell
-$env:NVIM_JUPYTER_KERNEL_PYTHON = "C:\Program Files\Python314\python.exe"
-```
-
-Linux 可使用 `export NVIM_JUPYTER_KERNEL_PYTHON="$(command -v python3)"`，
-请在未激活项目虚拟环境的终端中设置。JDK 路径同样可通过
-`export JDTLS_JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` 指定（以本机路径为准）。
-
-可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
-不同解释器使用独立的 kernel 名称，避免互相覆盖。升级此配置或更换全局 Python
-后需运行一次 `:JupyterSetup`。计算 kernel 缺失时会提示设置，不会自动使用隔离
-host 环境执行代码；也可使用 `<Space>ji` 手动选择其他 kernel。
-
-Jupyter 快捷键只在 `.ipynb` buffer 中生效：
-
-- `<Space>ji`：选择或初始化 kernel。
-- `<Space>jr`：运行当前单元；可视模式下运行选区。
-- `<Space>jR`：运行当前单元并移动到下一单元。
-- `<Space>ja`：运行全部单元。
-- `<Space>jn` / `<Space>jp`：跳到下一 / 上一代码单元。
-- `<Space>jo` / `<Space>jh`：进入 / 隐藏输出窗口。
-- `<Space>jc`：清除全部 Molten 输出。
-- `<Space>jx` / `<Space>jX`：中断 / 重启 kernel。
-- `<Space>jv`：使用系统图片查看器打开当前图片输出。
-- `<Space>jV`：在 Windows Terminal 中用 Sixel 浮窗预览当前单元的图片输出，需要 `chafa` 在 `PATH` 中。
-
-Windows Terminal 检测到 `chafa` 后，运行单元时只显示文本输出。光标放在已运行的
-代码单元内可按 `<Space>jV` 查看图片，多张图时先选图，按 `Esc` 或 `q` 关闭浮窗。
-其他环境中图片会在执行结束后自动通过系统查看器弹出，需要桌面环境提供图片查看器。
-Notebook buffer 会禁用 Gitsigns、保存时 Prettier 和粘贴后自动
-格式化，并跳过 Markdown lint，以免转换后的 Markdown 与磁盘中的 JSON
-行号错位或被意外重排。
-
-## GitHub Copilot
-
-Copilot 使用 GitHub 官方的 `copilot.vim` 和插件内置语言服务器，需要 Node.js。
-当前 Node.js 22.11 会为 Copilot 自动启用实验性 SQLite（更新至较新的 Node.js
-后该参数仍可兼容）。
-首次使用时执行 `:Copilot setup`，根据提示完成 GitHub 授权；可用
-`:Copilot status` 检查连接状态。
-
-- `<Space>tc`：全局启用或停用 Copilot。
-- `<Space>ta`：启用或停用当前缓冲区的 Copilot。
-- `<Space>tp`：打开建议面板。
-- `<M-l>` / `<M-w>` / `<M-j>`：接受整条 / 一个单词 / 一行建议。
-- `<M-[>` / `<M-]>`：切换上一条 / 下一条建议，`<C-]>` 关闭建议。
-
-## 调试
-
-`<leader>` 是空格键。打开源文件后，在需要暂停的代码行按 `<Space>dd` 设置断点，
-再按 `<Space>ds` 启动调试（如出现启动项列表，选择所需配置）。Python 调试当前
-文件，Go 可选择调试文件、包或测试；C/C++ 和 Rust 需先编译出带调试符号的
-可执行文件，再选择启动项并输入其路径。Java 的专用入口见下节。
-可用 `:ToolchainInfo` 检查本机已启用的调试工具。
-
-- `<Space>ds`：启动或继续；`<Space>dd`：添加或取消断点；`<Space>dD`：设置条件断点。
-- `<Space>di` / `<Space>do` / `<Space>dO`：单步进入 / 越过 / 跳出函数。
-- `<Space>dr`：打开调试 REPL；`<Space>du`：显示或隐藏调试界面。
-- `<Space>dS`：终止调试，并关闭调试界面与 REPL，返回代码编辑界面。
-
-## Java 开发
-
-首次启动后执行 `:JavaSetup`（或等待 Mason 自动安装完成），然后重启
-Neovim。配置会安装 `jdtls`、Java 调试器和测试扩展，并按 Maven、Gradle
-或 Git 项目根目录为每个项目创建独立的 LSP 索引。`jdtls` 自身要求用于
-启动它的 Java 为 JDK 25+。配置依次检查 `JDTLS_JAVA_HOME`、`JAVA_HOME`、
-PATH 和常见系统安装目录；环境变量指定的 JDK 优先，否则自动选用找到的
-最新 JDK。推荐用
-`JDTLS_JAVA_HOME` 单独指定启动 jdtls 的 JDK。项目使用的其他 JDK 可通过
-`:JdtSetRuntime` 选择。
-
-JDK 版本优先读取 `release` 文件，缺失时异步探测；结果在会话中缓存。
-安装或更换 JDK 后运行 `:JavaHealth` 或 `:JavaSetup` 刷新缓存，再重开 Java 文件。
-
-所有语言共用的运行快捷键保持不变：
-
-- `<Space>rr`：优先运行识别到的项目；普通 Java 目录会先用同一 JDK 的 `javac` 编译当前目录的全部 `.java` 文件，再运行当前类（请在含 `main` 的文件中触发）。支持 `package`，并通过源码根目录查找依赖；编译产物存放在临时目录，编译失败时不启动程序。运行前会保存源码根目录内已修改的普通文件。
-- `<Space>rf`：运行当前文件（Java 使用 source-file mode）。
-- `<Space>rp`：仅运行或构建识别到的项目。
-- `<Space>rc`：关闭运行窗口。
-- `<Space>rF` / `<Space>rt`：在浮窗 / 标签页中运行当前文件。
-
-Java 专属快捷键：
-
-- `<Space>Jr`：通过 jdtls 运行 main class（多个入口时会要求选择）。
-- `<Space>Jt` / `<Space>JT`：运行光标附近的测试 / 当前测试类。
-- `<Space>dj`：调试 main class。
-- `<Space>dt` / `<Space>dT`：调试光标附近的测试 / 当前测试类。
-- `<Space>Jo`：整理 imports。
-- `<Space>Ju`：重新载入 Maven/Gradle 项目配置。
-- `<Space>Jv`：选择项目 Java runtime。
-- `<Space>Jh` / `<Space>Js`：检查环境 / 安装缺少的 Java 工具。
-
-`<leader>r` 是所有语言共用的 runner，不会被 Java buffer-local 映射覆盖；
-`<leader>d` 用于调试，`<leader>J` 用于 Java 专属运行和维护操作。代码
-格式化继续使用 `<Space>f`，由 `jdtls` 完成。
-
-Java 保留输入、粘贴和保存时自动格式化。针对 `jdtls` 偶发返回错位编辑的
-情况，配置使用完整文档同步，并检查格式化结果是否保留源码内容；异常结果
-会短暂等待后重试，最多两次，仍异常则拒绝应用。期间继续编辑时，旧结果会
-被丢弃。此检查只作用于格式化，不影响重命名、整理 imports 等代码修改操作。
-
-若新机器上尚无 `jdtls` 或 JDK 25，Java 缓冲区不会启动 LSP，但配置仍
-保留 `<Space>rf`，找到任意 JDK 11+ 时会回退到单文件运行。完全找不到
-Java 时会显示安装及环境变量提示；可随时运行 `:JavaHealth` 重新检查。
+</details>
