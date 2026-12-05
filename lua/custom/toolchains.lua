@@ -48,7 +48,7 @@ end
 local detectors = {
   -- Neovim itself provides the Lua runtime needed to edit this configuration.
   lua = function() return true end,
-  c = function() return has_any { 'clang', 'gcc', 'cc', 'cl' } end,
+  c = function() return has_any { 'gcc', 'clang', 'cc', 'cl' } end,
   go = function() return has_any { 'go' } end,
   node = function() return has_any { 'node' } end,
   npm = function() return has_any { 'node' } and has_any { 'npm' } end,

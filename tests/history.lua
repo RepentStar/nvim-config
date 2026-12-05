@@ -33,9 +33,18 @@ assert(vim.api.nvim_win_get_cursor(0)[1] == 60, 'file view must restore the curs
 assert(view.topline == 50, 'file view must restore the scroll position')
 assert(vim.fn.foldclosed(20) == 20, 'file view must restore manual folds')
 
+-- The VimEnter fallback must skip a buffer whose view was already restored,
+-- even when the restored position happens to be the top of the file.
+vim.api.nvim_win_set_cursor(0, { 1, 0 })
+vim.api.nvim_exec_autocmds('VimEnter', {})
+assert(vim.api.nvim_win_get_cursor(0)[1] == 1, 'startup must not reload an already restored view')
+
 -- Startup can display the command-line file without delivering BufWinEnter
 -- to the configuration. VimEnter must still recover its persisted view.
-vim.api.nvim_win_set_cursor(0, { 1, 0 })
+-- The once=true autocmd was consumed above; reload the module to re-register.
+package.loaded['custom.autocmds'] = nil
+require 'custom.autocmds'
+vim.b[0].custom_view_restored = nil
 vim.api.nvim_exec_autocmds('VimEnter', {})
 assert(vim.api.nvim_win_get_cursor(0)[1] == 60, 'startup must restore an already displayed file')
 

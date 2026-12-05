@@ -9,8 +9,4 @@ vim.g.rust_recommended_style = 1
 vim.g.rustfmt_autosave = 0
 vim.g.rustfmt_fail_silently = 0
 
--- Required by rust.vim for all syntax, ftplugin and indent functionality.
-vim.cmd 'syntax enable'
-vim.cmd 'filetype plugin indent on'
-
 vim.pack.add { require('custom.util').gh 'rust-lang/rust.vim' }

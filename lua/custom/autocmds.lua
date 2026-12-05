@@ -39,6 +39,9 @@ local function restore_view(buf)
     pcall(vim.api.nvim_win_set_cursor, 0, { row, mark[2] })
     vim.cmd 'silent! normal! zv'
   end
+  -- Mark the attempt itself: the VimEnter fallback must skip this buffer even
+  -- when loadview failed or restored the cursor to (1, 0).
+  vim.b[buf].custom_view_restored = true
 end
 
 vim.api.nvim_create_autocmd('BufWinEnter', {
@@ -57,8 +60,11 @@ vim.api.nvim_create_autocmd('VimEnter', {
       if arg:sub(1, 1) == '+' or arg == '-c' or arg == '-S' or arg:match '^%-c.' or arg:match '^%-S.' then return end
     end
     for _, win in ipairs(vim.api.nvim_list_wins()) do
+      local buf = vim.api.nvim_win_get_buf(win)
       local cursor = vim.api.nvim_win_get_cursor(win)
-      if cursor[1] == 1 and cursor[2] == 0 then vim.api.nvim_win_call(win, function() restore_view(vim.api.nvim_win_get_buf(win)) end) end
+      if not vim.b[buf].custom_view_restored and cursor[1] == 1 and cursor[2] == 0 then
+        vim.api.nvim_win_call(win, function() restore_view(buf) end)
+      end
     end
   end,
 })
