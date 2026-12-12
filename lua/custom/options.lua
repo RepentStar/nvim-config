@@ -8,6 +8,8 @@ vim.opt.shiftwidth = 4 -- 自动缩进宽度为 4
 vim.opt.softtabstop = 4 -- 编辑时 Tab 视作 4 个空格
 vim.opt.expandtab = true -- 用空格代替 Tab 键
 vim.opt.nrformats = { 'bin', 'hex', 'alpha' }
+vim.opt.title = true
+vim.opt.titlestring = 'Nvim：%t'
 
 -- Legacy encodings are ambiguous; use <leader>e to select Big5/GBK explicitly.
 vim.opt.fileencodings = 'ucs-bom,utf-8,gb18030,latin1'
