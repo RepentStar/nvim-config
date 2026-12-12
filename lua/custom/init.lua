@@ -25,13 +25,16 @@ local plugins = {
   'editing',
   'formatting',
   'git',
+  'illuminate',
   'lint',
   'markdown',
   'minimap',
   'motion',
   'terminal',
   'runner',
+  'quickfix',
   'spectre',
+  'treesitter_context',
 }
 
 if toolchains.enabled 'node' then

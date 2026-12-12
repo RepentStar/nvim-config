@@ -757,7 +757,7 @@ do
       --
       -- When you move your cursor, the highlights will be cleared (the second autocommand).
       local client = vim.lsp.get_client_by_id(event.data.client_id)
-      if client and client:supports_method('textDocument/documentHighlight', event.buf) then
+      if not package.loaded.illuminate and client and client:supports_method('textDocument/documentHighlight', event.buf) then
         local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
         -- Multiple servers may attach to one buffer; keep one set of handlers.
         vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event.buf }

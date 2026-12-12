@@ -155,6 +155,22 @@ nvim --headless -i NONE -n -c "luafile tests/lsp_events.lua" -c "qa!"
 stylua --check .
 ```
 
+## Git diff 与导航
+
+Diffview、Quickfix 预览、Treesitter 上下文和引用高亮通过 `vim.pack` 安装并启用。
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `<Space>gd` | 打开当前 Git diff 视图 |
+| `<Space>gh` | 查看当前文件历史 |
+| `<Space>gH` | 查看仓库提交历史 |
+| `<Space>gq` | 关闭 Diffview |
+| `<Space>tC` | 切换代码上下文固定显示 |
+| `<Space>ti` | 切换引用高亮 |
+
+Quickfix 窗口由 `nvim-bqf` 增强预览和筛选；`vim-illuminate` 自动高亮光标下符号的其他引用。
+引用高亮使用 LSP 和正则匹配，停留 250 ms 后显示；Alt+n / Alt+p 跳转到下一处 / 上一处引用。
+
 ## JavaScript / TypeScript
 
 检测到 Node.js 和 npm 后，配置会通过 Mason 安装并启用 `ts_ls`

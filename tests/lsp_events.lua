@@ -9,6 +9,7 @@ local original_clear = vim.lsp.buf.clear_references
 local original_enable = vim.lsp.inlay_hint.enable
 local original_enabled = vim.lsp.inlay_hint.is_enabled
 local cleared, toggled
+local illuminate = package.loaded.illuminate
 
 local function client(id, buf, highlight)
   clients[id] = {
@@ -25,7 +26,10 @@ local function detach(buf, id)
   clients[id] = nil
 end
 
-local function handlers(buf) return #vim.api.nvim_get_autocmds { group = 'kickstart-lsp-highlight', event = 'CursorHold', buffer = buf } end
+local function handlers(buf)
+  local ok, result = pcall(vim.api.nvim_get_autocmds, { group = 'kickstart-lsp-highlight', event = 'CursorHold', buffer = buf })
+  return ok and #result or 0
+end
 
 local ok, err = xpcall(function()
   vim.lsp.get_client_by_id = function(id) return clients[id] end
@@ -46,6 +50,10 @@ local ok, err = xpcall(function()
   client(102, first, true)
   client(103, first, false)
   client(104, second, true)
+  event('LspAttach', first, 101)
+  assert(handlers(first) == 0, 'Illuminate must own reference highlighting when loaded')
+  -- Also exercise the upstream fallback when Illuminate is absent.
+  package.loaded.illuminate = nil
   for id = 101, 104 do
     event('LspAttach', clients[id].buf, id)
   end
@@ -64,6 +72,7 @@ local ok, err = xpcall(function()
 end, debug.traceback)
 
 vim.lsp.get_client_by_id = original_get
+package.loaded.illuminate = illuminate
 vim.lsp.get_clients = original_list
 vim.lsp.buf.clear_references = original_clear
 vim.lsp.inlay_hint.enable = original_enable

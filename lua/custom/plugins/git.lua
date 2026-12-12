@@ -1,7 +1,14 @@
 local gh = require('custom.util').gh
 
-vim.pack.add { gh 'akinsho/git-conflict.nvim' }
+vim.pack.add { gh 'akinsho/git-conflict.nvim', gh 'nvim-lua/plenary.nvim', gh 'sindrets/diffview.nvim' }
 require('git-conflict').setup { default_mappings = false }
+require('diffview').setup {}
+
+require('which-key').add { { '<leader>g', group = '[G]it review' } }
+vim.keymap.set('n', '<leader>gd', '<Cmd>DiffviewOpen<CR>', { desc = 'Git: Open diff view' })
+vim.keymap.set('n', '<leader>gh', '<Cmd>DiffviewFileHistory %<CR>', { desc = 'Git: File history' })
+vim.keymap.set('n', '<leader>gH', '<Cmd>DiffviewFileHistory<CR>', { desc = 'Git: Repository history' })
+vim.keymap.set('n', '<leader>gq', '<Cmd>DiffviewClose<CR>', { desc = 'Git: Close diff view' })
 
 require('which-key').add { { '<leader>c', group = 'Git [C]onflict' } }
 vim.keymap.set('n', '<leader>co', '<Plug>(git-conflict-ours)', { desc = 'Conflict: choose ours' })
