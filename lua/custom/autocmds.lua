@@ -2,6 +2,34 @@
 
 local group = vim.api.nvim_create_augroup('custom-config', { clear = true })
 
+-- Codex can leave Windows Terminal's Win32 key reports enabled when handing
+-- off to an external editor. Neovim's TUI expects VT keys instead (9001l).
+if vim.fn.has 'win32' == 1 and vim.env.WT_SESSION and vim.api.nvim_ui_send then
+  local changed_input_mode = false
+
+  vim.api.nvim_create_autocmd('UIEnter', {
+    group = group,
+    desc = 'Disable inherited Win32 input reports for the Windows Terminal TUI',
+    callback = function()
+      for _, ui in ipairs(vim.api.nvim_list_uis()) do
+        if ui.stdout_tty and ui.term_name == 'vtpcon' then
+          vim.api.nvim_ui_send('\027[?9001l')
+          changed_input_mode = true
+          return
+        end
+      end
+    end,
+  })
+
+  vim.api.nvim_create_autocmd('VimLeavePre', {
+    group = group,
+    desc = 'Restore inherited Win32 input reports for the Windows Terminal TUI',
+    callback = function()
+      if changed_input_mode then vim.api.nvim_ui_send('\027[?9001h') end
+    end,
+  })
+end
+
 -- Remember where regular files were being read without involving a session
 -- plugin.  ShaDa supplies the last cursor mark, while views also preserve the
 -- window's scroll position and manual folds on subsequent visits.
