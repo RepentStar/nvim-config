@@ -29,6 +29,9 @@ return function(servers)
   -- Copilot's language server only supplies AI suggestions.
   if toolchains.enabled 'npm' then servers.ts_ls = {} end
 
+  -- Markdown: goto-definition on `[text](#anchor)` links, `gO` for the outline.
+  servers.marksman = {}
+
   if toolchains.enabled 'python' then
     servers.basedpyright = {
       settings = {
