@@ -4,29 +4,30 @@ local group = vim.api.nvim_create_augroup('custom-config', { clear = true })
 
 -- Codex can leave Windows Terminal's Win32 key reports enabled when handing
 -- off to an external editor. Neovim's TUI expects VT keys instead (9001l).
+-- Win32 input mode is pane state that outlives the process, so it is turned
+-- off on entry and left off on exit: a TUI started in the same pane afterwards
+-- reads keys as literal "CSI Vk;Sc;Uc;Kd;Cs;Rc _" text and loses Enter,
+-- Backspace and Tab. Never re-enable it -- anything that wants the mode asks
+-- for it itself (ConPTY on start, codex at startup).
 if vim.fn.has 'win32' == 1 and vim.env.WT_SESSION and vim.api.nvim_ui_send then
-  local changed_input_mode = false
+  local win32_input_off = '\027[?9001l'
 
   vim.api.nvim_create_autocmd('UIEnter', {
     group = group,
     desc = 'Disable inherited Win32 input reports for the Windows Terminal TUI',
     callback = function()
-      for _, ui in ipairs(vim.api.nvim_list_uis()) do
-        if ui.stdout_tty and ui.term_name == 'vtpcon' then
-          vim.api.nvim_ui_send('\027[?9001l')
-          changed_input_mode = true
-          return
-        end
-      end
+      -- Every TUI in the pane needs this, whatever it reports as term_name:
+      -- "vtpcon", "win32con", or an exported $TERM such as "xterm-256color".
+      -- nvim_ui_send itself only reaches UIs with stdout_tty, and each attach
+      -- fires UIEnter, so no UI is left behind.
+      vim.api.nvim_ui_send(win32_input_off)
     end,
   })
 
   vim.api.nvim_create_autocmd('VimLeavePre', {
     group = group,
-    desc = 'Restore inherited Win32 input reports for the Windows Terminal TUI',
-    callback = function()
-      if changed_input_mode then vim.api.nvim_ui_send('\027[?9001h') end
-    end,
+    desc = 'Leave the Windows Terminal pane without Win32 input reports',
+    callback = function() vim.api.nvim_ui_send(win32_input_off) end,
   })
 end
 
