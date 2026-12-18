@@ -2,33 +2,22 @@
 
 local group = vim.api.nvim_create_augroup('custom-config', { clear = true })
 
--- Codex can leave Windows Terminal's Win32 key reports enabled when handing
--- off to an external editor. Neovim's TUI expects VT keys instead (9001l).
--- Win32 input mode is pane state that outlives the process, so it is turned
--- off on entry and left off on exit: a TUI started in the same pane afterwards
--- reads keys as literal "CSI Vk;Sc;Uc;Kd;Cs;Rc _" text and loses Enter,
--- Backspace and Tab. Never re-enable it -- anything that wants the mode asks
--- for it itself (ConPTY on start, codex at startup).
-if vim.fn.has 'win32' == 1 and vim.env.WT_SESSION and vim.api.nvim_ui_send then
-  local win32_input_off = '\027[?9001l'
+if vim.fn.has 'win32' == 1 then
+  -- Only Qoder's Ctrl+X scratch file needs a console input handoff.
+  local file = vim.v.vim_did_enter == 0 and vim.fn.argc() == 1 and vim.fn.argv(0)
+  if file and file:match '[/\\]qoder%-cli%-edit%-[^/\\]+[/\\]buffer%.md$' then require('custom.platform.qoder').release_input() end
 
-  vim.api.nvim_create_autocmd('UIEnter', {
-    group = group,
-    desc = 'Disable inherited Win32 input reports for the Windows Terminal TUI',
-    callback = function()
-      -- Every TUI in the pane needs this, whatever it reports as term_name:
-      -- "vtpcon", "win32con", or an exported $TERM such as "xterm-256color".
-      -- nvim_ui_send itself only reaches UIs with stdout_tty, and each attach
-      -- fires UIEnter, so no UI is left behind.
-      vim.api.nvim_ui_send(win32_input_off)
-    end,
-  })
-
-  vim.api.nvim_create_autocmd('VimLeavePre', {
-    group = group,
-    desc = 'Leave the Windows Terminal pane without Win32 input reports',
-    callback = function() vim.api.nvim_ui_send(win32_input_off) end,
-  })
+  -- Codex may leave Win32 key reports enabled in the Windows Terminal pane.
+  -- Use VT keys while editing and leave them enabled for the next TUI.
+  if vim.env.WT_SESSION then
+    vim.api.nvim_create_autocmd({ 'UIEnter', 'VimLeavePre' }, {
+      group = group,
+      desc = 'Disable Win32 key reports in Windows Terminal',
+      callback = function()
+        if vim.api.nvim_ui_send then vim.api.nvim_ui_send '\027[?9001l' end
+      end,
+    })
+  end
 end
 
 -- Remember where regular files were being read without involving a session
@@ -91,9 +80,7 @@ vim.api.nvim_create_autocmd('VimEnter', {
     for _, win in ipairs(vim.api.nvim_list_wins()) do
       local buf = vim.api.nvim_win_get_buf(win)
       local cursor = vim.api.nvim_win_get_cursor(win)
-      if not vim.b[buf].custom_view_restored and cursor[1] == 1 and cursor[2] == 0 then
-        vim.api.nvim_win_call(win, function() restore_view(buf) end)
-      end
+      if not vim.b[buf].custom_view_restored and cursor[1] == 1 and cursor[2] == 0 then vim.api.nvim_win_call(win, function() restore_view(buf) end) end
     end
   end,
 })
