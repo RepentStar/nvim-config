@@ -48,6 +48,20 @@ local function runner_java()
   return vim.fn.shellescape(runtime.executable)
 end
 
+-- MATLAB -batch 会忽略交互式 pause，等待可见 figure 关闭后再退出。
+local function runner_matlab()
+  local stmt = ("run('%s')"):format(vim.fs.normalize(vim.fn.expand '%:p'):gsub("'", "''"))
+  local figures = "findall(groot, 'Type', 'figure', 'Visible', 'on')"
+  stmt = ('%s; nvim_runner_figures = %s; while ~isempty(nvim_runner_figures); waitfor(nvim_runner_figures(1)); nvim_runner_figures = %s; end'):format(
+    stmt,
+    figures,
+    figures
+  )
+  -- MATLAB 与 PowerShell 字符串都以双写单引号转义，逐层各转一次。
+  if is_win then return ("matlab -batch '%s' # $file"):format(stmt:gsub("'", "''")) end
+  return ('matlab -batch %s # $end'):format(vim.fn.shellescape(stmt))
+end
+
 local exe_suffix = is_win and '.exe' or ''
 
 -- PowerShell 对带空格的绝对路径需要 "& 'path'" 才会将其作为命令执行。
@@ -166,6 +180,9 @@ require('code_runner').setup {
 
     -- Java 11+ source-file mode（完整项目可由 jdtls 的 <leader>Jr 运行）
     java = runner_java,
+
+    -- MATLAB（整文件运行，冷启动进程，figure 窗口正常弹出）
+    matlab = runner_matlab,
 
     -- JS / TS
     javascript = 'node',

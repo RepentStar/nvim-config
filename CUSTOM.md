@@ -114,6 +114,7 @@ Windows Terminal 的默认快捷键，请使用其设置中配置的粘贴键。
 
 语言运行时按需安装即可：Java 需要 JDK 25+，JS/TS 需要 Node.js，Copilot 需要 Node.js 22.11+，
 npm 用于安装 JS/TS LSP 和 Prettier；Python、Go、Rust 分别需要其工具链。
+MATLAB 需要 R2019a+ 且 `matlab` 在 PATH 中，其 LSP 经 npm 安装。
 Notebook 的 `:JupyterSetup` 另需 `uv` 和 Python 3.10+。配置只会为检测到的
 工具链安装相关插件和 Mason 工具。
 
@@ -181,6 +182,30 @@ Quickfix 窗口由 `nvim-bqf` 增强预览和筛选；`vim-illuminate` 自动高
 `grd` 跳转定义，`grr` 查找引用，`grn` 重命名，`K` 查看悬浮文档。
 Copilot 单独提供 AI 建议，不负责这些语义功能。
 项目可通过 `jsconfig.json` / `tsconfig.json` 配置路径别名、文件范围等解析选项。
+
+## MATLAB
+
+PATH 中检测到 `matlab` 时启用 Tree-sitter 高亮和官方 `matlab-language-server`
+（补全、跳转、mlint 诊断，经 npm 安装，遥测关闭）；`installPath` 自动推导为
+`matlab` 可执行文件的上两级目录。跳转和补全依赖工作区索引，首次 attach
+需要等待索引和 MATLAB 后台进程启动。Windows 下已通过 `cmd_env` 把 8.3 短路径
+TEMP 展开为长路径，规避 libuv fs-event 在短路径上的断言崩溃。
+
+server 需要许可缓存 `~/.matlab/MWI/hosts/<主机名>/proxy_app_config.json`，
+缺失时 MATLAB 连接挂起且所有请求超时。本机 MATLAB 已激活时写入以下内容即可；
+MathWorks 账号或网络许可用户由 VS Code MATLAB 扩展的登录流程生成同位置缓存：
+
+```json
+{
+    "licensing": {
+        "type": "existing_license"
+    }
+}
+```
+
+`<Space>rr` / `<Space>rf` 用 `matlab -batch`（R2019a+）运行整文件，每次运行是独立进程。
+可见 figure 会保留到用户关闭全部窗口，纯输出脚本执行完成后直接退出；没有交互式 REPL，
+逐行/逐 cell 执行需要另配 Jupyter kernel。无 MATLAB 或未启用 npm 的机器跳过 LSP 和 parser 安装。
 
 ## 项目运行
 
@@ -257,7 +282,7 @@ vim.g.custom_toolchains = { go = false, rust = true }
 
 环境变量使用逗号分隔的 `+语言`/`-语言`；Lua 中显式的 `true`/`false` 优先级
 更高。未写出的语言仍保持自动判断。当前识别
-Lua、C/C++、Go、Java、Node/npm、Python、Rust 和 Shell。StyLua 始终安装，因为
+Lua、C/C++、Go、Java、MATLAB、Node/npm、Python、Rust 和 Shell。StyLua 始终安装，因为
 Neovim 配置本身使用 Lua。
 
 Python 格式化固定使用 Black，缺失或运行失败时会报告错误。

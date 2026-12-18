@@ -42,6 +42,22 @@ local ok, err = xpcall(function()
       assert((result.stdout:find('BUILD_OK', 1, true) ~= nil) == (code == 0), vim.inspect(result))
     end
   end
+  -- MATLAB：路径覆盖两层引号转义；定时关闭 figure，验证 runner 等到关闭后才继续。
+  vim.fn.writefile({
+    "disp('RUNNER_OK')",
+    'nvim_test_figure = figure;',
+    "nvim_test_timer = timer('StartDelay', 1, 'TimerFcn', @(~,~) close(nvim_test_figure));",
+    'start(nvim_test_timer);',
+  }, root .. '/hello.m')
+  vim.cmd.edit(root .. '/hello.m')
+  local matlab_command = options.filetype.matlab()
+  assert(matlab_command:find 'matlab %-batch' and matlab_command:find 'waitfor' and matlab_command:find '# %$file', matlab_command)
+  if vim.fn.executable 'matlab' == 1 then
+    local check = matlab_command:gsub("' # %$file$", ";assert(~isgraphics(nvim_test_figure));disp(''RUNNER_DONE'')' # $file")
+    assert(check ~= matlab_command, 'Failed to append the MATLAB post-wait assertion')
+    local result = vim.system({ 'pwsh', '-NoProfile', '-NonInteractive', '-Command', check }, { text = true }):wait(120000)
+    assert(result.code == 0 and result.stdout:find('RUNNER_OK', 1, true) and result.stdout:find('RUNNER_DONE', 1, true), vim.inspect(result))
+  end
   -- Simulate a machine without pwsh and verify the script runner follows the fallback.
   local executable = vim.fn.executable
   vim.fn.executable = function(name) return name == 'pwsh' and 0 or executable(name) end

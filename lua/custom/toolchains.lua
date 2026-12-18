@@ -66,9 +66,10 @@ local detectors = {
     local ok, runtime = pcall(require, 'custom.java')
     return ok and runtime.find_runtime(25) ~= nil
   end,
+  matlab = function() return has_any { 'matlab' } end,
 }
 
-M.names = { 'lua', 'c', 'go', 'java', 'node', 'npm', 'python', 'rust', 'shell' }
+M.names = { 'lua', 'c', 'go', 'java', 'matlab', 'node', 'npm', 'python', 'rust', 'shell' }
 
 ---Return whether a language toolchain is available on this computer.
 ---`vim.g.custom_toolchains` can force an entry on or off for remote or

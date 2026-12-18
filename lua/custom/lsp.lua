@@ -29,6 +29,30 @@ return function(servers)
   -- Copilot's language server only supplies AI suggestions.
   if toolchains.enabled 'npm' then servers.ts_ls = {} end
 
+  -- 官方 server 经 npm 分发；mlint 诊断需要本机 MATLAB。
+  -- installPath 取 PATH 中 matlab 可执行文件的上两级目录（<install>/bin/matlab）。
+  if toolchains.enabled 'matlab' and toolchains.enabled 'npm' then
+    local matlab = vim.fn.exepath 'matlab'
+    local install_path = matlab ~= '' and vim.fs.dirname(vim.fs.dirname(vim.fs.normalize(matlab))) or nil
+    -- Windows 的 TEMP 常是 8.3 短路径，libuv fs-event 在短路径上断言崩溃
+    -- （src/win/fs-event.c:72）。server 用 os.tmpdir() 建 watch 目录，需要长路径。
+    local cmd_env
+    if vim.fn.has 'win32' == 1 then
+      local temp = vim.env.TEMP and vim.uv.fs_realpath(vim.env.TEMP) or nil
+      if temp then cmd_env = { TEMP = temp, TMP = temp } end
+    end
+    servers.matlab_ls = {
+      cmd_env = cmd_env,
+      settings = {
+        MATLAB = {
+          indexWorkspace = true, -- 跳转/补全依赖工作区索引
+          installPath = install_path,
+          telemetry = false,
+        },
+      },
+    }
+  end
+
   -- Markdown: goto-definition on `[text](#anchor)` links, `gO` for the outline.
   servers.marksman = {}
 

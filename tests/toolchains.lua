@@ -46,6 +46,7 @@ local ok, err = xpcall(function()
 
   available.python, available.gcc, available.java = true, true, true
   available.node, available.npm, available.sh = true, true, true
+  available.matlab = true
   node_release = 'v22.10.0'
   toolchains.clear_cache()
   assert(not toolchains.copilot_supported(), 'Copilot must require Node.js 22.11+')
@@ -68,12 +69,22 @@ local ok, err = xpcall(function()
     assert(vim.tbl_contains(toolchains.debuggers(), name), 'Missing mapped debugger: ' .. name)
   end
 
-  vim.g.custom_toolchains = { c = false, go = false, java = false, node = false, npm = false, python = false, rust = false, shell = false }
+  assert(toolchains.enabled 'matlab')
+  package.loaded['custom.lsp'] = nil
+  package.loaded['custom.treesitter'] = nil
+  local matlab_servers = load_servers()
+  assert(matlab_servers.matlab_ls ~= nil, 'MATLAB + npm must enable matlab_ls')
+  assert(matlab_servers.matlab_ls.settings.MATLAB.installPath == '/test', 'installPath derives from matlab on PATH')
+  assert(vim.tbl_contains(require('custom.treesitter').parsers, 'matlab'), 'Missing MATLAB parser')
+
+  vim.g.custom_toolchains = { c = false, go = false, java = false, matlab = false, node = false, npm = false, python = false, rust = false, shell = false }
   package.loaded['custom.lsp'] = nil
   package.loaded['custom.formatting'] = nil
   package.loaded['custom.treesitter'] = nil
   local disabled_servers = load_servers()
-  assert(vim.deep_equal(vim.tbl_keys(disabled_servers), { 'lua_ls' }))
+  local disabled_names = vim.tbl_keys(disabled_servers)
+  table.sort(disabled_names)
+  assert(vim.deep_equal(disabled_names, { 'lua_ls', 'marksman' }))
   assert(vim.deep_equal(toolchains.tools(), { 'stylua' }))
   assert(#toolchains.debuggers() == 0)
   assert(not toolchains.dap_enabled())
@@ -99,6 +110,7 @@ local ok, err = xpcall(function()
   toolchains.clear_cache()
   package.loaded['custom.lsp'] = nil
   assert(load_servers().ts_ls == nil, 'Do not install npm-based servers without npm')
+  assert(load_servers().matlab_ls == nil, 'matlab-language-server also needs npm for installation')
   assert(toolchains.enabled 'node', 'Node remains usable without npm')
 end, debug.traceback)
 

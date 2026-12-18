@@ -29,6 +29,7 @@ local parsers_by_toolchain = {
   c = { 'c', 'cpp' },
   go = { 'go', 'gomod', 'gosum', 'gowork' },
   java = { 'java' },
+  matlab = { 'matlab' },
   node = { 'html', 'javascript' },
   python = { 'python' },
   rust = { 'rust' },
