@@ -51,8 +51,9 @@ vim.lsp.get_client_by_id = get_client
 vim.pack.add = function() end
 local runner_opts
 package.loaded.code_runner = { setup = function(opts) runner_opts = opts end }
+package.loaded.toggleterm = { setup = function() end }
 package.loaded['which-key'] = { add = function() end }
-require 'custom.plugins.runner'
+require('custom.plugins.runner').setup()
 assert(runner_opts.filetype.python():find(project_python, 1, true), 'Runner must use the current file environment')
 local runtime = require 'custom.notebook'
 vim.env.NVIM_JUPYTER_KERNEL_PYTHON = nil

@@ -16,6 +16,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for test in shell runner_posix options python_environment toolchains java_discovery; do
+          for test in shell runner_posix options python_environment toolchains java_discovery compiler navigation spell git debug notebook workspace telescope_lazy lazy_runner java_bootstrap; do
             nvim --headless -u NONE -i NONE -n -l "tests/$test.lua"
           done

@@ -5,11 +5,12 @@ vim.pack.add = function() end
 package.loaded.code_runner = { setup = function(opts) options = opts end }
 package.loaded['which-key'] = { add = function() end }
 package.loaded.toggleterm = {
+  setup = function() end,
   exec = function(command)
     executions, last_command = executions + 1, command
   end,
 }
-require 'custom.plugins.runner'
+require('custom.plugins.runner').setup()
 local root = vim.fn.tempname()
 local project, sibling = root .. '/project', root .. '/project-other'
 vim.fn.mkdir(project .. '/src', 'p')

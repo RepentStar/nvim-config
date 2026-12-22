@@ -142,23 +142,24 @@ local function initialize()
 
   if toolchains.enabled 'c' then
     vim.keymap.set('n', '<leader>rC', function()
-      local compiler = vim.fn.exepath 'g++'
-      if compiler == '' then
-        vim.notify('Cannot compile: g++ was not found', vim.log.levels.ERROR)
-        return
-      end
-
       if vim.bo.modified then vim.cmd.write() end
       local source = vim.api.nvim_buf_get_name(0)
       if source == '' then return end
 
       local output = vim.fn.fnamemodify(source, ':r') .. (is_win and '.exe' or '')
-      vim.system({ compiler, '-g', '-Wall', '-std=c++17', '-o', output, source }, { text = true }, function(result)
+      local command = require('custom.compiler').command('cpp', source, output, true)
+      if not command then
+        vim.notify('Cannot compile: no C++ compiler was found', vim.log.levels.ERROR)
+        return
+      end
+      vim.system(command, { text = true }, function(result)
         vim.schedule(function()
           if result.code == 0 then
             vim.notify('Built ' .. output)
           else
-            vim.notify(vim.trim(result.stderr or 'g++ failed'), vim.log.levels.ERROR)
+            -- MSVC normally reports compiler errors on stdout.
+            local diagnostics = vim.trim((result.stderr or '') .. '\n' .. (result.stdout or ''))
+            vim.notify(diagnostics ~= '' and diagnostics or 'C++ compilation failed', vim.log.levels.ERROR)
           end
         end)
       end)

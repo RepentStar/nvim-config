@@ -48,7 +48,7 @@ end
 local detectors = {
   -- Neovim itself provides the Lua runtime needed to edit this configuration.
   lua = function() return true end,
-  c = function() return has_any { 'gcc', 'clang', 'cc', 'cl' } end,
+  c = function() return has_any { 'gcc', 'g++', 'clang', 'clang++', 'cc', 'cl' } end,
   go = function() return has_any { 'go' } end,
   node = function() return has_any { 'node' } end,
   npm = function() return has_any { 'node' } and has_any { 'npm' } end,
@@ -143,11 +143,13 @@ function M.debuggers()
 end
 
 ---@return string[]
+function M.java_tools() return { 'java-debug-adapter', 'java-test', 'jdtls' } end
+
 function M.tools()
   local result = { 'stylua' }
   if M.enabled 'python' then result[#result + 1] = 'black' end
   if M.enabled 'c' then result[#result + 1] = 'clang-format' end
-  if M.enabled 'java' then vim.list_extend(result, { 'java-debug-adapter', 'java-test', 'jdtls' }) end
+  if M.enabled 'java' then vim.list_extend(result, M.java_tools()) end
   if M.enabled 'npm' then vim.list_extend(result, { 'markdownlint', 'prettier' }) end
   if M.enabled 'shell' then result[#result + 1] = 'shfmt' end
   return result

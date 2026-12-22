@@ -1,0 +1,31 @@
+return {
+  delay = 0,
+  icons = { mappings = vim.g.have_nerd_font },
+  triggers = {
+    -- Explicit triggers expose built-in prefixes without shadowing their mappings.
+    { '<auto>', mode = 'nixsotc' },
+    { '<C-w>', mode = { 'n', 'x' } },
+    { 'g', mode = { 'n', 'x' } },
+    { 'z', mode = { 'n', 'x' } },
+    { '[', mode = 'n' },
+    { ']', mode = 'n' },
+    { 'a', mode = { 'x', 'o' } },
+    { 'i', mode = { 'x', 'o' } },
+    { 's', mode = { 'n', 'x' } },
+  },
+  spec = {
+    { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
+    { '<leader>t', group = '[T]oggle' },
+    { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
+    { '<leader>d', group = '[D]ebug', mode = { 'n' } },
+    { 'gr', group = 'LSP Actions', mode = { 'n' } },
+    { 's', group = 'surround', mode = { 'n', 'x' } },
+    { 'sa', desc = 'Add surrounding', mode = { 'n', 'x' } },
+    { 'sd', desc = 'Delete surrounding' },
+    { 'sr', desc = 'Replace surrounding' },
+    { 'sf', desc = 'Find right' },
+    { 'sF', desc = 'Find left' },
+    { 'sh', desc = 'Highlight' },
+    { 'sn', desc = 'Update n_lines' },
+  },
+}

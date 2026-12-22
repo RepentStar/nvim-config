@@ -8,6 +8,17 @@ local M = {}
 ---@return string
 function M.gh(repo) return 'https://github.com/' .. repo end
 
+-- Replay a lazy command with its original escaping. A count is a single address.
+function M.forward_command(opts)
+  local address = ''
+  if opts.range == 1 then
+    address = tostring(opts.line2)
+  elseif opts.range == 2 then
+    address = opts.line1 .. ',' .. opts.line2
+  end
+  vim.api.nvim_command(address .. opts.name .. (opts.bang and '!' or '') .. ' ' .. opts.args)
+end
+
 function M.buffer_dir(buf)
   local name = vim.api.nvim_buf_get_name(buf or 0)
   return name ~= '' and vim.fs.dirname(name) or vim.fn.getcwd()

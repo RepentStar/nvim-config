@@ -76,26 +76,36 @@ vim.opt.rtp:append(base .. 'blink.cmp')
 local completion = require 'custom.completion'
 local tab = completion.keymap['<Tab>'] or require('blink.cmp.keymap.presets').get(completion.keymap.preset)['<Tab>']
 assert(vim.tbl_contains(tab, 'snippet_forward'))
+assert(vim.tbl_contains(completion.sources.default, 'buffer'))
+assert(completion.fuzzy.implementation == 'prefer_rust_with_warning')
 local paths = vim.api.nvim_get_runtime_file('', true)
-local initialized = 0
-local servers = require 'custom.lsp' {
-  lua_ls = {
-    on_init = function(client)
-      initialized = initialized + 1
-      client.config.settings = { Lua = { workspace = { library = vim.deepcopy(paths) } } }
-    end,
-  },
+local toolchains = vim.g.custom_toolchains
+vim.g.custom_toolchains = { python = true }
+local servers = require 'custom.lsp' { lua_ls = {} }
+vim.g.custom_toolchains = toolchains
+local client = {
+  config = {},
+  server_capabilities = {},
+  workspace_folders = { { name = vim.fn.stdpath 'config' } },
 }
-local client = { config = {}, server_capabilities = {} }
 servers.lua_ls.on_init(client)
-servers.lua_ls.on_init { config = {}, server_capabilities = {}, workspace_folders = {} }
-assert(initialized == 2, 'Personal LSP settings must preserve the upstream on_init callback')
+assert(client.server_capabilities.documentFormattingProvider == false)
 for _, path in ipairs(paths) do
   assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Lost runtime: ' .. path)
 end
 for _, path in ipairs { '${3rd}/luv/library', '${3rd}/busted/library' } do
   assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Missing personal library: ' .. path)
 end
+local project = {
+  config = { settings = { Lua = { workspace = { library = { 'project-library' } } } } },
+  server_capabilities = {},
+  root_dir = vim.fn.tempname(),
+}
+servers.lua_ls.on_init(project)
+assert(vim.deep_equal(project.config.settings.Lua.workspace.library, { 'project-library' }))
+assert(project.config.settings.Lua.runtime == nil, 'Ordinary projects must keep their own LuaLS runtime')
+assert(project.server_capabilities.documentFormattingProvider == false)
+assert(servers.basedpyright.settings.basedpyright.analysis.diagnosticMode == 'workspace')
 
 local target = vim.api.nvim_create_buf(true, false)
 vim.bo[target].filetype = 'lua'
@@ -136,7 +146,7 @@ assert(starts == 2, 'Stale parser callback attached')
 vim.pack.add = function() end
 local terminal_opts
 package.loaded.toggleterm = { setup = function(opts) terminal_opts = opts end }
-require 'custom.plugins.terminal'
+require('custom.plugins.terminal').setup()
 assert(terminal_opts.open_mapping == nil)
 local closed, native_closed = false, false
 package.loaded['toggleterm.terminal'] = {
@@ -146,10 +156,14 @@ package.loaded['toggleterm.terminal'] = {
   end,
 }
 local runner_opts
-package.loaded.code_runner = { setup = function(opts) runner_opts = opts end }
+package.loaded.code_runner = {
+  setup = function(opts)
+    runner_opts = opts
+    vim.api.nvim_create_user_command('RunClose', function() native_closed = true end, {})
+  end,
+}
 package.loaded['which-key'] = { add = function() end }
-vim.api.nvim_create_user_command('RunClose', function() native_closed = true end, {})
-require 'custom.plugins.runner'
+require('custom.plugins.runner').setup()
 
 local save_targets = { vim.fn.tempname() .. '.lua', vim.fn.tempname() .. '.lua' }
 local save_buffers = {}

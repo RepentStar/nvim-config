@@ -2,6 +2,8 @@
 
 local map = vim.keymap.set
 
+map('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic location list' })
+
 -- Restrict search match starts to the last visual selection.
 map('x', '<leader>/', '<Esc>/\\%V', { desc = 'Search forward in selection' })
 map('x', '<leader>?', '<Esc>?\\%V', { desc = 'Search backward in selection' })
@@ -9,9 +11,7 @@ map('x', '<leader>?', '<Esc>?\\%V', { desc = 'Search backward in selection' })
 -- Route :q and :q! through :Q, while leaving longer commands like :qall alone.
 vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q' : 'q']]
 
-vim.api.nvim_create_user_command('Q', function(opts)
-  vim.cmd.quit { bang = opts.bang }
-end, {
+vim.api.nvim_create_user_command('Q', function(opts) vim.cmd.quit { bang = opts.bang } end, {
   bang = true,
   desc = 'Close the current window, or quit when it is the last window',
 })

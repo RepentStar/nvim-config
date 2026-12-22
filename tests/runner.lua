@@ -16,7 +16,7 @@ vim.env.TEMP = root
 local ok, err = xpcall(function()
   require('custom.platform.shell').setup()
   require 'custom.plugins.terminal'
-  require 'custom.plugins.runner'
+  require('custom.plugins.runner').setup()
   assert(options.filetype.ps1 == vim.o.shell .. ' -NoProfile -File')
   assert(options.filetype.java() == [[& "C:\jdk path\bin\java.exe"]])
   local source = root .. '/hello.c'
@@ -65,7 +65,7 @@ local ok, err = xpcall(function()
   package.loaded['custom.plugins.runner'] = nil
   require('custom.platform.shell').setup()
   require 'custom.plugins.terminal'
-  require 'custom.plugins.runner'
+  require('custom.plugins.runner').setup()
   vim.fn.executable = executable
   assert(vim.o.shell == 'powershell')
   assert(options.filetype.ps1 == 'powershell -NoProfile -File')

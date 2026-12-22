@@ -25,6 +25,7 @@ vim.pack.add = function() end
 package.loaded.quarto = { setup = function() end, activate = function() end }
 package.loaded['quarto.runner'] = { run_cell = function() end, run_range = function() end, run_all = function() end }
 package.loaded['which-key'] = { add = function() end }
+package.loaded['custom.plugins.markdown'] = { setup = function() end }
 
 local real_conversion = vim.env.NVIM_TEST_REAL_JUPYTEXT == '1'
 local jupyter_data

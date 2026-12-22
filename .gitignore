@@ -3,7 +3,7 @@ test.sh
 .luarc.json
 nvim
 
-spell/
+/spell/*.spl
 
 .DS_Store
 /.codewhale

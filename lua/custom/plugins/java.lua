@@ -2,11 +2,10 @@
 
 local gh = require('custom.util').gh
 local java_runtime = require 'custom.java'
+local toolchains = require 'custom.toolchains'
 -- Current jdtls/Eclipse bundles require JavaSE 25 even though the launcher
 -- still accepts Java 21. Project source/target versions are independent.
 local jdtls_minimum = 25
-
-vim.pack.add { gh 'mfussenegger/nvim-jdtls' }
 
 local mason_packages = vim.fs.joinpath(vim.fn.stdpath 'data', 'mason', 'packages')
 local root_markers = {
@@ -135,23 +134,28 @@ end
 
 local function java_setup()
   if vim.fn.executable 'jdtls' ~= 1 or #extension_bundles() < 2 then
-    local ok = pcall(vim.cmd.MasonToolsInstall)
+    local ok, err = pcall(function() vim.cmd.MasonInstall { args = toolchains.java_tools() } end)
     if ok then
       vim.notify('正在安装 Java 工具；完成后请重开 Java 文件', vim.log.levels.INFO)
     else
-      vim.notify(':MasonToolsInstall 不可用，请检查 Mason 配置', vim.log.levels.ERROR)
+      vim.notify(':MasonInstall 不可用，请检查 Mason 配置：' .. tostring(err), vim.log.levels.ERROR)
     end
   end
   if not java_runtime.find_runtime(jdtls_minimum) then vim.notify(missing_runtime_message(jdtls_minimum), vim.log.levels.WARN, { title = 'JavaSetup' }) end
   java_health()
 end
 
-vim.api.nvim_create_user_command('JavaHealth', function()
+local function refresh_java()
   java_runtime.clear_cache()
+  toolchains.clear_cache()
+end
+
+vim.api.nvim_create_user_command('JavaHealth', function()
+  refresh_java()
   java_health()
 end, { desc = 'Check Java/JDTLS runtime and extensions' })
 vim.api.nvim_create_user_command('JavaSetup', function()
-  java_runtime.clear_cache()
+  refresh_java()
   java_setup()
 end, { desc = 'Install/check the tools required for Java development' })
 
@@ -160,6 +164,7 @@ local function run_source_file()
     vim.notify(missing_runtime_message(11), vim.log.levels.ERROR, { title = 'Java' })
     return
   end
+  require('custom.plugins.runner').setup()
   vim.cmd.RunFile()
 end
 
@@ -219,6 +224,7 @@ local function setup_java(buf, runtimes)
       if next(client.attached_buffers) == nil then client:stop() end
     end
   end
+  vim.pack.add { gh 'mfussenegger/nvim-jdtls' }
   local jdtls = require 'jdtls'
   local config = {
     name = 'jdtls',
@@ -297,6 +303,7 @@ local function start_java(args)
   local buf = args.buf
   if vim.bo[buf].filetype ~= 'java' then return end
   if #vim.lsp.get_clients { bufnr = buf, name = 'jdtls' } == 0 then setup_fallback_maps(buf) end
+  if not toolchains.enabled 'java' then return end
   if vim.fn.executable 'jdtls' ~= 1 then
     setup_java(buf, {})
     return

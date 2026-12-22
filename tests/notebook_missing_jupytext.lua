@@ -17,6 +17,7 @@ package.loaded.jupytext = { setup = function() setup_called = true end }
 package.loaded.quarto = { setup = function() end, activate = function() end }
 package.loaded['quarto.runner'] = { run_cell = function() end, run_range = function() end, run_all = function() end }
 package.loaded['which-key'] = { add = function() end }
+package.loaded['custom.plugins.markdown'] = { setup = function() end }
 vim.notify = function(message, level) table.insert(notifications, { message = message, level = level }) end
 
 local original_exepath = vim.fn.exepath

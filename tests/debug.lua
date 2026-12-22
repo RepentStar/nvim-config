@@ -1,7 +1,7 @@
 -- nvim --headless -u NONE -i NONE -n -l tests/debug.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.g.mapleader = ' '
-vim.g.custom_toolchains = { c = false, go = false, java = false, node = false, npm = false, python = true, rust = false, shell = false }
+vim.g.custom_toolchains = { c = true, go = false, java = false, node = false, npm = false, python = true, rust = false, shell = false }
 
 local packs = {}
 vim.pack.add = function(specs) packs[#packs + 1] = specs end
@@ -51,5 +51,20 @@ assert(#packs == 2, 'Full DAP plugins should load on first use')
 assert(loaded_ui and toggled, 'First use must initialize DAP UI and invoke the original mapping')
 debug.setup()
 assert(#packs == 2, 'Repeated initialization must not reinstall or reconfigure DAP')
+
+vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.cpp')
+package.loaded['custom.compiler'] = { command = function() return { 'cl.exe' } end }
+local build = vim.fn.maparg('<leader>rC', 'n', false, true).callback
+local function failed_build(stderr, stdout)
+  local message
+  vim.notify = function(text) message = text end
+  vim.system = function(_, _, callback) callback { code = 1, stderr = stderr, stdout = stdout } end
+  build()
+  assert(vim.wait(1000, function() return message ~= nil end))
+  return message
+end
+assert(failed_build('', 'error C2065\n') == 'error C2065')
+assert(failed_build('error', 'details') == 'error\ndetails')
+assert(failed_build(' ', '\n') == 'C++ compilation failed')
 
 print 'lazy DAP tests passed'

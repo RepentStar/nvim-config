@@ -3,9 +3,12 @@
 local gh = require('custom.util').gh
 local get_python_path = require('custom.util').get_python_path
 local java_runtime = require 'custom.java'
+local compiler = require 'custom.compiler'
 local is_win = vim.fn.has 'win32' == 1
 
-vim.pack.add { gh 'CRAG666/code_runner.nvim' }
+local M = {}
+local initialized = false
+local command_names = { 'RunCode', 'RunFile', 'RunProject', 'RunClose', 'CRFiletype', 'CRProjects' }
 
 local function save_buffer(buf)
   if vim.bo[buf].modified then vim.api.nvim_buf_call(buf, function() vim.cmd.write() end) end
@@ -68,38 +71,34 @@ local exe_suffix = is_win and '.exe' or ''
 -- 编译后的文件也可能位于含空格的 TEMP 目录，故 C/C++/Rust 一并处理。
 local function ps_quote(value) return "'" .. value:gsub("'", "''") .. "'" end
 
-local function runner_compiled(compiler, flags)
+local function runner_compiled(language)
   return function()
     local file = vim.fn.expand '%:p'
     local dir = vim.fn.fnamemodify(file, ':h')
     -- Respect TMPDIR/TEMP and avoid collisions between projects with the same
     -- source filename. Neovim removes its temporary directory on exit.
     local output = vim.fn.tempname() .. exe_suffix
-    local extra = flags ~= '' and (' ' .. flags) or ''
-
-    if not is_win then
-      -- Quote complete paths, including the temporary executable. The marker
-      -- stops code_runner from appending the source file as a program argument.
-      return ('cd %s && %s %s%s -o %s && %s # $end'):format(
-        vim.fn.shellescape(dir),
-        vim.fn.shellescape(compiler),
-        vim.fn.shellescape(file),
-        extra,
-        vim.fn.shellescape(output),
-        vim.fn.shellescape(output)
-      )
+    local command
+    if language == 'rust' then
+      command = { 'rustc', file, '--crate-name', 'nvim_runner', '-o', output }
+    else
+      command = compiler.command(language, file, output, false)
+      if not command then error('No C/C++ compiler found for ' .. language) end
     end
 
-    -- code_runner 会给不含变量的命令自动追加源文件参数。将 $file 放入
-    -- PowerShell 注释可阻止该行为，同时不把源文件误传给编译后的程序。
-    return ('Set-Location -LiteralPath %s -ErrorAction Stop; & %s %s%s -o %s; if ($LASTEXITCODE -eq 0) { & %s } # $file'):format(
-      ps_quote(dir),
-      ps_quote(compiler),
-      ps_quote(file),
-      extra,
-      ps_quote(output),
-      ps_quote(output)
-    )
+    local quote = is_win and ps_quote or vim.fn.shellescape
+    local rendered = { quote(command[1]) }
+    for index = 2, #command do
+      rendered[#rendered + 1] = quote(command[index])
+    end
+    local compile = table.concat(rendered, ' ')
+
+    if not is_win then
+      -- The marker stops code_runner from appending the source file as an argument.
+      return ('cd %s && %s && %s # $end'):format(quote(dir), compile, quote(output))
+    end
+
+    return ('Set-Location -LiteralPath %s -ErrorAction Stop; & %s; if ($LASTEXITCODE -eq 0) { & %s } # $file'):format(ps_quote(dir), compile, ps_quote(output))
   end
 end
 
@@ -146,71 +145,82 @@ local function run_project()
   return true
 end
 
-require('code_runner').setup {
-  mode = 'toggleterm',
-  focus = true,
-  startinsert = true,
-  term = {
-    position = 'bot',
-    size = 15,
-  },
-  float = {
-    border = 'curved', -- 与 toggleterm float_opts 风格一致
-  },
-  before_run_filetype = save_current,
-  filetype = {
-    -- Python：走 venv
-    python = runner_python,
+function M.setup()
+  if initialized then return end
+  require('custom.plugins.terminal').setup()
+  for _, name in ipairs(command_names) do
+    pcall(vim.api.nvim_del_user_command, name)
+  end
+  vim.pack.add { gh 'CRAG666/code_runner.nvim' }
 
-    -- Lua（配置/小脚本）
-    lua = 'nvim -l',
+  require('code_runner').setup {
+    mode = 'toggleterm',
+    focus = true,
+    startinsert = true,
+    term = {
+      position = 'bot',
+      size = 15,
+    },
+    float = {
+      border = 'curved', -- 与 toggleterm float_opts 风格一致
+    },
+    before_run_filetype = save_current,
+    filetype = {
+      -- Python：走 venv
+      python = runner_python,
 
-    -- Shell
-    sh = 'bash',
-    bash = 'bash',
-    zsh = 'zsh',
-    ps1 = is_win and (vim.o.shell .. ' -NoProfile -File') or 'pwsh -File',
+      -- Lua（配置/小脚本）
+      lua = 'nvim -l',
 
-    -- C / C++（单文件）
-    c = runner_compiled('gcc', ''),
-    cpp = runner_compiled('g++', '-std=c++17 -O2'),
+      -- Shell
+      sh = 'bash',
+      bash = 'bash',
+      zsh = 'zsh',
+      ps1 = is_win and (vim.o.shell .. ' -NoProfile -File') or 'pwsh -File',
 
-    -- Go
-    go = 'go run',
+      -- C / C++（单文件）
+      c = runner_compiled 'c',
+      cpp = runner_compiled 'cpp',
 
-    -- Java 11+ source-file mode（完整项目可由 jdtls 的 <leader>Jr 运行）
-    java = runner_java,
+      -- Go
+      go = 'go run',
 
-    -- MATLAB（整文件运行，冷启动进程，figure 窗口正常弹出）
-    matlab = runner_matlab,
+      -- Java 11+ source-file mode（完整项目可由 jdtls 的 <leader>Jr 运行）
+      java = runner_java,
 
-    -- JS / TS
-    javascript = 'node',
-    typescript = 'npx tsx', -- 或 deno run / ts-node，按你环境改
+      -- MATLAB（整文件运行，冷启动进程，figure 窗口正常弹出）
+      matlab = runner_matlab,
 
-    -- Rust 单文件
-    rust = runner_compiled('rustc', '--crate-name nvim_runner'),
-  },
+      -- JS / TS
+      javascript = 'node',
+      typescript = 'npx tsx', -- 或 deno run / ts-node，按你环境改
 
-  -- 项目级：路径用 Lua pattern，目录末尾写 /.- ；- . 等要 % 转义
-  project = {
-    -- 示例：某个 ML 项目用 uv run
-    -- [ [[D:/work/my%-train/.-]] ] = {
-    --   name = 'train',
-    --   description = 'uv run train',
-    --   command = 'uv run python train.py',
-    -- },
-    -- 示例：CMake 构建目录
-    -- [ [[~/proj/foo/.-]] ] = {
-    --   name = 'foo-build',
-    --   command = 'cmake --build build && ./build/main',
-    -- },
-  },
-}
+      -- Rust 单文件
+      rust = runner_compiled 'rust',
+    },
+
+    -- 项目级：路径用 Lua pattern，目录末尾写 /.- ；- . 等要 % 转义
+    project = {
+      -- 示例：某个 ML 项目用 uv run
+      -- [ [[D:/work/my%-train/.-]] ] = {
+      --   name = 'train',
+      --   description = 'uv run train',
+      --   command = 'uv run python train.py',
+      -- },
+      -- 示例：CMake 构建目录
+      -- [ [[~/proj/foo/.-]] ] = {
+      --   name = 'foo-build',
+      --   command = 'cmake --build build && ./build/main',
+      -- },
+    },
+  }
+  initialized = true
+end
 
 -- 键位：leader=Space，与 which-key 的 <leader>r 分组对齐
 -- 注意：不要占用已有的 <leader>t*（终端）和 LSP gr*
 vim.keymap.set('n', '<leader>rr', function()
+  M.setup()
   if run_project() then return end
   if vim.bo.filetype == 'java' then
     save_current()
@@ -223,12 +233,23 @@ vim.keymap.set('n', '<leader>rr', function()
 end, { desc = '[R]un code (project/file)' })
 vim.keymap.set('n', '<leader>rf', '<cmd>RunFile<CR>', { desc = '[R]un [F]ile' })
 vim.keymap.set('n', '<leader>rp', function()
+  M.setup()
   if not run_project() then vim.notify('未找到项目标志文件或 .nvim-run.json', vim.log.levels.WARN) end
 end, { desc = '[R]un [P]roject' })
 vim.keymap.set('n', '<leader>rc', function()
+  M.setup()
   local terminal = require('toggleterm.terminal').get(1)
   if terminal and terminal:is_open() then terminal:close() end
   vim.cmd.RunClose()
 end, { desc = '[R]un [C]lose' })
 vim.keymap.set('n', '<leader>rF', '<cmd>RunFile float<CR>', { desc = '[R]un file [F]loat' })
 vim.keymap.set('n', '<leader>rt', '<cmd>RunFile tab<CR>', { desc = '[R]un file [T]ab' })
+
+for _, name in ipairs(command_names) do
+  vim.api.nvim_create_user_command(name, function(opts)
+    M.setup()
+    vim.cmd { cmd = name, args = opts.fargs }
+  end, { nargs = '*', force = true, desc = name .. ' (lazy)' })
+end
+
+return M

@@ -14,18 +14,20 @@ External Requirements:
 - [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/blob/master/crates/cli/README.md#installation)
 - Clipboard tool (xclip/xsel/win32yank or other depending on the platform)
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
-    - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
+  - if you have it set `vim.g.have_nerd_font` in `init.lua` to true
 - Language Setup:
-    - Java 开发需要 JDK 25 或更新版本来启动 `jdtls`（项目本身仍可使用 JDK 8+）
-    - If you want to write Typescript, you need `npm`
-    - If you want to write Golang, you will need `go`
-    - etc.
+  - Java 开发需要 JDK 25 或更新版本来启动 `jdtls`（项目本身仍可使用 JDK 8+）
+  - If you want to write Typescript, you need `npm`
+  - If you want to write Golang, you will need `go`
+  - etc.
 
 Windows（CMD）：
 
 ```cmd
 git clone https://github.com/RepentStar/nvim-config.git "%localappdata%\nvim"
 ```
+
+在 pwsh 7 的用户 profile 中设置 `$env:LANG = 'zh_CN.UTF-8'`，并清除继承的 `LC_ALL`、`LC_CTYPE`，让 Neovim 在 Windows 上获得 UTF-8 locale。修改后重开 pwsh，用 `:lua print(vim.v.ctype)` 验证，预期输出 `zh_CN.UTF-8`。
 
 Linux：
 
@@ -130,17 +132,19 @@ Fcitx/IBus 保持系统自身的输入法行为。
 
 ## 配置结构与编写规范
 
-| 路径 | 职责 |
-| --- | --- |
-| `init.lua` | 保留 Kickstart 主体和现有 `custom` 挂载点；注释与通用实现跟随上游 |
-| `lua/kickstart/` | 保存上游示例模块；个人功能放入 `custom` |
-| `lua/custom/init.lua` | 个人配置入口，显式控制插件顺序和工具链条件 |
-| `lua/custom/{options,keymaps,autocmds}.lua` | 基础选项、通用键位和自动命令，先于个人插件加载 |
-| `lua/custom/{toolchains,lsp,completion,formatting,treesitter}.lua` | 工具链探测及传给上游挂载点的配置数据 |
-| `lua/custom/plugins/` | 每个文件负责一个功能域，集中保存插件声明、设置、键位和自动命令 |
-| `lua/custom/platform/` | Windows、POSIX、Shell 和输入法等平台分支 |
-| `tests/` | 配置回归与集成测试；复杂行为和环境分支需要对应覆盖 |
-| `nvim-pack-lock.json` | 固定插件提交，更新插件后随配置一起提交 |
+| 路径                                                               | 职责                                                              |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| `init.lua`                                                         | 保留 Kickstart 主体和现有 `custom` 挂载点；注释与通用实现跟随上游 |
+| `lua/kickstart/`                                                   | 保存上游示例模块；个人功能放入 `custom`                           |
+| `lua/custom/init.lua`                                              | 个人配置入口，显式控制插件顺序和工具链条件                        |
+| `lua/custom/{options,keymaps,autocmds}.lua`                        | 基础选项、通用键位和自动命令，先于个人插件加载                    |
+| `lua/custom/{toolchains,lsp,completion,formatting,treesitter}.lua` | 工具链探测及传给上游挂载点的配置数据                              |
+| `lua/custom/{gitsigns,which_key,lsp_attach}.lua`                   | 上游插件与 LSP 事件的个人配置，替代 `init.lua` 中的内联实现       |
+| `lua/custom/plugins/`                                              | 每个文件负责一个功能域，集中保存插件声明、设置、键位和自动命令    |
+| `lua/custom/plugins/kickstart.lua`                                 | 上游可选示例和 friendly-snippets 的统一入口                       |
+| `lua/custom/platform/`                                             | Windows、POSIX、Shell 和输入法等平台分支                          |
+| `tests/`                                                           | 配置回归与集成测试；复杂行为和环境分支需要对应覆盖                |
+| `nvim-pack-lock.json`                                              | 固定插件提交，更新插件后随配置一起提交                            |
 
 后续配置遵循以下规则：
 
@@ -156,21 +160,66 @@ nvim --headless -i NONE -n -c "luafile tests/lsp_events.lua" -c "qa!"
 stylua --check .
 ```
 
+Windows 的外部终端没有全局 StyLua 时，可运行
+`& "$env:LOCALAPPDATA\nvim-data\mason\bin\stylua.cmd" --check .`。
+
+### 合并上游 Kickstart
+
+```sh
+git fetch upstream
+git merge upstream/master
+```
+
+`init.lua` 中的个人行为集中在固定挂载点：早期 bootstrap、gitsigns、which-key、Telescope、
+LspAttach、LSP 服务器与 Mason 工具、Conform、blink.cmp、Treesitter，以及末尾的 `require 'custom'`。
+合并时采用上游的注释和通用实现，同时保留这些 `custom` 调用。各挂载点的具体行为在对应模块中审查，
+发生冲突时也以相关模块为检查入口。完成合并后运行完整测试集与 StyLua 检查。
+
 ## Git diff 与导航
 
 Diffview、Quickfix 预览、Treesitter 上下文和引用高亮通过 `vim.pack` 安装并启用。
 
-| 快捷键 | 功能 |
-| --- | --- |
+| 快捷键      | 功能                   |
+| ----------- | ---------------------- |
 | `<Space>gd` | 打开当前 Git diff 视图 |
-| `<Space>gh` | 查看当前文件历史 |
-| `<Space>gH` | 查看仓库提交历史 |
-| `<Space>gq` | 关闭 Diffview |
+| `<Space>gh` | 查看当前文件历史       |
+| `<Space>gH` | 查看仓库提交历史       |
+| `<Space>gq` | 关闭 Diffview          |
 | `<Space>tC` | 切换代码上下文固定显示 |
-| `<Space>ti` | 切换引用高亮 |
+| `<Space>ti` | 切换引用高亮           |
 
 Quickfix 窗口由 `nvim-bqf` 增强预览和筛选；`vim-illuminate` 自动高亮光标下符号的其他引用。
 引用高亮使用 LSP 和正则匹配，停留 250 ms 后显示；Alt+n / Alt+p 跳转到下一处 / 上一处引用。
+
+## 日常导航与会话
+
+| 快捷键                                  | 功能                                   |
+| --------------------------------------- | -------------------------------------- |
+| `<Space>y` / `<Space>Y`                 | 在当前文件位置 / 当前工作目录打开 Yazi |
+| `<Space>sv`                             | 按访问频率和最近访问选择文件           |
+| `<Space>st`                             | 搜索 TODO 注释                         |
+| `[b` / `]b`                             | 上一个 / 下一个 buffer                 |
+| `<Space>bd` / `<Space>bD`               | 关闭 / 强制关闭当前 buffer             |
+| `<Space>bo`                             | 关闭其他已列出的 buffer，保留窗口布局  |
+| `<Space>ws` / `<Space>wr` / `<Space>wd` | 保存 / 读取 / 删除全局命名会话         |
+| `<Space>tu`                             | 切换 UndoTree                          |
+| `<Space>tS`                             | 切换当前窗口的拼写检查                 |
+
+Yazi 使用 `mikavilpas/yazi.nvim`，需要 `yazi` 在 PATH 中；目录打开仍由 Neo-tree 处理。
+UndoTree 使用 `mbbill/undotree`。两者都在首次调用时加载，Windows 下可用 `:checkhealth yazi`
+检查 Yazi 环境。
+
+会话由 `mini.sessions` 保存在 `stdpath('data')/session`，不生成项目目录中的 `Session.vim`。
+读取会话前会检查未保存的 listed buffers，退出或切换会话时自动更新当前会话。`mini.visits`
+负责持久化访问记录。
+
+拼写检查默认关闭，`<Space>tS` 切换当前窗口的检查状态；启用后使用 `en_us,cjk`。
+`zg` 把单词写入 `spell/en.utf-8.add`，该文件随 Git 同步。启动时若本机 `.spl` 文件缺失或比词表旧，会自动重新编译。
+
+## 补全
+
+Blink 使用 LSP、路径、LuaSnip 和当前可见 buffer 的单词作为补全源，Rust fuzzy 保持不变。
+LuaSnip 通过 `friendly-snippets` 加载预置片段。Tab 确认和命令行上下键行为保持原样。
 
 ## JavaScript / TypeScript
 
@@ -197,9 +246,9 @@ MathWorks 账号或网络许可用户由 VS Code MATLAB 扩展的登录流程生
 
 ```json
 {
-    "licensing": {
-        "type": "existing_license"
-    }
+  "licensing": {
+    "type": "existing_license"
+  }
 }
 ```
 
@@ -213,6 +262,8 @@ MathWorks 账号或网络许可用户由 VS Code MATLAB 扩展的登录流程生
 内置编译命令兼容两者，编译失败时不会运行旧的可执行文件。
 Linux 使用 POSIX Shell；C/C++/Rust 单文件编译支持含空格、单引号等字符的路径，
 每次运行使用独立的临时可执行文件，遵循系统 `TMPDIR`，退出 Neovim 时清理。
+C 编译器按 `gcc → clang → cl` 选择，C++ 按 `g++ → clang++ → cl` 选择；MSVC 使用独立参数，
+调试编译与运行器共用同一套选择逻辑。
 `<Space>rr` 会优先识别并运行项目；无法识别项目时，才会运行当前文件。`<Space>rp` 则只运行项目。
 
 单文件运行只保存当前文件；项目运行只保存项目根目录内已修改的普通文件。
@@ -229,7 +280,7 @@ Linux 使用 POSIX Shell；C/C++/Rust 单文件编译支持含空格、单引号
 
 ```json
 {
-    "command": "cmake -S . -B build && cmake --build build && & .\\build\\my_app.exe"
+  "command": "cmake -S . -B build && cmake --build build && & .\\build\\my_app.exe"
 }
 ```
 
@@ -237,7 +288,7 @@ Rust 发布版示例：
 
 ```json
 {
-    "command": "cargo run --release"
+  "command": "cargo run --release"
 }
 ```
 
@@ -249,7 +300,7 @@ Linux 的 CMake 构建并运行示例：
 
 ```json
 {
-    "command": "cmake -S . -B build && cmake --build build && ./build/my_app"
+  "command": "cmake -S . -B build && cmake --build build && ./build/my_app"
 }
 ```
 
@@ -291,9 +342,14 @@ Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt
 普通 Python 文件的运行和调试从当前文件目录寻找环境，与 LSP 一样优先使用
 已激活环境，再查找项目虚拟环境。Notebook 默认使用全局 Python，规则见下文。
 
-粘贴格式化只记录改动行，超过 5000 行或 1 MiB 的缓冲区自动跳过。
+粘贴格式化只记录改动行，超过 5000 行或 1 MiB 的缓冲区自动跳过。相同阈值也控制
+Treesitter 高亮、parser 自动安装、treesitter-context 和 Markdown 保存前的盘古排版。
 已有内容的 Python 文件在保存时由 Black 格式化；仅向空 Python 缓冲区粘贴时
-自动运行 Black。Markdown 保存时继续执行盘古排版。
+自动运行 Black。
+
+Telescope、Markdown、Notebook、Diffview、Spectre、终端和运行器在首次使用时初始化；
+git-conflict 保持启动加载，以保留自动冲突检测。`:Telescope`、`:JupyterSetup`、`:JupyterNew`
+等入口始终可用，首次调用会完成对应插件的安装或加载。
 终端使用 `<Space>tf/th/tv` 打开，`Ctrl-T` 保留原生行为。
 
 十六进制编辑使用 `:HexToggle` 或 `<Space>tx`。切换模式会重置撤销历史，
@@ -368,6 +424,8 @@ Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter ke
 Neovim。路径根据操作系统和 Neovim data 目录计算，不包含用户名或系统
 Python 的硬编码。
 
+Notebook 转换优先使用专用 host 同目录下的 Jupytext，找不到时再从 PATH 查找。
+配置不会为此修改 PATH，普通 Python 脚本、调试和 BasedPyright 仍按原来的顺序选择解释器。
 Neovim 的 Python host 与 Notebook kernel 相互独立：Molten 仍由上述专用环境
 承载，代码默认使用全局 Python。Notebook 即使保存了通用 `python3` 或旧的
 `nvim-python*` metadata，也会自动改用当前配置的计算 kernel；其 NumPy 等计算依赖无需
@@ -397,7 +455,8 @@ Linux 可使用 `export NVIM_JUPYTER_KERNEL_PYTHON="$(command -v python3)"`，
 请在未激活项目虚拟环境的终端中设置。JDK 路径同样可通过
 `export JDTLS_JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64` 指定（以本机路径为准）。
 
-可通过 `:checkhealth provider`、`:checkhealth jupytext` 和 `:MoltenInfo` 排查环境。
+可通过 `:checkhealth provider` 和 `:MoltenInfo` 排查环境。`:checkhealth jupytext` 只检查 PATH，
+仅在专用 host 中安装 Jupytext 时可能误报缺失。
 不同解释器使用独立的 kernel 名称，避免互相覆盖。升级此配置或更换全局 Python
 后需运行一次 `:JupyterSetup`。计算 kernel 缺失时会提示设置，不会自动使用隔离
 host 环境执行代码；也可使用 `<Space>ji` 手动选择其他 kernel。
@@ -493,5 +552,6 @@ Java 保留输入、粘贴和保存时自动格式化。针对 `jdtls` 偶发返
 被丢弃。此检查只作用于格式化，不影响重命名、整理 imports 等代码修改操作。
 
 若新机器上尚无 `jdtls` 或 JDK 25，Java 缓冲区不会启动 LSP，但配置仍
-保留 `<Space>rf`，找到任意 JDK 11+ 时会回退到单文件运行。完全找不到
-Java 时会显示安装及环境变量提示；可随时运行 `:JavaHealth` 重新检查。
+保留 `<Space>rf`，找到任意 JDK 11+ 时会回退到单文件运行。`:JavaHealth` 和 `:JavaSetup`
+始终可用；后者会显式安装 jdtls、Java 调试器和测试扩展。两个命令都会刷新运行时与工具链缓存，
+安装 JDK 后可立即重新检查。

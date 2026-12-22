@@ -20,16 +20,23 @@ vim.api.nvim_create_user_command(
 -- `vim.fs.dir()` iteration order is unspecified and must not be relied upon.
 -- Keep explicit ordering and toolchain selection here instead.
 local plugins = {
+  'kickstart',
   'buffers',
   'debug',
   'editing',
   'formatting',
   'git',
   'illuminate',
+  'java',
   'lint',
   'markdown',
   'minimap',
   'motion',
+  'navigation',
+  'notebook',
+  'sessions',
+  'history',
+  'spell',
   'terminal',
   'runner',
   'quickfix',
@@ -46,8 +53,6 @@ if toolchains.enabled 'node' then
     end
   end)
 end
-if toolchains.enabled 'java' then plugins[#plugins + 1] = 'java' end
-if toolchains.enabled 'python' then plugins[#plugins + 1] = 'notebook' end
 if toolchains.enabled 'rust' then plugins[#plugins + 1] = 'rust' end
 
 for _, plugin in ipairs(plugins) do

@@ -166,8 +166,9 @@ local file = vim.api.nvim_buf_get_name(buf)
 local runner
 vim.pack.add = function() end
 package.loaded.code_runner = { setup = function(options) runner = options end }
+package.loaded.toggleterm = { setup = function() end }
 package.loaded['which-key'] = { add = function() end }
-require 'custom.plugins.runner'
+require('custom.plugins.runner').setup()
 local ok, err = xpcall(function()
   for _, save in ipairs { function() vim.cmd.write() end, runner.before_run_filetype } do
     reset()

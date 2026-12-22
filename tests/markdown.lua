@@ -21,6 +21,9 @@ local function lines(content)
 end
 local function keys(input) vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(input, true, false, true), 'xt', false) end
 vim.bo.filetype = 'markdown'
+for _, event in ipairs { 'TextChangedI', 'CursorMovedI', 'CursorHoldI' } do
+  assert(#vim.api.nvim_get_autocmds { group = 'RenderMarkdown', buffer = 0, event = event } == 1, 'First Markdown buffer needs ' .. event)
+end
 lines { '- first' }
 keys 'A<CR>second<Esc>'
 assert(vim.api.nvim_buf_get_lines(0, 0, -1, false)[2] == '- second', 'Enter must continue a list with autopairs loaded')

@@ -5,21 +5,35 @@ local toolchains = require 'custom.toolchains'
 
 vim.lsp.inlay_hint.enable(true)
 
--- Extend upstream defaults without replacing Lua's on_init behavior.
 ---@param servers table<string, vim.lsp.Config>
 ---@return table<string, vim.lsp.Config>
 return function(servers)
-  local lua_on_init = servers.lua_ls.on_init
+  -- StyLua runs through conform; upstream's server entry would also be enabled by vim.lsp.
+  servers.stylua = nil
   servers.lua_ls.on_init = function(client)
-    lua_on_init(client)
-    if client.workspace_folders and client.workspace_folders[1] then
-      local path = client.workspace_folders[1].name
-      if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc')) then return end
+    client.server_capabilities.documentFormattingProvider = false
+    local workspace = client.workspace_folders and client.workspace_folders[1] and client.workspace_folders[1].name or client.root_dir
+    if not workspace then return end
+
+    local function normalize(path)
+      path = vim.fs.normalize(vim.uv.fs_realpath(path) or path)
+      return vim.fn.has 'win32' == 1 and path:lower() or path
     end
-    vim.list_extend(client.config.settings.Lua.workspace.library, {
-      '${3rd}/luv/library',
-      '${3rd}/busted/library',
+    if normalize(workspace) ~= normalize(vim.fn.stdpath 'config') then return end
+
+    local current_settings = client.config.settings or {}
+    client.config.settings = current_settings
+    current_settings.Lua = vim.tbl_deep_extend('force', current_settings.Lua or {}, {
+      runtime = {
+        version = 'LuaJIT',
+        path = { 'lua/?.lua', 'lua/?/init.lua' },
+      },
+      workspace = {
+        checkThirdParty = false,
+        library = vim.api.nvim_get_runtime_file('', true),
+      },
     })
+    vim.list_extend(current_settings.Lua.workspace.library, { '${3rd}/luv/library', '${3rd}/busted/library' })
   end
 
   if toolchains.enabled 'c' then servers.clangd = {} end

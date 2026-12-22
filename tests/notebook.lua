@@ -2,7 +2,7 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.g.mapleader = ' '
 
-local packages
+local packages = {}
 local jupytext_opts
 local quarto_opts
 local activated = 0
@@ -26,7 +26,7 @@ vim.bo[buf].filetype = 'json'
 vim.bo[buf].modified = false
 vim.fn.writefile({ '{"metadata":{"kernelspec":{"name":"python3"}},"cells":[],"nbformat":4,"nbformat_minor":5}' }, notebook_path)
 
-vim.pack.add = function(specs) packages = specs end
+vim.pack.add = function(specs) vim.list_extend(packages, specs) end
 package.loaded.jupytext = {
   setup = function(opts)
     jupytext_opts = opts
@@ -66,11 +66,13 @@ package.loaded['quarto.runner'] = {
   end,
 }
 package.loaded['which-key'] = { add = function(specs) which_key_specs = specs end }
+package.loaded['custom.plugins.markdown'] = { setup = function() end }
 
 require 'custom.plugins.notebook'
 
 assert(#packages == 4)
 assert(vim.fn.exists ':JupyterSetup' == 2)
+assert(jupytext_opts.jupytext == fake_jupytext, 'Use Jupytext from the host directory')
 assert(jupytext_opts.format == 'markdown' and jupytext_opts.update and jupytext_opts.autosync)
 assert(jupytext_opts.async_write == false, 'Jupytext must finish before Molten exports outputs')
 assert(quarto_opts.codeRunner.default_method == 'molten')

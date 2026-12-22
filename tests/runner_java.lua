@@ -4,8 +4,8 @@ local command
 vim.pack.add = function() end
 package.loaded.code_runner = { setup = function() end }
 package.loaded['which-key'] = { add = function() end }
-package.loaded.toggleterm = { exec = function(value) command = value end }
-require 'custom.plugins.runner'
+package.loaded.toggleterm = { setup = function() end, exec = function(value) command = value end }
+require('custom.plugins.runner').setup()
 local root = vim.fn.tempname() .. " java space ' dollar$ 中文"
 vim.fn.mkdir(root, 'p')
 local function write(path, lines)

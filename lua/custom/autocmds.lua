@@ -2,6 +2,31 @@
 
 local group = vim.api.nvim_create_augroup('custom-config', { clear = true })
 
+vim.api.nvim_create_autocmd('PackChanged', {
+  group = group,
+  callback = function(ev)
+    if ev.data.spec.name ~= 'molten-nvim' then return end
+    local kind = ev.data.kind
+    if kind ~= 'install' and kind ~= 'update' then return end
+    if not ev.data.active then vim.cmd.packadd 'molten-nvim' end
+
+    local function update_remote_plugins()
+      local ok, err = pcall(vim.cmd.UpdateRemotePlugins)
+      if not ok then
+        vim.notify(
+          'Molten remote plugin registration failed. Install the notebook Python dependencies, then run :UpdateRemotePlugins.\n' .. tostring(err),
+          vim.log.levels.ERROR
+        )
+      end
+    end
+    if vim.v.vim_did_enter == 1 then
+      vim.schedule(update_remote_plugins)
+    else
+      vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = update_remote_plugins })
+    end
+  end,
+})
+
 if vim.fn.has 'win32' == 1 then
   -- Only Qoder's Ctrl+X scratch file needs a console input handoff.
   local file = vim.v.vim_did_enter == 0 and vim.fn.argc() == 1 and vim.fn.argv(0)
