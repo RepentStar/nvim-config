@@ -10,22 +10,10 @@ map('x', '<leader>?', '<Esc>?\\%V', { desc = 'Search backward in selection' })
 vim.cmd [[cnoreabbrev <expr> q getcmdtype() ==# ':' && getcmdline() ==# 'q' ? 'Q' : 'q']]
 
 vim.api.nvim_create_user_command('Q', function(opts)
-  local current = vim.api.nvim_get_current_buf()
-  local has_other_buffer = vim.tbl_contains(vim.api.nvim_list_bufs(), function(buf) return buf ~= current and vim.bo[buf].buflisted end, { predicate = true })
-  if not has_other_buffer then
-    vim.cmd.quit { bang = opts.bang }
-    return
-  end
-
-  if vim.bo.modified and not opts.bang then
-    vim.api.nvim_err_writeln 'E37: No write since last change (add ! to override)'
-    return
-  end
-
-  require('mini.bufremove').delete(current, opts.bang)
+  vim.cmd.quit { bang = opts.bang }
 end, {
   bang = true,
-  desc = 'Close the current buffer, or quit when no other listed buffer remains',
+  desc = 'Close the current window, or quit when it is the last window',
 })
 
 -- Default deletes/changes leave the clipboard alone; explicit registers win.
