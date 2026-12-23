@@ -29,12 +29,16 @@ ffi.load = function(name)
 end
 
 local api = vim.api
-local parents = { 'nvim.exe', 'cmd.exe', 'qodercli-1.2.0.exe' }
+local parents = { 'nvim.exe', 'cmd.exe', 'qodercli-1.2.3.exe' }
 local first = vim.uv.os_getppid()
-api.nvim_get_proc = function(pid) return { name = parents[pid - first + 1], ppid = pid + 1 } end
+api.nvim_get_proc = function(pid)
+  local name = parents[pid - first + 1]
+  if name then return { name = name, ppid = pid + 1 } end
+end
 local ui = { stdin_tty = true, stdout_tty = true }
 local original_v = vim.v
-vim.v = { vim_did_enter = 0, termresponse = '' }
+local startup_v = { vim_did_enter = 0, termresponse = '' }
+vim.v = startup_v
 vim.env.WT_SESSION = 'test'
 api.nvim_ui_send = nil
 local function setup(file)
@@ -50,12 +54,19 @@ assert(not package.loaded['custom.platform.qoder'], 'ordinary files should skip 
 setup(draft)
 assert(writes == 0, 'headless Nvim must leave the console alone')
 api.nvim_list_uis = function() return { ui } end
-parents[3] = 'pwsh.exe'
+for _, name in ipairs { 'pwsh.exe', 'qodercli.exe', 'qodercli-1.2.4.exe', 'qodercli-1.2.30.exe', 'other-qodercli-1.2.3.exe' } do
+  parents[3] = name
+  setup(draft)
+  assert(writes == 0, 'unexpected console input for ' .. name)
+end
+parents[3] = nil
 setup(draft)
-parents[3] = 'qodercli-1.2.1.exe'
+assert(writes == 0, 'a missing parent process should skip the workaround')
+parents[3] = 'qodercli-1.2.3.exe'
+parents[2] = 'pwsh.exe'
 setup(draft)
-assert(writes == 0, 'only the affected Qoder build should receive a synthetic Enter')
-parents[3] = 'qodercli-1.2.0.exe'
+assert(writes == 0, 'a different launch chain should skip the workaround')
+parents[2] = 'cmd.exe'
 ui.stdin_tty = false
 setup(draft)
 assert(writes == 0, 'a matching file alone must never trigger console input')
@@ -64,9 +75,36 @@ vim.v.termresponse = '\027[0n'
 setup(draft)
 assert(writes == 0, 'a responsive terminal must not receive an extra Enter')
 vim.v.termresponse = ''
-setup(draft)
-assert(writes == 1 and closes == 1, 'complete the pending Qoder read and close the console handle')
-vim.v = original_v
+-- Exercise the first typed keys against a multi-line draft, including the
+-- case where Qoder lets the injected Enter through to the editor.
+api.nvim_buf_set_lines(0, 0, -1, false, { 'first', 'second', 'third' })
+local function launch(patch)
+  local before = writes
+  vim.v = startup_v
+  parents[3] = ('qodercli-1.2.%d.exe'):format(patch)
+  setup(draft)
+  vim.v = original_v
+  assert(writes == before + 1 and closes == writes, 'expected one Enter and one handle close for ' .. parents[3])
+  api.nvim_win_set_cursor(0, { 1, 0 })
+  api.nvim_exec_autocmds('VimEnter', {})
+end
+
+launch(0)
+api.nvim_feedkeys('\r\r', 'xt', false)
+assert(vim.fn.line '.' == 2, 'only the queued startup Enter should be ignored')
+launch(1)
+api.nvim_feedkeys('j\r', 'xt', false)
+assert(vim.fn.line '.' == 3, 'ordinary typing and subsequent Enter must pass through')
+launch(2)
+vim.wait(100)
+api.nvim_feedkeys('\r', 'xt', false)
+assert(vim.fn.line '.' == 2, 'a later first Enter must pass through')
+launch(3)
+vim.cmd 'normal! zv'
+api.nvim_feedkeys('\r', 'xt', false)
+assert(vim.fn.line '.' == 1, 'internal startup commands should not consume the guard')
+
+local startup_writes = writes
 setup(draft)
 
 local sent = {}
@@ -75,5 +113,5 @@ for _, event in ipairs { 'UIEnter', 'VimLeavePre' } do
   api.nvim_exec_autocmds(event, { group = 'custom-config' })
 end
 assert(vim.deep_equal(sent, { '\027[?9001l', '\027[?9001l' }))
-assert(writes == 1 and closes == 1, 'only the original Qoder startup should complete a line read')
+assert(writes == startup_writes and closes == writes, 'only the original Qoder startup should complete a line read')
 print 'Windows terminal input tests passed'
