@@ -75,16 +75,18 @@ vim.cmd 'TableModeRealign'
 assert(vim.api.nvim_get_current_line() == '| `hour|region` | ok |', 'Manual alignment must leave fenced examples untouched')
 vim.cmd 'TableModeDisable'
 
-lines { '# Heading', '', '```lua', 'local answer = 42', '```', '', '- [ ] task', '', 'End' }
-vim.api.nvim_win_set_cursor(0, { 9, 0 })
+lines { '# Heading', '', '```lua', 'local answer = 42', '```', '', '```vim', ':checkhealth vim.lsp', '```', '', '- [ ] task', '', 'End' }
+vim.api.nvim_win_set_cursor(0, { 13, 0 })
 vim.treesitter.start(0, 'markdown')
 local parser = vim.treesitter.get_parser(0, 'markdown')
 parser:parse(true)
-local injected = false
+local injected_lua, injected_vim = false, false
 parser:for_each_tree(function(_, tree)
-  if tree:lang() == 'lua' then injected = true end
+  if tree:lang() == 'lua' then injected_lua = true end
+  if tree:lang() == 'vim' then injected_vim = true end
 end)
-assert(injected, 'Markdown fences must inject the Lua parser for language highlighting')
+assert(injected_lua, 'Markdown fences must inject the Lua parser for language highlighting')
+assert(injected_vim, 'Markdown fences must inject the Vim parser with a compatible injection query')
 local renderer = require 'render-markdown'
 renderer.render { buf = vim.api.nvim_get_current_buf() }
 local ns = vim.api.nvim_get_namespaces()['render-markdown.nvim']
