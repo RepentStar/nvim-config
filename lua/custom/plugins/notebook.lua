@@ -151,7 +151,7 @@ local function initialize()
 
   local group = vim.api.nvim_create_augroup('custom-jupyter-notebook', { clear = true })
 
-  local function is_notebook(buf) return vim.api.nvim_buf_get_name(buf):match '%.ipynb$' ~= nil end
+  local function is_notebook(buf) return vim.api.nvim_buf_get_name(buf):lower():match '%.ipynb$' ~= nil end
 
   local function empty_notebook(buf)
     if not vim.api.nvim_buf_is_loaded(buf) or not is_notebook(buf) then return false end
@@ -535,7 +535,7 @@ for name, desc in pairs {
   end, { desc = desc })
 end
 for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-  if vim.api.nvim_buf_is_loaded(buf) and vim.api.nvim_buf_get_name(buf):match '%.ipynb$' then
+  if vim.api.nvim_buf_is_loaded(buf) and vim.api.nvim_buf_get_name(buf):lower():match '%.ipynb$' then
     M.setup()
     break
   end

@@ -140,32 +140,6 @@ local function initialize()
 
   require('nvim-dap-virtual-text').setup()
 
-  if toolchains.enabled 'c' then
-    vim.keymap.set('n', '<leader>rC', function()
-      if vim.bo.modified then vim.cmd.write() end
-      local source = vim.api.nvim_buf_get_name(0)
-      if source == '' then return end
-
-      local output = vim.fn.fnamemodify(source, ':r') .. (is_win and '.exe' or '')
-      local command = require('custom.compiler').command('cpp', source, output, true)
-      if not command then
-        vim.notify('Cannot compile: no C++ compiler was found', vim.log.levels.ERROR)
-        return
-      end
-      vim.system(command, { text = true }, function(result)
-        vim.schedule(function()
-          if result.code == 0 then
-            vim.notify('Built ' .. output)
-          else
-            -- MSVC normally reports compiler errors on stdout.
-            local diagnostics = vim.trim((result.stderr or '') .. '\n' .. (result.stdout or ''))
-            vim.notify(diagnostics ~= '' and diagnostics or 'C++ compilation failed', vim.log.levels.ERROR)
-          end
-        end)
-      end)
-    end, { desc = 'Compile current C++ file with debug symbols' })
-  end
-
   initialized = true
 end
 
@@ -193,6 +167,31 @@ if toolchains.enabled 'python' then
   lazy_map('<leader>dm', 'Debug: Test method')
   lazy_map('<leader>dc', 'Debug: Test class')
 end
-if toolchains.enabled 'c' then lazy_map('<leader>rC', 'Compile current C++ file with debug symbols') end
+if toolchains.enabled 'c' then
+  local is_win = vim.fn.has 'win32' == 1
+  vim.keymap.set('n', '<leader>rC', function()
+    if vim.bo.modified then vim.cmd.write() end
+    local source = vim.api.nvim_buf_get_name(0)
+    if source == '' then return end
+
+    local output = vim.fn.fnamemodify(source, ':r') .. (is_win and '.exe' or '')
+    local command = require('custom.compiler').command('cpp', source, output, true)
+    if not command then
+      vim.notify('Cannot compile: no C++ compiler was found', vim.log.levels.ERROR)
+      return
+    end
+    vim.system(command, { text = true }, function(result)
+      vim.schedule(function()
+        if result.code == 0 then
+          vim.notify('Built ' .. output)
+        else
+          -- MSVC normally reports compiler errors on stdout.
+          local diagnostics = vim.trim((result.stderr or '') .. '\n' .. (result.stdout or ''))
+          vim.notify(diagnostics ~= '' and diagnostics or 'C++ compilation failed', vim.log.levels.ERROR)
+        end
+      end)
+    end)
+  end, { desc = 'Compile current C++ file with debug symbols' })
+end
 
 return { setup = initialize }

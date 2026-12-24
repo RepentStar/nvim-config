@@ -21,7 +21,7 @@ return {
   },
   on_attach = function(bufnr)
     -- Jupytext's Markdown representation does not line up with the JSON in Git.
-    if vim.api.nvim_buf_get_name(bufnr):match '%.ipynb$' then return false end
+    if vim.api.nvim_buf_get_name(bufnr):lower():match '%.ipynb$' then return false end
 
     vim.keymap.set('v', '<leader>hs', function() gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = 'git [s]tage hunk', buf = bufnr })
     vim.keymap.set('v', '<leader>hr', function() gitsigns.reset_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = 'git [r]eset hunk', buf = bufnr })

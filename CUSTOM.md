@@ -343,8 +343,7 @@ Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt
 普通 Python 文件的运行和调试从当前文件目录寻找环境，与 LSP 一样优先使用
 已激活环境，再查找项目虚拟环境。Notebook 默认使用全局 Python，规则见下文。
 
-粘贴格式化只记录改动行，超过 5000 行或 1 MiB 的缓冲区自动跳过。相同阈值也控制
-Treesitter 高亮、parser 自动安装、treesitter-context 和 Markdown 保存前的盘古排版。
+粘贴格式化只记录改动行，超过 5000 行或 1 MiB 的缓冲区自动跳过。
 已有内容的 Python 文件在保存时由 Black 格式化；仅向空 Python 缓冲区粘贴时
 自动运行 Black。
 
@@ -369,6 +368,7 @@ Markdown 解析器不可用时跳过自动排版，保留原文。
 - [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；LaTeX 公式在源码上方渲染，不添加上下留白（需要 `utftex` 或 `latex2text`）；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
 - [bullets.vim](https://github.com/bullets-vim/bullets.vim)：自动续写列表、调整层级、重排编号和切换任务状态。
 - [vim-table-mode](https://github.com/dhruvasagar/vim-table-mode)：创建、编辑及对齐 Markdown 表格。
+- [markdown-image-preview.nvim](https://github.com/ACupofAir/markdown-image-preview.nvim)：在 Windows Terminal 中检测到 `chafa` 时按需启用，用 Sixel 浮窗预览图片。
 
 包含分数、求和或复杂上下标的公式使用独立的 `$$` 块，避免与正文混排时错位：
 
@@ -390,6 +390,7 @@ $$
 | ------------------------------- | ---------------------------------------------------------------- |
 | `<Space>mr`                     | 切换实时渲染                                                     |
 | `<Space>ml`                     | 切换行内和块级 LaTeX 渲染，重启后恢复上次状态                    |
+| `<Space>mi`                     | 在终端 Sixel 浮窗预览光标处图片（需 Windows Terminal 与 `chafa`） |
 | `<Space>mt`                     | 切换表格编辑模式，输入 `\|` 自动对齐，单独输入 `\|\|` 生成分隔线 |
 | `<Space>ma`                     | 对齐光标所在表格                                                 |
 | 可视模式 `<Space>mc`            | 将选中的 CSV 转成表格                                            |
@@ -513,6 +514,8 @@ Node.js 版本较旧时仅跳过 Copilot，JS/TS LSP、Treesitter 和 runner 继
 - `<Space>di` / `<Space>do` / `<Space>dO`：单步进入 / 越过 / 跳出函数。
 - `<Space>dr`：打开调试 REPL；`<Space>du`：显示或隐藏调试界面。
 - `<Space>dS`：终止调试，并关闭调试界面与 REPL，返回代码编辑界面。
+- `<Space>dm` / `<Space>dc`：调试当前 Python 测试方法 / 测试类（检测到 Python 时启用）。
+- `<Space>rC`：使用调试符号编译当前 C++ 文件（检测到 C/C++ 工具链时启用）。
 
 ## Java 开发
 

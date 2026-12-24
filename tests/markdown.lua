@@ -117,6 +117,32 @@ assert(
   'Rendered body row must have exactly three borders for two cells, leaving the code pipe literal'
 )
 
+-- Verify <leader>ml toggles render-markdown's LaTeX state and persists it cleanly.
+local latex_state_file = vim.fs.joinpath(vim.fn.stdpath 'state', 'markdown-latex-disabled')
+local was_disabled = vim.uv.fs_stat(latex_state_file) ~= nil
+local latex_ok, latex_err = pcall(function()
+  local rm_state = require 'render-markdown.state'
+  local buf = vim.api.nvim_get_current_buf()
+  local initial = rm_state.config.latex.enabled
+  local toggle = vim.fn.maparg('<leader>ml', 'n', false, true).callback
+  assert(toggle, '<leader>ml must be mapped in Markdown buffers')
+  toggle()
+  assert(rm_state.config.latex.enabled == not initial, '<leader>ml must flip default LaTeX config')
+  assert(rm_state.cache[buf] and rm_state.cache[buf].latex.enabled == not initial, '<leader>ml must flip cached buffer LaTeX config')
+  assert((vim.uv.fs_stat(latex_state_file) ~= nil) == initial, '<leader>ml must persist LaTeX toggle state')
+  toggle()
+  assert(rm_state.config.latex.enabled == initial, 'Second <leader>ml must restore default LaTeX config')
+  assert(rm_state.cache[buf].latex.enabled == initial, 'Second <leader>ml must restore cached buffer LaTeX config')
+  assert((vim.uv.fs_stat(latex_state_file) ~= nil) == was_disabled, 'Second <leader>ml must restore persisted state')
+end)
+if was_disabled then
+  vim.fn.mkdir(vim.fn.stdpath 'state', 'p')
+  vim.fn.writefile({}, latex_state_file)
+else
+  vim.uv.fs_unlink(latex_state_file)
+end
+assert(latex_ok, latex_err)
+
 vim.cmd 'enew!'
 vim.bo.filetype = 'lua'
 assert(vim.fn.maparg('<CR>', 'i'):find('bullets', 1, true) == nil, 'Bullets must not take over Enter in code buffers')

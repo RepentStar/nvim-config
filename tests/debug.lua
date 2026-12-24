@@ -46,12 +46,6 @@ assert(#packs == 1 and packs[1][1]:find 'nvim%-dap$', 'Only nvim-dap core should
 assert(not loaded_ui, 'DAP UI loaded eagerly')
 assert(vim.fn.maparg('<leader>du', 'n', false, true).callback, 'Lazy UI mapping is missing')
 
-vim.fn.maparg('<leader>du', 'n', false, true).callback()
-assert(#packs == 2, 'Full DAP plugins should load on first use')
-assert(loaded_ui and toggled, 'First use must initialize DAP UI and invoke the original mapping')
-debug.setup()
-assert(#packs == 2, 'Repeated initialization must not reinstall or reconfigure DAP')
-
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.cpp')
 package.loaded['custom.compiler'] = { command = function() return { 'cl.exe' } end }
 local build = vim.fn.maparg('<leader>rC', 'n', false, true).callback
@@ -66,5 +60,12 @@ end
 assert(failed_build('', 'error C2065\n') == 'error C2065')
 assert(failed_build('error', 'details') == 'error\ndetails')
 assert(failed_build(' ', '\n') == 'C++ compilation failed')
+assert(#packs == 1 and not loaded_ui, 'Compiling with debug symbols must not load the DAP UI stack')
+
+vim.fn.maparg('<leader>du', 'n', false, true).callback()
+assert(#packs == 2, 'Full DAP plugins should load on first use')
+assert(loaded_ui and toggled, 'First use must initialize DAP UI and invoke the original mapping')
+debug.setup()
+assert(#packs == 2, 'Repeated initialization must not reinstall or reconfigure DAP')
 
 print 'lazy DAP tests passed'

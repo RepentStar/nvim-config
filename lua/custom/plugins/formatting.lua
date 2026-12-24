@@ -12,7 +12,7 @@ local augroup = vim.api.nvim_create_augroup('format-paste-type', { clear = true 
 local function snapshot()
   local buf = vim.api.nvim_get_current_buf()
   if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
-  if vim.api.nvim_buf_get_name(buf):match '%.ipynb$' then return end
+  if vim.api.nvim_buf_get_name(buf):lower():match '%.ipynb$' then return end
   local count = vim.api.nvim_buf_line_count(buf)
   if count > max_lines or vim.api.nvim_buf_get_offset(buf, count) > max_bytes then return end
   local empty = count == 1 and vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] == ''
@@ -44,7 +44,7 @@ local function format_paste(before)
   local buf = before.buf
   captures[buf] = nil
   if vim.bo[buf].buftype ~= '' or vim.bo[buf].binary or not vim.bo[buf].modifiable then return end
-  if vim.api.nvim_buf_get_name(buf):match '%.ipynb$' then return end
+  if vim.api.nvim_buf_get_name(buf):lower():match '%.ipynb$' then return end
   local tick = vim.api.nvim_buf_get_changedtick(buf)
   if tick == before.tick then return end
   local count = vim.api.nvim_buf_line_count(buf)

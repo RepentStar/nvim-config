@@ -49,7 +49,10 @@ end
 local function table_rows(lines)
   -- Use the block parser to exclude examples, including nested/list fences.
   local excluded = {}
-  local parser = vim.treesitter.get_string_parser(table.concat(lines, '\n'), 'markdown')
+  local ok, parser = pcall(vim.treesitter.get_string_parser, table.concat(lines, '\n'), 'markdown')
+  if not ok then return {}, excluded end
+  local parsed, trees = pcall(parser.parse, parser)
+  if not parsed or not trees or not trees[1] then return {}, excluded end
   local function visit(node)
     if node:type() == 'fenced_code_block' or node:type() == 'indented_code_block' then
       local first, _, last, col = node:range()
@@ -62,7 +65,7 @@ local function table_rows(lines)
       end
     end
   end
-  visit(parser:parse()[1]:root())
+  visit(trees[1]:root())
 
   local function content(row)
     if not lines[row] or excluded[row] then return '' end

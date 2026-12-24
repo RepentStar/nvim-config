@@ -47,6 +47,13 @@ assert(source[3] == '| `hour|region` | ok |', 'Normalization must not mutate its
 local ranged = markdown.normalize(source, { start = { 3, 0 }, ['end'] = { 3, #source[3] } })
 assert(ranged[3] == result[3] and ranged[4] == source[4], 'Range formatting must preserve other rows')
 
+-- Missing Markdown parser must degrade gracefully instead of failing saves.
+local get_parser = vim.treesitter.get_string_parser
+vim.treesitter.get_string_parser = function() error 'missing Markdown parser' end
+local fallback_ok, fallback_result = pcall(markdown.normalize, source)
+vim.treesitter.get_string_parser = get_parser
+assert(fallback_ok and vim.deep_equal(fallback_result, source), 'Missing parser must leave Markdown lines unchanged')
+
 -- Real Conform pipeline: escaping must run before Prettier, including ranges.
 vim.pack.add { 'https://github.com/stevearc/conform.nvim' }
 vim.g.custom_toolchains = { npm = true }
