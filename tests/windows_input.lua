@@ -54,7 +54,7 @@ assert(not package.loaded['custom.platform.qoder'], 'ordinary files should skip 
 setup(draft)
 assert(writes == 0, 'headless Nvim must leave the console alone')
 api.nvim_list_uis = function() return { ui } end
-for _, name in ipairs { 'pwsh.exe', 'qodercli.exe', 'qodercli-1.2.4.exe', 'qodercli-1.2.30.exe', 'other-qodercli-1.2.3.exe' } do
+for _, name in ipairs { 'pwsh.exe', 'qodercli.exe', 'qodercli-1.2.5.exe', 'qodercli-1.2.30.exe', 'other-qodercli-1.2.3.exe' } do
   parents[3] = name
   setup(draft)
   assert(writes == 0, 'unexpected console input for ' .. name)
@@ -103,6 +103,9 @@ launch(3)
 vim.cmd 'normal! zv'
 api.nvim_feedkeys('\r', 'xt', false)
 assert(vim.fn.line '.' == 1, 'internal startup commands should not consume the guard')
+launch(4)
+api.nvim_feedkeys('j', 'xt', false)
+assert(vim.fn.line '.' == 2, 'Qoder 1.2.4 should accept ordinary typing after the console handoff')
 
 local startup_writes = writes
 setup(draft)
