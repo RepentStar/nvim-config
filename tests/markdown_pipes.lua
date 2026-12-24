@@ -56,11 +56,13 @@ assert(fallback_ok and vim.deep_equal(fallback_result, source), 'Missing parser 
 
 -- Real Conform pipeline: escaping must run before Prettier, including ranges.
 vim.pack.add { 'https://github.com/stevearc/conform.nvim' }
+vim.opt.rtp:append(vim.fn.stdpath 'data' .. '/site/pack/core/opt/mason.nvim')
+require('mason').setup()
 vim.g.custom_toolchains = { npm = true }
 require('conform').setup(require 'custom.formatting')
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
 vim.bo.filetype = 'markdown'
-local table_source = { '| key | value |', '| --- | --- |', '| `hour|region` | ok |' }
+local table_source = { '| key | value |', '| --- | --- |', '| `hour|region` | ok |', '', '1) Plain' }
 local function format(range, on_save)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, table_source)
   local err
@@ -73,6 +75,11 @@ local function format(range, on_save)
   local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
   assert(formatted[3]:find('`hour\\|region`', 1, true), 'Prettier must preserve the complete code span')
   assert(not formatted[3]:find('hour ', 1, true), 'Prettier must not split the cell')
+  if range then
+    assert(formatted[5] == table_source[5], 'Range formatting must leave outside prose unchanged')
+  else
+    assert(formatted[5] == '1. Plain', 'Full formatting and saves must run real Prettier')
+  end
   local parser = vim.treesitter.get_parser(0, 'markdown')
   local rows = 0
   local function visit(node)

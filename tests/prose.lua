@@ -25,6 +25,7 @@ local cases = {
   { '[中文ref]', '', '[中文ref]: 目录/中文path.md' },
   { '[链接](目录/中文path.md "中文title") 与 ![图片](目录/中文image.png)' },
   { '<https://example.com/中文path>' },
+  { [=[公式 $\text{中文ABC}^*$（$W^* = 4$）]=] },
 }
 for _, protected in ipairs(cases) do
   local lines = { '开始test', '' }
@@ -36,6 +37,7 @@ for _, protected in ipairs(cases) do
     assert(result[row] == lines[row], 'Protected Markdown changed: ' .. lines[row] .. ' -> ' .. result[row])
   end
 end
+assert(format({ '正文test $中文ABC$ 结束test' })[1] == '正文 test $中文ABC$ 结束 test', 'Pangu must only space prose around inline math')
 -- Missing parsers and placeholder collisions must leave content untouched.
 local get_parser = vim.treesitter.get_string_parser
 vim.treesitter.get_string_parser = function() error 'missing Markdown parser' end

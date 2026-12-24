@@ -364,6 +364,9 @@ Markdown 配置位于 `lua/custom/plugins/markdown.lua`，通过内置 `vim.pack
 
 保存时的盘古排版使用 Markdown 语法解析保护代码块、行内代码、链接及参考链接定义。
 Markdown 解析器不可用时跳过自动排版，保留原文。
+同行 `$...$` 行内公式（分隔符内侧无空白）保留原文，盘古和 Prettier 继续排版周围正文。
+配置只在传给 Prettier 的文本中临时替换公式，避免把两处 `^*` 误判为斜体。若占位符发生变化、缺失或乱序，则丢弃本次 Prettier 输出。
+`$$` 块级公式仍由 Prettier 原生处理。
 
 - [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)：在终端内实时渲染列表、任务框、表格及代码块背景；LaTeX 公式在源码上方渲染，不添加上下留白（需要 `utftex` 或 `latex2text`）；各级标题保留原始 `#` 标记；普通模式和插入模式均启用，光标附近显示源码便于编辑。
 - [bullets.vim](https://github.com/bullets-vim/bullets.vim)：自动续写列表、调整层级、重排编号和切换任务状态。

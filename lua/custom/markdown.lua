@@ -101,6 +101,165 @@ local function table_rows(lines)
   return rows, excluded
 end
 
+-- A currency sign such as "$5 and $10" cannot close a formula after whitespace.
+-- Restart at the second dollar so a price before a real formula cannot hide it.
+local function inline_math(line, excluded)
+  local spans, opening = {}, nil
+  local function protected(col)
+    for _, span in ipairs(excluded) do
+      if col >= span[1] and col <= span[2] then return true end
+    end
+  end
+  for col, dollars in line:gmatch '()(%$+)' do
+    if escaped(line, col) then
+      col, dollars = col + 1, dollars:sub(2)
+    end
+    if #dollars > 0 then
+      local before, after = line:sub(col - 1, col - 1), line:sub(col + #dollars, col + #dollars)
+      if protected(col) or #dollars > 2 then
+        opening = nil
+      elseif opening and not before:match '%s' then
+        spans[#spans + 1] = { opening, col }
+        -- The middle pair in $a$$b$ closes one span and opens the next.
+        opening = #dollars == 2 and after:match '%S' and col + 1 or nil
+      else
+        opening = #dollars == 1 and after:match '%S' and col or nil
+      end
+    end
+  end
+  return spans
+end
+
+-- Parse Markdown structure instead of guessing where nested code and links end.
+-- Only inject the inline grammar: prose formatting does not need code parsers.
+function M.protected_spans(lines, math_only)
+  assert(vim.treesitter.language.add 'markdown_inline', 'Markdown inline parser unavailable')
+  local source = table.concat(lines, '\n')
+  local parser = vim.treesitter.get_string_parser(source, 'markdown', {
+    injections = {
+      markdown = '([(inline) (pipe_table_cell)] @injection.content (#set! injection.language "markdown_inline"))',
+      markdown_inline = '',
+    },
+  })
+  local blocks = {
+    fenced_code_block = true,
+    indented_code_block = true,
+    link_reference_definition = true,
+    html_block = true,
+    minus_metadata = true,
+    plus_metadata = true,
+  }
+  local inlines = {
+    code_span = true,
+    uri_autolink = true,
+    email_autolink = true,
+  }
+  if math_only then
+    inlines.link_destination = true
+    inlines.link_title = true
+  else
+    inlines.inline_link = true
+    inlines.image = true
+    inlines.full_reference_link = true
+    inlines.collapsed_reference_link = true
+  end
+  local spans, references = {}, {}
+  local function label(node)
+    local text = vim.treesitter.get_node_text(node, source):sub(2, -2)
+    return vim.fn.tolower(vim.trim(text:gsub('%s+', ' ')))
+  end
+  local function protect(node, whole_lines)
+    local first, col, last, end_col = node:range()
+    for row = first, last do
+      local line = lines[row + 1]
+      if line and (row < last or end_col > 0) then
+        local a = whole_lines and 1 or (row == first and col + 1 or 1)
+        local b = whole_lines and #line or (row == last and end_col or #line)
+        if b >= a then
+          spans[row + 1] = spans[row + 1] or {}
+          table.insert(spans[row + 1], { a, b })
+        end
+      end
+    end
+  end
+  local function visit(node, block)
+    if block and node:type() == 'link_reference_definition' then
+      for child in node:iter_children() do
+        if child:type() == 'link_label' then references[label(child)] = true end
+      end
+    end
+    if
+      block and blocks[node:type()]
+      or not block and (inlines[node:type()] or not math_only and node:type() == 'shortcut_link' and references[label(node)])
+    then
+      protect(node, block)
+    else
+      for child in node:iter_children() do
+        visit(child, block)
+      end
+    end
+  end
+  local trees = parser:parse(true)
+  visit(trees[1]:root(), true)
+  parser:for_each_tree(function(tree, language)
+    if language:lang() == 'markdown_inline' then visit(tree:root(), false) end
+  end)
+  local result = math_only and {} or spans
+  for row, line in ipairs(lines) do
+    if line:find('$', 1, true) then
+      local ranges = inline_math(line, spans[row] or {})
+      if #ranges > 0 then result[row] = vim.list_extend(result[row] or {}, ranges) end
+    end
+  end
+  return result
+end
+
+-- Prettier can pair stars in separate formulas as Markdown emphasis. Keep
+-- tokens close to the source width for table padding and prose wrapping.
+function M.mask_math(lines)
+  local ok, ranges = pcall(M.protected_spans, lines, true)
+  if not ok then return nil, ranges end
+  if not next(ranges) then return lines end
+  local source = table.concat(lines, '\n')
+  local base = 0xe000
+  while source:find(vim.fn.nr2char(base), 1, true) do
+    base = base + 1
+  end
+  local marker = vim.fn.nr2char(base)
+  local hidden, masked = {}, vim.list_slice(lines)
+  for row, line in ipairs(lines) do
+    if ranges[row] then
+      local parts, cursor = {}, 1
+      for _, span in ipairs(ranges[row]) do
+        local formula = line:sub(span[1], span[2])
+        -- A single private-use character keeps even the tenth $x$ three
+        -- columns wide. Fall back to decimal IDs beyond the private-use area.
+        local index = #hidden + 1
+        local id = base + index <= 0xf8ff and vim.fn.nr2char(base + index) or tostring(index)
+        local token = marker .. id .. string.rep('x', vim.fn.strdisplaywidth(formula) - vim.fn.strdisplaywidth(id) - 2) .. marker
+        hidden[#hidden + 1] = { token = token, formula = formula }
+        parts[#parts + 1] = line:sub(cursor, span[1] - 1)
+        parts[#parts + 1] = token
+        cursor = span[2] + 1
+      end
+      parts[#parts + 1] = line:sub(cursor)
+      masked[row] = table.concat(parts)
+    end
+  end
+
+  -- Validate every token before returning any edits to Conform.
+  local function restore(output)
+    local index = 0
+    local restored = output:gsub(marker .. '.-' .. marker, function(token)
+      index = index + 1
+      local entry = hidden[index]
+      if entry and entry.token == token then return entry.formula end
+    end)
+    if index == #hidden and not restored:find(marker, 1, true) then return restored end
+  end
+  return masked, restore
+end
+
 function M.normalize(lines, range)
   local result = vim.list_slice(lines)
   local rows, excluded = table_rows(lines)

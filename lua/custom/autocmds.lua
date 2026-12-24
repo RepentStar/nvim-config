@@ -165,74 +165,7 @@ vim.api.nvim_create_autocmd('VimLeavePre', {
   end,
 })
 
--- Parse Markdown structure instead of guessing where nested code and links end.
--- Only inject the inline grammar: prose formatting does not need code parsers.
-local function protected_spans(lines)
-  assert(vim.treesitter.language.add 'markdown_inline', 'Markdown inline parser unavailable')
-  local source = table.concat(lines, '\n')
-  local parser = vim.treesitter.get_string_parser(source, 'markdown', {
-    injections = {
-      markdown = '([(inline) (pipe_table_cell)] @injection.content (#set! injection.language "markdown_inline"))',
-      markdown_inline = '',
-    },
-  })
-  local blocks = {
-    fenced_code_block = true,
-    indented_code_block = true,
-    link_reference_definition = true,
-    html_block = true,
-    minus_metadata = true,
-    plus_metadata = true,
-  }
-  local inlines = {
-    code_span = true,
-    inline_link = true,
-    image = true,
-    full_reference_link = true,
-    collapsed_reference_link = true,
-    uri_autolink = true,
-    email_autolink = true,
-  }
-  local spans, references = {}, {}
-  local function label(node)
-    local text = vim.treesitter.get_node_text(node, source):sub(2, -2)
-    return vim.fn.tolower(vim.trim(text:gsub('%s+', ' ')))
-  end
-  local function protect(node, whole_lines)
-    local first, col, last, end_col = node:range()
-    for row = first, last do
-      local line = lines[row + 1]
-      if line and (row < last or end_col > 0) then
-        local a = whole_lines and 1 or (row == first and col + 1 or 1)
-        local b = whole_lines and #line or (row == last and end_col or #line)
-        if b >= a then
-          spans[row + 1] = spans[row + 1] or {}
-          table.insert(spans[row + 1], { a, b })
-        end
-      end
-    end
-  end
-  local function visit(node, block)
-    if block and node:type() == 'link_reference_definition' then
-      for child in node:iter_children() do
-        if child:type() == 'link_label' then references[label(child)] = true end
-      end
-    end
-    if block and blocks[node:type()] or not block and (inlines[node:type()] or node:type() == 'shortcut_link' and references[label(node)]) then
-      protect(node, block)
-    else
-      for child in node:iter_children() do
-        visit(child, block)
-      end
-    end
-  end
-  local trees = parser:parse(true)
-  visit(trees[1]:root(), true)
-  parser:for_each_tree(function(tree, language)
-    if language:lang() == 'markdown_inline' then visit(tree:root(), false) end
-  end)
-  return spans
-end
+local protected_spans = require('custom.markdown').protected_spans
 
 local function pangu_prose(buf)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
