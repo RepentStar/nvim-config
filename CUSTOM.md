@@ -411,7 +411,9 @@ GFM 表格中，行内代码里的竖线也必须转义，例如单元格源码�
 ## Jupyter Notebook
 
 `.ipynb` 文件会通过 Jupytext 以 Markdown 形式显示，保存时再写回合法的
-Notebook JSON；已有输出和 metadata 会保留。Quarto/Otter 为 Markdown 中的
+Notebook JSON；已有输出和 metadata 会保留。Jupytext 默认关闭 `autosync`
+自动配对同步，仅在打开 `.ipynb` 文件时读写该文件本身，编辑同目录的 `.py`/`.md`
+等纯文本文件时保持独立。Quarto/Otter 为 Markdown 中的
 Python、R、Julia 和 Bash 代码块提供 LSP，Molten 负责连接 Jupyter kernel
 以及执行和保存输出。
 

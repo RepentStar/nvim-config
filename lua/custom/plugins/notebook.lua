@@ -6,7 +6,6 @@ local M = {}
 local commands
 local initializing = false
 local jupytext_ready = false
-local sync_patterns = { '*.md', '*.py', '*.jl', '*.R', '*.Rmd', '*.qmd' }
 
 -- :UpdateRemotePlugins scans the runtime path even before the first notebook.
 vim.pack.add { gh 'benlubas/molten-nvim' }
@@ -95,8 +94,8 @@ local function initialize()
       jupytext = jupytext,
       format = 'markdown',
       update = true,
-      autosync = true,
-      sync_patterns = sync_patterns,
+      autosync = false,
+      sync_patterns = {},
       -- Molten exports outputs in BufWritePost, after the updated notebook exists.
       async_write = false,
     }
@@ -510,21 +509,6 @@ function M.setup()
 end
 
 local bootstrap = vim.api.nvim_create_augroup('custom-notebook-bootstrap', { clear = true })
-vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufNewFile' }, {
-  group = bootstrap,
-  pattern = sync_patterns,
-  callback = function(event)
-    if commands or initializing or event.file:find '^.+://' then return end
-    local notebook = vim.fn.fnamemodify(event.file, ':r') .. '.ipynb'
-    if vim.fn.filereadable(notebook) ~= 1 then return end
-    local was_ready = jupytext_ready
-    M.setup()
-    -- The newly registered reader missed this event. Replay only Jupytext's group.
-    if event.event == 'BufReadPre' and not was_ready and jupytext_ready then
-      vim.api.nvim_exec_autocmds('BufReadPre', { group = 'JupytextPlugin', buf = event.buf, modeline = false })
-    end
-  end,
-})
 vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
   group = bootstrap,
   pattern = '*.ipynb',

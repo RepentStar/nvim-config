@@ -25,6 +25,14 @@ local function check_pair(ext, retry)
   assert(attempts == 0, 'Unpaired files should leave notebook plugins unloaded')
   vim.cmd.bwipeout()
 
+  -- A sibling .ipynb must also leave notebook plugins unloaded when autosync is disabled.
+  vim.fn.writefile({ '{}' }, notebook)
+  vim.cmd.edit(source)
+  assert(attempts == 0, 'Sibling .ipynb must not trigger notebook setup when autosync is disabled')
+  vim.cmd.write { bang = true }
+  assert(attempts == 0, 'Saving sibling text file must not trigger notebook setup')
+  vim.cmd.bwipeout()
+
   if retry then
     for _, name in ipairs { 'JupyterNew', 'JupyterSetup' } do
       local ok, err = pcall(vim.cmd, name)
@@ -33,24 +41,16 @@ local function check_pair(ext, retry)
     end
   end
 
-  -- Keep Jupytext's real autocmds but simulate the external converter.
-  local reads, writes = 0, 0
-  require('jupytext').sync = function(path, async)
-    assert(vim.fs.normalize(path) == vim.fs.normalize(notebook))
-    if async then
-      writes = writes + 1
-    else
-      reads = reads + 1
-      vim.fn.writefile({ 'after sync' }, source)
-    end
-  end
-  vim.fn.writefile({ '{}' }, notebook)
+  -- Even after setup loads Jupytext, sibling text files must skip autosync.
+  local syncs = 0
+  local jupytext = require 'jupytext'
+  jupytext.sync = function() syncs = syncs + 1 end
+  require('custom.plugins.notebook').setup()
+  assert(jupytext.opts.autosync == false, 'Jupytext autosync must be disabled')
+  assert(#vim.api.nvim_get_autocmds { group = 'JupytextPlugin', event = { 'BufReadPre', 'BufWritePost', 'CursorHold' } } == 0)
   vim.cmd.edit(source)
-  assert(reads == 1 and vim.api.nvim_get_current_line() == 'after sync', 'Sync once before reading the first paired file')
   vim.cmd.write { bang = true }
-  assert(writes == 1, 'Sync once after saving')
-  vim.cmd.edit()
-  assert(reads == 2 and attempts == (retry and 3 or 1), 'Later reads must use the installed handler only')
+  assert(syncs == 0 and attempts == (retry and 3 or 1), 'Sibling text files must not invoke jupytext --sync')
   vim.cmd.bwipeout()
   vim.fn.delete(source)
   vim.fn.delete(notebook)
