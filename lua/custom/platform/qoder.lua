@@ -8,10 +8,10 @@ local function launched_by_qoder()
     if not proc or proc.name:lower() ~= name then return false end
     pid = proc.ppid
   end
-  -- Only 1.2.0 through 1.2.4 have been verified. A fixed parent would
+  -- Only 1.2.0 through 1.2.5 have been verified. A fixed parent would
   -- leave the synthetic Enter for the editor to consume.
   local qoder = vim.api.nvim_get_proc(pid)
-  return qoder and qoder.name:lower():match '^qodercli%-1%.2%.[0-4]%.exe$' ~= nil
+  return qoder and qoder.name:lower():match '^qodercli%-1%.2%.[0-5]%.exe$' ~= nil
 end
 
 local function complete_line_read()
