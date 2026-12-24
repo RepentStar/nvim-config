@@ -22,7 +22,7 @@ end
 local function keys(input) vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(input, true, false, true), 'xt', false) end
 vim.bo.filetype = 'markdown'
 for _, event in ipairs { 'TextChangedI', 'CursorMovedI', 'CursorHoldI' } do
-  assert(#vim.api.nvim_get_autocmds { group = 'RenderMarkdown', buffer = 0, event = event } == 1, 'First Markdown buffer needs ' .. event)
+  assert(#vim.api.nvim_get_autocmds { group = 'RenderMarkdown', buf = 0, event = event } == 1, 'First Markdown buffer needs ' .. event)
 end
 lines { '- first' }
 keys 'A<CR>second<Esc>'
@@ -61,7 +61,7 @@ assert(vim.api.nvim_get_current_line():find('`hour\\|region`', 1, true), 'Typing
 assert(vim.api.nvim_get_current_line():match 'last$', 'Alignment must preserve the insertion position after a separator')
 lines { '| key | value |', '| --- | --- |', '| `hour|region` | ok |' }
 vim.api.nvim_win_set_cursor(0, { 3, 0 })
-vim.api.nvim_exec_autocmds('CursorHold', { buffer = 0 })
+vim.api.nvim_exec_autocmds('CursorHold', { buf = 0 })
 assert(vim.api.nvim_get_current_line():find('`hour\\|region`', 1, true), 'Idle alignment must protect code pipes too')
 lines { '| key | value |', '|' }
 vim.api.nvim_win_set_cursor(0, { 2, 0 })

@@ -72,7 +72,7 @@ local ok, err = xpcall(function()
   local java = require 'custom.plugins.java'
   vim.cmd.edit(source)
   vim.bo.filetype = 'java'
-  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  vim.api.nvim_exec_autocmds('FileType', { buf = 0 })
 
   assert(captured, 'jdtls was not started')
   assert(captured.root_dir == vim.fs.normalize(root), captured.root_dir)
@@ -99,7 +99,7 @@ local ok, err = xpcall(function()
 
   vim.cmd.edit(packaged_source)
   vim.bo.filetype = 'java'
-  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  vim.api.nvim_exec_autocmds('FileType', { buf = 0 })
   assert(captured.root_dir == vim.fs.normalize(vim.fs.joinpath(unmanaged, 'Calc')), captured.root_dir)
   assert(vim.deep_equal(captured.settings.java.project.sourcePaths, { '.' }))
   assert(captured.cmd[3] == java.workspace_dir(captured.root_dir))
@@ -145,7 +145,7 @@ local ok, err = xpcall(function()
   vim.cmd.enew()
   vim.api.nvim_buf_set_name(0, vim.fs.joinpath(root, 'src', 'OldRuntime.java'))
   vim.bo.filetype = 'java'
-  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  vim.api.nvim_exec_autocmds('FileType', { buf = 0 })
   assert(not captured, 'JDK 21 must not be accepted for current jdtls bundles')
 
   jdtls_available = false
@@ -153,7 +153,7 @@ local ok, err = xpcall(function()
   vim.cmd.enew()
   vim.api.nvim_buf_set_name(0, vim.fs.joinpath(root, 'src', 'Fallback.java'))
   vim.bo.filetype = 'java'
-  vim.api.nvim_exec_autocmds('FileType', { buffer = 0 })
+  vim.api.nvim_exec_autocmds('FileType', { buf = 0 })
   assert(vim.fn.maparg('<leader>rr', 'n', false, true).buffer ~= 1)
   assert(vim.fn.maparg('<leader>rf', 'n', false, true).buffer ~= 1)
   assert(vim.fn.maparg('<leader>Jr', 'n', false, true).buffer == 1)

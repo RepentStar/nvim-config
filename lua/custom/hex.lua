@@ -157,12 +157,12 @@ function M.enable()
   vim.bo[buf].modified = state.modified
 
   state.write_autocmd = vim.api.nvim_create_autocmd('BufWriteCmd', {
-    buffer = buf,
+    buf = buf,
     desc = 'Write the binary contents represented by the xxd buffer',
     callback = function(event) M.write(event.match) end,
   })
   state.cleanup_autocmd = vim.api.nvim_create_autocmd('BufWipeout', {
-    buffer = buf,
+    buf = buf,
     once = true,
     callback = function() states[buf] = nil end,
   })

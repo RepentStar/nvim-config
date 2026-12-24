@@ -31,7 +31,7 @@ local ok, err = xpcall(function()
     local function request(method, extra)
       assert(client:supports_method(method, buf), ext .. ': unsupported ' .. method)
       local params = vim.tbl_extend('force', {
-        textDocument = { uri = vim.uri_from_bufnr(buf) },
+        textDocument = { uri = vim.uri.from_buf(buf) },
         position = { line = 1, character = 2 },
       }, extra or {})
       local response, failure = client:request_sync(method, params, 20000, buf)
@@ -43,7 +43,7 @@ local ok, err = xpcall(function()
     assert(
       vim.wait(20000, function()
         definitions = request 'textDocument/definition'
-        return definitions and definitions[1] and vim.fs.normalize(vim.uri_to_fname(definitions[1].uri or definitions[1].targetUri)) == vim.fs.normalize(source)
+        return definitions and definitions[1] and vim.fs.normalize(vim.uri.to_fname(definitions[1].uri or definitions[1].targetUri)) == vim.fs.normalize(source)
       end, 100),
       ext .. ': wrong definition: ' .. vim.inspect(definitions)
     )

@@ -1,7 +1,7 @@
 return function(event)
   local function map(keys, func, desc, mode)
     mode = mode or 'n'
-    vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
+    vim.keymap.set(mode, keys, func, { buf = event.buf, desc = 'LSP: ' .. desc })
   end
 
   map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
@@ -12,27 +12,27 @@ return function(event)
   if not package.loaded.illuminate and client and client:supports_method('textDocument/documentHighlight', event.buf) then
     local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
     -- Multiple servers may attach to one buffer; keep one set of handlers.
-    vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event.buf }
+    vim.api.nvim_clear_autocmds { group = highlight_augroup, buf = event.buf }
     vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-      buffer = event.buf,
+      buf = event.buf,
       group = highlight_augroup,
       callback = vim.lsp.buf.document_highlight,
     })
     vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
-      buffer = event.buf,
+      buf = event.buf,
       group = highlight_augroup,
       callback = vim.lsp.buf.clear_references,
     })
     vim.api.nvim_create_autocmd('LspDetach', {
       group = highlight_augroup,
-      buffer = event.buf,
+      buf = event.buf,
       callback = function(event2)
         -- LspDetach runs before the departing client is removed.
         for _, attached in ipairs(vim.lsp.get_clients { bufnr = event2.buf }) do
           if attached.id ~= event2.data.client_id and attached:supports_method('textDocument/documentHighlight', event2.buf) then return end
         end
         vim.api.nvim_buf_call(event2.buf, vim.lsp.buf.clear_references)
-        vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event2.buf }
+        vim.api.nvim_clear_autocmds { group = highlight_augroup, buf = event2.buf }
       end,
     })
   end

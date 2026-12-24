@@ -63,7 +63,7 @@ local function open_image(image)
   local started, shown = pcall(preview.preview, path)
   if started and shown then
     vim.api.nvim_create_autocmd('BufWipeout', {
-      buffer = vim.api.nvim_get_current_buf(),
+      buf = vim.api.nvim_get_current_buf(),
       once = true,
       callback = function() vim.fn.delete(path) end,
     })

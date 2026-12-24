@@ -26,7 +26,7 @@ local ok, err = xpcall(function()
   local function request(method, extra)
     assert(client:supports_method(method, buf), 'unsupported ' .. method)
     local params = vim.tbl_extend('force', {
-      textDocument = { uri = vim.uri_from_bufnr(buf) },
+      textDocument = { uri = vim.uri.from_buf(buf) },
       position = { line = 1, character = 6 }, -- helper 调用处
     }, extra or {})
     local response, failure = client:request_sync(method, params, 30000, buf)

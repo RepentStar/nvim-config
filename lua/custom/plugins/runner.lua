@@ -131,7 +131,7 @@ end
 local function run_project()
   local path = vim.api.nvim_buf_get_name(0)
   local start_dir = path ~= '' and vim.fs.dirname(path) or vim.fn.getcwd()
-  local marker_path = vim.fs.find(project_markers, { path = start_dir, upward = true, type = 'file' })[1]
+  local marker_path = vim.fs.find(project_markers, { path = start_dir, upward = true, type = 'file', follow = true })[1]
   if not marker_path then return false end
 
   local root = vim.fs.dirname(marker_path)

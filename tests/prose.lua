@@ -7,7 +7,7 @@ vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
 vim.bo.filetype = 'markdown'
 local function format(lines)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-  vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
+  vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
   return vim.api.nvim_buf_get_lines(0, 0, -1, false)
 end
 vim.bo.filetype = 'text'

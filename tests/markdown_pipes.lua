@@ -58,7 +58,7 @@ local function format(range, on_save)
   vim.api.nvim_buf_set_lines(0, 0, -1, false, table_source)
   local err
   if on_save then
-    vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
+    vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
   else
     require('conform').format({ timeout_ms = 5000, range = range }, function(failure) err = failure end)
   end

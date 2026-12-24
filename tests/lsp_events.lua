@@ -19,15 +19,15 @@ local function client(id, buf, highlight)
   }
 end
 
-local function event(name, buf, id) vim.api.nvim_exec_autocmds(name, { buffer = buf, data = { client_id = id }, group = 'kickstart-lsp-attach' }) end
+local function event(name, buf, id) vim.api.nvim_exec_autocmds(name, { buf = buf, data = { client_id = id }, group = 'kickstart-lsp-attach' }) end
 
 local function detach(buf, id)
-  vim.api.nvim_exec_autocmds('LspDetach', { buffer = buf, data = { client_id = id }, group = 'kickstart-lsp-highlight' })
+  vim.api.nvim_exec_autocmds('LspDetach', { buf = buf, data = { client_id = id }, group = 'kickstart-lsp-highlight' })
   clients[id] = nil
 end
 
 local function handlers(buf)
-  local ok, result = pcall(vim.api.nvim_get_autocmds, { group = 'kickstart-lsp-highlight', event = 'CursorHold', buffer = buf })
+  local ok, result = pcall(vim.api.nvim_get_autocmds, { group = 'kickstart-lsp-highlight', event = 'CursorHold', buf = buf })
   return ok and #result or 0
 end
 

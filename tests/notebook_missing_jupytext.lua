@@ -27,7 +27,7 @@ vim.fn.exepath = function(command)
 end
 
 require 'custom.plugins.notebook'
-vim.api.nvim_exec_autocmds('BufReadPost', { buffer = buf, modeline = false })
+vim.api.nvim_exec_autocmds('BufReadPost', { buf = buf, modeline = false })
 
 assert(not setup_called, 'jupytext.nvim must not register BufReadCmd when its executable is missing')
 assert(vim.bo[buf].filetype == 'json', 'Notebook should remain readable as JSON')

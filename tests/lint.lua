@@ -15,7 +15,7 @@ local executable = vim.fn.executable
 vim.fn.executable = function() return 1 end
 vim.bo.filetype = 'markdown'
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
-local function run() vim.api.nvim_exec_autocmds('BufWritePost', { buffer = 0, group = 'lint' }) end
+local function run() vim.api.nvim_exec_autocmds('BufWritePost', { buf = 0, group = 'lint' }) end
 run()
 assert(calls == 1, 'Markdown must be linted')
 vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.ipynb')

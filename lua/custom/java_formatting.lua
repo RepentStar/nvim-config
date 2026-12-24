@@ -130,7 +130,7 @@ function M.attach(client)
       if state.cancelled then return end
       if not unchanged() then return finish(nil, {}, ctx, config) end
       if err or not edits then return finish(err, edits, ctx, config) end
-      if params.textDocument.uri ~= vim.uri_from_bufnr(buf) then
+      if params.textDocument.uri ~= vim.uri.from_buf(buf) then
         return finish({ code = -32801, message = 'Java formatting document does not match the target buffer' }, nil, ctx, config)
       end
       if M.valid_edits(lines, edits, self.offset_encoding) then return finish(nil, edits, ctx, config) end

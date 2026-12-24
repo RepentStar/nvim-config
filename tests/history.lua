@@ -17,7 +17,7 @@ vim.fn.writefile(lines, path)
 vim.cmd.edit(vim.fn.fnameescape(path))
 vim.api.nvim_buf_set_mark(0, '"', 40, 0, {})
 vim.api.nvim_win_set_cursor(0, { 1, 0 })
-vim.api.nvim_exec_autocmds('BufWinEnter', { buffer = 0 })
+vim.api.nvim_exec_autocmds('BufWinEnter', { buf = 0 })
 assert(vim.api.nvim_win_get_cursor(0)[1] == 40, 'ShaDa mark must restore the cursor on first visit')
 
 vim.wo.foldmethod = 'manual'
@@ -54,7 +54,7 @@ local views = vim.fn.glob(viewdir .. '/*', false, true)
 assert(#views == 1, 'the file must have a persisted view')
 vim.fn.writefile({ 'normal! gg', "throw 'broken view'" }, views[1])
 vim.api.nvim_buf_set_mark(0, '"', 70, 3, {})
-vim.api.nvim_exec_autocmds('BufWinEnter', { buffer = 0 })
+vim.api.nvim_exec_autocmds('BufWinEnter', { buf = 0 })
 assert(vim.deep_equal(vim.api.nvim_win_get_cursor(0), { 70, 3 }), 'a broken view must fall back to the ShaDa mark')
 
 vim.cmd.enew()

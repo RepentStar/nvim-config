@@ -37,7 +37,13 @@ local ok, err = xpcall(function()
   assert(vim.fn.readfile(project .. '/src/helper.py')[1] == 'old', 'Single-file run must not save project peers')
   assert(vim.fn.readfile(sibling .. '/other.py')[1] == 'old')
   local run = vim.fn.maparg('<leader>rp', 'n', false, true).callback
+  local find = vim.fs.find
+  vim.fs.find = function(names, opts)
+    assert(opts.follow and opts.type == 'file', 'Project marker lookup must follow file links')
+    return find(names, opts)
+  end
   run()
+  vim.fs.find = find
   assert(executions == 1)
   assert(vim.fn.readfile(project .. '/src/helper.py')[1] == 'new', 'Project run must include modified project peers')
   assert(vim.fn.readfile(sibling .. '/other.py')[1] == 'old', 'A matching directory prefix is not a project member')

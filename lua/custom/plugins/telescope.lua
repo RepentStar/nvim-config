@@ -71,7 +71,7 @@ end, { desc = '[S]earch [T]odo comments' })
 vim.api.nvim_create_autocmd('LspAttach', {
   group = vim.api.nvim_create_augroup('telescope-lsp-attach', { clear = true }),
   callback = function(event)
-    local function lsp_map(lhs, picker, desc) vim.keymap.set('n', lhs, builtin(picker), { buffer = event.buf, desc = desc }) end
+    local function lsp_map(lhs, picker, desc) vim.keymap.set('n', lhs, builtin(picker), { buf = event.buf, desc = desc }) end
     lsp_map('grr', 'lsp_references', '[G]oto [R]eferences')
     lsp_map('gri', 'lsp_implementations', '[G]oto [I]mplementation')
     lsp_map('grd', 'lsp_definitions', '[G]oto [D]efinition')

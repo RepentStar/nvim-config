@@ -219,7 +219,7 @@ local function initialize()
     end
     vim.api.nvim_buf_call(buf, function()
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { '' })
-      vim.api.nvim_exec_autocmds('BufReadCmd', { buffer = buf, modeline = false })
+      vim.api.nvim_exec_autocmds('BufReadCmd', { buf = buf, modeline = false })
     end)
     return true
   end
@@ -398,7 +398,7 @@ local function initialize()
     if vim.b[buf].jupyter_keymaps_set then return end
     vim.b[buf].jupyter_keymaps_set = true
     local runner = require 'quarto.runner'
-    local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = buf, silent = true, desc = 'Jupyter: ' .. desc }) end
+    local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buf = buf, silent = true, desc = 'Jupyter: ' .. desc }) end
 
     map('n', '<leader>ji', '<cmd>MoltenInit<CR>', '选择或初始化 kernel')
     map('n', '<leader>jr', runner.run_cell, '运行当前单元')
@@ -521,7 +521,7 @@ vim.api.nvim_create_autocmd({ 'BufReadPre', 'BufNewFile' }, {
     M.setup()
     -- The newly registered reader missed this event. Replay only Jupytext's group.
     if event.event == 'BufReadPre' and not was_ready and jupytext_ready then
-      vim.api.nvim_exec_autocmds('BufReadPre', { group = 'JupytextPlugin', buffer = event.buf, modeline = false })
+      vim.api.nvim_exec_autocmds('BufReadPre', { group = 'JupytextPlugin', buf = event.buf, modeline = false })
     end
   end,
 })

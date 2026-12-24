@@ -39,7 +39,7 @@ end
 assert(vim.deep_equal(format(), formatted), 'Repeated formatting must preserve HTML indentation')
 assert(vim.deep_equal(format { start = { 4, 0 }, ['end'] = { 6, #formatted[6] } }, formatted), 'Range formatting must remain stable')
 for _ = 1, 3 do
-  vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
+  vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
   assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), formatted), 'Repeated saves must preserve HTML indentation')
 end
 
@@ -49,7 +49,7 @@ if arg[1] then
   vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.fn.readfile(arg[1]))
   local document = format()
   for _ = 1, 3 do
-    vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
+    vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
     assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), document), 'Document must remain stable after repeated saves')
   end
 end

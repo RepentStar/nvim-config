@@ -68,7 +68,7 @@ function M.get_python_path(workspace)
 
   -- 2) uv / venv 默认会在项目根目录建一个 .venv, 从 workspace 向上逐级查找
   -- (兼容 monorepo: 子目录打开 nvim 时也能找到根目录的 .venv)
-  local venv_dir = vim.fs.find('.venv', { path = workspace, upward = true, type = 'directory' })[1]
+  local venv_dir = vim.fs.find('.venv', { path = workspace, upward = true, type = 'directory', follow = true })[1]
   if venv_dir then
     local py = vim.fs.joinpath(venv_dir, bin_dir, py_name)
     if vim.fn.executable(py) == 1 then return py end
@@ -76,7 +76,7 @@ function M.get_python_path(workspace)
 
   -- 3) uv 有时会把某些工具环境放在别的目录名，这里兜底找一次常见的 venv / env
   for _, name in ipairs { 'venv', 'env' } do
-    local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory' })[1]
+    local dir = vim.fs.find(name, { path = workspace, upward = true, type = 'directory', follow = true })[1]
     if dir then
       local py = vim.fs.joinpath(dir, bin_dir, py_name)
       if vim.fn.executable(py) == 1 then return py end

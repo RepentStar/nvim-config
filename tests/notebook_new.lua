@@ -49,7 +49,7 @@ open(startup)
 require 'custom.plugins.notebook'
 assert(vim.wait(1000, function() return prompts == 1 end), 'Startup empty notebook was not offered initialization')
 assert(read(startup) == '', 'Declining must preserve the empty file')
-vim.api.nvim_exec_autocmds('BufReadPost', { buffer = 0 })
+vim.api.nvim_exec_autocmds('BufReadPost', { buf = 0 })
 vim.wait(20, function() return false end)
 assert(prompts == 1, 'Recovery must not prompt twice for the same buffer')
 

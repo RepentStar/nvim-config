@@ -19,6 +19,7 @@ vim.env.VIRTUAL_ENV, vim.env.CONDA_PREFIX = nil, nil
 vim.env.PATH = root .. '/global'
 vim.fs.find = function(name, opts)
   assert(opts.path == root .. '/project/src')
+  assert(opts.upward and opts.type == 'directory' and opts.follow, 'Python environment lookup must follow directory links')
   return name == '.venv' and { root .. '/project/.venv' } or {}
 end
 vim.api.nvim_buf_set_name(0, root .. '/project/src/main.py')

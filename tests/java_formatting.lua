@@ -76,7 +76,7 @@ local function fake_client(auto_response)
   end
   return client, requests, cancellations, respond
 end
-local function params() return { textDocument = { uri = vim.uri_from_bufnr(buf) } } end
+local function params() return { textDocument = { uri = vim.uri.from_buf(buf) } } end
 local good, bad = replacement(formatted), replacement(malformed)
 reset()
 local client, requests, _, respond = fake_client()

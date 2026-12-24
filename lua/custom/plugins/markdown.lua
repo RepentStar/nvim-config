@@ -103,7 +103,7 @@ function M.setup()
   end
 
   local function setup_buffer(buf)
-    local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = 'Markdown: ' .. desc }) end
+    local function map(mode, lhs, rhs, desc) vim.keymap.set(mode, lhs, rhs, { buf = buf, desc = 'Markdown: ' .. desc }) end
     map('n', '<leader>mr', '<Cmd>RenderMarkdown toggle<CR>', 'Toggle rendering')
     map('n', '<leader>ml', toggle_latex, 'Toggle LaTeX rendering')
     if image_preview_enabled then map('n', '<leader>mi', '<Cmd>MarkdownImagePreview<CR>', 'Preview image') end
@@ -126,10 +126,10 @@ function M.setup()
           'i',
           '|',
           function() return require('custom.markdown').insert_pipe() end,
-          { buffer = true, expr = true, desc = 'Markdown: Align table separator' }
+          { buf = 0, expr = true, desc = 'Markdown: Align table separator' }
         )
       elseif vim.fn.maparg('|', 'i', false, true).desc == 'Markdown: Align table separator' then
-        vim.keymap.del('i', '|', { buffer = true })
+        vim.keymap.del('i', '|', { buf = 0 })
       end
     end,
   })

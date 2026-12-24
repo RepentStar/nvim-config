@@ -40,7 +40,7 @@ vim.fn.maparg('<leader>sf', 'n', false, true).callback()
 vim.fn.maparg('<leader>sf', 'n', false, true).callback()
 assert(find_files == 2 and setups == 1 and packs == 1)
 
-vim.api.nvim_exec_autocmds('LspAttach', { buffer = 0 })
+vim.api.nvim_exec_autocmds('LspAttach', { buf = 0 })
 vim.fn.maparg('grr', 'n', false, true).callback()
 assert(references == 1)
 vim.fn.maparg('<leader>st', 'n', false, true).callback()

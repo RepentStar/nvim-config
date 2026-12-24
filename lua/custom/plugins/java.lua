@@ -83,7 +83,7 @@ local function workspace_dir(root)
   return vim.fs.joinpath(vim.fn.stdpath 'cache', 'jdtls-workspaces', project .. '-' .. hash)
 end
 
-local function map_java(buf, keys, action, desc) vim.keymap.set('n', keys, action, { buffer = buf, desc = 'Java: ' .. desc }) end
+local function map_java(buf, keys, action, desc) vim.keymap.set('n', keys, action, { buf = buf, desc = 'Java: ' .. desc }) end
 
 local function save_buffer()
   if vim.bo.modified and vim.bo.modifiable and vim.api.nvim_buf_get_name(0) ~= '' then vim.cmd.write() end
@@ -247,7 +247,7 @@ local function setup_java(buf, runtimes)
     handlers = {
       ['textDocument/publishDiagnostics'] = function(err, result, ctx, opts)
         -- The old server can finish a validation after this buffer moves.
-        local buf = result and vim.fn.bufnr(vim.uri_to_fname(result.uri)) or -1
+        local buf = result and vim.fn.bufnr(vim.uri.to_fname(result.uri)) or -1
         if buf ~= -1 and not vim.lsp.buf_is_attached(buf, ctx.client_id) then return end
         return vim.lsp.handlers['textDocument/publishDiagnostics'](err, result, ctx, opts)
       end,

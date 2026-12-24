@@ -34,7 +34,7 @@ local markdown = {
   '正文[中文]标点',
 }
 vim.api.nvim_buf_set_lines(0, 0, -1, false, markdown)
-vim.api.nvim_exec_autocmds('BufWritePre', { buffer = 0 })
+vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
 assert(vim.api.nvim_get_current_line() == '你好 world', 'Markdown must use Pangu on save')
 local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
 assert(formatted[5] == markdown[5] and formatted[6] == markdown[6], 'Pangu must preserve fenced code blocks')

@@ -23,7 +23,7 @@ local ok, err = xpcall(function()
   local client = vim.lsp.get_clients({ bufnr = buf, name = 'jdtls' })[1]
   assert(client.config.capabilities.textDocument.completion.completionItem.snippetSupport, 'blink completion capabilities were not passed to jdtls')
   local response, failure = client:request_sync('textDocument/completion', {
-    textDocument = { uri = vim.uri_from_bufnr(buf) },
+    textDocument = { uri = vim.uri.from_buf(buf) },
     position = { line = 2, character = 18 },
     context = { triggerKind = 1 },
   }, 30000, buf)

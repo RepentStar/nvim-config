@@ -6,7 +6,7 @@
 
 External Requirements:
 
-- Neovim 0.12+（使用内置 `vim.pack` 和 `vim.lsp.on_type_formatting`）。
+- Neovim 0.13+（使用内置 `vim.pack` 和 `vim.lsp.on_type_formatting`）。
 - Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`), zoxide etc
 - [ripgrep](https://github.com/BurntSushi/ripgrep#installation),
   [fd-find](https://github.com/sharkdp/fd#installation)
@@ -44,7 +44,7 @@ git clone https://github.com/RepentStar/nvim-config.git "${XDG_CONFIG_HOME:-$HOM
 
 ### Linux 首次安装
 
-先运行 `nvim --version`，确认版本为 **0.12+**。发行版仓库中的版本可能较旧；
+先运行 `nvim --version`，确认版本为 **0.13+**。发行版仓库中的版本可能较旧；
 需要时从 [Neovim Releases](https://github.com/neovim/neovim/releases) 安装适合
 本机架构的 Linux 压缩包或 AppImage，并确保该 `nvim` 位于 PATH 前面。
 
@@ -205,9 +205,9 @@ Quickfix 窗口由 `nvim-bqf` 增强预览和筛选；`vim-illuminate` 自动高
 | `<Space>tu`                             | 切换 UndoTree                          |
 | `<Space>tS`                             | 切换当前窗口的拼写检查                 |
 
-Yazi 使用 `mikavilpas/yazi.nvim`，需要 `yazi` 在 PATH 中；目录打开仍由 Neo-tree 处理。
-UndoTree 使用 `mbbill/undotree`。两者都在首次调用时加载，Windows 下可用 `:checkhealth yazi`
-检查 Yazi 环境。
+`nvim .` 使用 Neovim 0.13 内置 directory buffer；`\` 打开 Neo-tree，`<Space>y` / `<Space>Y` 打开 Yazi。
+Yazi 使用 `mikavilpas/yazi.nvim`，需要 `yazi` 在 PATH 中。UndoTree 使用 `mbbill/undotree`。
+两者都在首次调用时加载，Windows 下可用 `:checkhealth yazi` 检查 Yazi 环境。
 
 会话由 `mini.sessions` 保存在 `stdpath('data')/session`，不生成项目目录中的 `Session.vim`。
 读取会话前会检查未保存的 listed buffers，退出或切换会话时自动更新当前会话。`mini.visits`
