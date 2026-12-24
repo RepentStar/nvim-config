@@ -94,17 +94,29 @@ require('which-key').add {
   { '<leader>r', group = '[R]un' },
 }
 
--- Persistent text-cleanup macros.
-vim.fn.setreg('l', table.concat({
-  [[:%s/\v\[.{-}\]\(.{-}\)//ge]],
-  [[:%s/\v\\\[/$$/ge]],
-  [[:%s/\v\\\]/$$/ge]],
-  [[:%s/\v\\\(/$/ge]],
-  [[:%s/\v\\\)/$/ge]],
-}, '\r') .. '\r')
-vim.fn.setreg('d', table.concat({
-  [[:%s/ $//ge]],
-  [[:%s/。$//ge]],
-}, '\r') .. '\r')
-vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r')
-vim.fn.setreg('s', [[:%s/^#/##]] .. '\r')
+-- Persistent text-cleanup macros. Register after ShaDa loads and use explicit
+-- characterwise mode so trailing <CR> stays a single command execution.
+local function set_cleanup_macros()
+  vim.fn.setreg('l', table.concat({
+    [[:%s/\v\[.{-}\]\(.{-}\)//ge]],
+    [[:%s/\v\\\[/$$/ge]],
+    [[:%s/\v\\\]/$$/ge]],
+    [[:%s/\v\\\(/$/ge]],
+    [[:%s/\v\\\)/$/ge]],
+  }, '\r') .. '\r', 'c')
+  vim.fn.setreg('d', table.concat({
+    [[:%s/ $//ge]],
+    [[:%s/。$//ge]],
+  }, '\r') .. '\r', 'c')
+  vim.fn.setreg('m', [[:%s/\r$//g]] .. '\r', 'c')
+  vim.fn.setreg('s', [[:%s/^#/##]] .. '\r', 'c')
+end
+
+set_cleanup_macros()
+if vim.v.vim_did_enter == 0 then
+  vim.api.nvim_create_autocmd('VimEnter', {
+    group = vim.api.nvim_create_augroup('custom-cleanup-macros', { clear = true }),
+    once = true,
+    callback = set_cleanup_macros,
+  })
+end

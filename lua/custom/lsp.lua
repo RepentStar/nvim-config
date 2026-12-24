@@ -21,8 +21,7 @@ return function(servers)
     end
     if normalize(workspace) ~= normalize(vim.fn.stdpath 'config') then return end
 
-    local current_settings = client.config.settings or {}
-    client.config.settings = current_settings
+    local current_settings = client.settings or client.config.settings or {}
     current_settings.Lua = vim.tbl_deep_extend('force', current_settings.Lua or {}, {
       runtime = {
         version = 'LuaJIT',
@@ -30,10 +29,16 @@ return function(servers)
       },
       workspace = {
         checkThirdParty = false,
-        library = vim.api.nvim_get_runtime_file('', true),
+        library = {
+          vim.env.VIMRUNTIME,
+          '${3rd}/luv/library',
+          '${3rd}/busted/library',
+        },
       },
     })
-    vim.list_extend(current_settings.Lua.workspace.library, { '${3rd}/luv/library', '${3rd}/busted/library' })
+    client.settings = current_settings
+    client.config.settings = current_settings
+    if client.notify then client:notify('workspace/didChangeConfiguration', { settings = client.settings }) end
   end
 
   if toolchains.enabled 'c' then servers.clangd = {} end

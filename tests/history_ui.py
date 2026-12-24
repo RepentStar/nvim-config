@@ -64,6 +64,7 @@ with tempfile.TemporaryDirectory(prefix='nvim-history-') as directory:
     init.write_text(
         'vim.opt.rtp:prepend(' + json.dumps(config) + ')\n'
         'vim.opt.viewdir = ' + json.dumps((root / 'view').as_posix()) + '\n'
+        'vim.g.custom_view_allow_temp = true\n'
         'dofile(' + json.dumps(config + '/init.lua') + ')\n', encoding='utf-8',
     )
     expected = 1

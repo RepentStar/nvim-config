@@ -68,6 +68,17 @@ local ok, err = xpcall(function()
   for _, name in ipairs { 'delve', 'python', 'codelldb' } do
     assert(vim.tbl_contains(toolchains.debuggers(), name), 'Missing mapped debugger: ' .. name)
   end
+  available.gdb = true
+  assert(not vim.tbl_contains(toolchains.debuggers(), 'codelldb'), 'Skip codelldb when gdb handles C/C++ without Rust')
+  available.cargo = true
+  toolchains.clear_cache()
+  assert(vim.tbl_contains(toolchains.debuggers(), 'codelldb'), 'Rust must still install codelldb even when gdb is present')
+  available.gdb, available.cargo = nil, nil
+  toolchains.clear_cache()
+  package.loaded['custom.treesitter'] = nil
+  for _, parser in ipairs { 'html', 'javascript', 'typescript', 'tsx' } do
+    assert(vim.tbl_contains(require('custom.treesitter').parsers, parser), 'Missing Node parser: ' .. parser)
+  end
 
   assert(toolchains.enabled 'matlab')
   package.loaded['custom.lsp'] = nil

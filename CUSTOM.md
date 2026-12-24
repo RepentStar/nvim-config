@@ -10,7 +10,7 @@ External Requirements:
 - Basic utils: `git`, `make`, `unzip`, C Compiler (`gcc`), zoxide etc
 - [ripgrep](https://github.com/BurntSushi/ripgrep#installation),
   [fd-find](https://github.com/sharkdp/fd#installation)
-- `sed`（nvim-spectre 的默认替换工具）
+- `rg`（Telescope 实时搜索与 grug-far 项目级查找替换）
 - [tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/blob/master/crates/cli/README.md#installation)
 - Clipboard tool (xclip/xsel/win32yank or other depending on the platform)
 - A [Nerd Font](https://www.nerdfonts.com/): optional, provides various icons
@@ -205,9 +205,9 @@ Quickfix 窗口由 `nvim-bqf` 增强预览和筛选；`vim-illuminate` 自动高
 | `<Space>tu`                             | 切换 UndoTree                          |
 | `<Space>tS`                             | 切换当前窗口的拼写检查                 |
 
-`nvim .` 使用 Neovim 0.13 内置 directory buffer；`\` 打开 Neo-tree，`<Space>y` / `<Space>Y` 打开 Yazi。
-Yazi 使用 `mikavilpas/yazi.nvim`，需要 `yazi` 在 PATH 中。UndoTree 使用 `mbbill/undotree`。
-两者都在首次调用时加载，Windows 下可用 `:checkhealth yazi` 检查 Yazi 环境。
+`nvim .` 使用 Neovim 0.13 内置 directory buffer；`\` 打开 Neo-tree，`<Space>y` / `<Space>Y` 打开 Yazi，`<Space>sR` 打开 GrugFar。
+Yazi 使用 `mikavilpas/yazi.nvim`（需要 `yazi` 在 PATH 中）；UndoTree 使用 Neovim 内置 `nvim.undotree`；项目级查找替换使用 `MagicDuck/grug-far.nvim`（仅依赖 `rg`）。
+以上工具和 Neo-tree 均在首次调用时按需加载，Windows 下可用 `:checkhealth yazi` 检查 Yazi 环境。
 
 会话由 `mini.sessions` 保存在 `stdpath('data')/session`，不生成项目目录中的 `Session.vim`。
 读取会话前会检查未保存的 listed buffers，退出或切换会话时自动更新当前会话。`mini.visits`
@@ -231,6 +231,7 @@ LuaSnip 通过 `friendly-snippets` 加载预置片段。Tab 确认和命令行�
 `grd` 跳转定义，`grr` 查找引用，`grn` 重命名，`K` 查看悬浮文档。
 Copilot 单独提供 AI 建议，不负责这些语义功能。
 项目可通过 `jsconfig.json` / `tsconfig.json` 配置路径别名、文件范围等解析选项。
+`conform.nvim` 通过 Prettier 格式化 JS/JSX/TS/TSX/JSON/YAML/HTML/CSS 和 Markdown。
 
 ## MATLAB
 
@@ -347,8 +348,10 @@ Treesitter 高亮、parser 自动安装、treesitter-context 和 Markdown 保存
 已有内容的 Python 文件在保存时由 Black 格式化；仅向空 Python 缓冲区粘贴时
 自动运行 Black。
 
-Telescope、Markdown、Notebook、Diffview、Spectre、终端和运行器在首次使用时初始化；
-git-conflict 保持启动加载，以保留自动冲突检测。`:Telescope`、`:JupyterSetup`、`:JupyterNew`
+Telescope、Markdown、Notebook、Diffview、GrugFar、Neo-tree、UndoTree、Yazi、终端和运行器在首次调用时初始化；
+indent-blankline、git-conflict、vim-illuminate 和 treesitter-context 在首次打开文件时加载，
+nvim-autopairs 和 friendly-snippets 在首次进入插入模式时加载，nvim-bqf 在首次打开 Quickfix 窗口时加载。
+`:Telescope`、`:GrugFar`、`:Neotree`、`:Undotree`、`:JupyterSetup`、`:JupyterNew`
 等入口始终可用，首次调用会完成对应插件的安装或加载。
 终端使用 `<Space>tf/th/tv` 打开，`Ctrl-T` 保留原生行为。
 

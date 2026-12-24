@@ -138,7 +138,7 @@ function M.debuggers()
   local result = {}
   if M.enabled 'go' then result[#result + 1] = 'delve' end
   if M.enabled 'python' then result[#result + 1] = 'python' end
-  if M.enabled 'c' or M.enabled 'rust' then result[#result + 1] = 'codelldb' end
+  if M.enabled 'rust' or (M.enabled 'c' and vim.fn.executable 'gdb' ~= 1) then result[#result + 1] = 'codelldb' end
   return result
 end
 

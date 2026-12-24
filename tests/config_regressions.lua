@@ -49,6 +49,18 @@ assert(
 )
 assert(formatted[#markdown] == '正文【中文】标点', 'Pangu must still normalize brackets in ordinary prose')
 
+-- Saving already-normalized Markdown must not touch the buffer again.
+local tick_before = vim.api.nvim_buf_get_changedtick(0)
+vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
+assert(vim.api.nvim_buf_get_changedtick(0) == tick_before, 'Unchanged Markdown save must not rewrite the buffer')
+
+-- Converted notebooks use Markdown filetype but must skip Pangu on save.
+vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.ipynb')
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { '你好world' })
+vim.api.nvim_exec_autocmds('BufWritePre', { buf = 0 })
+assert(vim.api.nvim_get_current_line() == '你好world', 'Notebooks must skip Pangu on save')
+vim.api.nvim_buf_set_name(0, vim.fn.tempname() .. '.md')
+
 -- A formatter failure must not leave control-character placeholders in text.
 vim.cmd [[function! PanGuSpacingCore(...) range
   throw 'simulated Pangu failure'
@@ -78,23 +90,25 @@ local tab = completion.keymap['<Tab>'] or require('blink.cmp.keymap.presets').ge
 assert(vim.tbl_contains(tab, 'snippet_forward'))
 assert(vim.tbl_contains(completion.sources.default, 'buffer'))
 assert(completion.fuzzy.implementation == 'prefer_rust_with_warning')
-local paths = vim.api.nvim_get_runtime_file('', true)
 local toolchains = vim.g.custom_toolchains
 vim.g.custom_toolchains = { python = true }
 local servers = require 'custom.lsp' { lua_ls = {} }
 vim.g.custom_toolchains = toolchains
+local notified_method, notified_params
 local client = {
   config = {},
   server_capabilities = {},
   workspace_folders = { { name = vim.fn.stdpath 'config' } },
+  notify = function(_, method, params)
+    notified_method, notified_params = method, params
+  end,
 }
 servers.lua_ls.on_init(client)
 assert(client.server_capabilities.documentFormattingProvider == false)
-for _, path in ipairs(paths) do
-  assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Lost runtime: ' .. path)
-end
-for _, path in ipairs { '${3rd}/luv/library', '${3rd}/busted/library' } do
-  assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Missing personal library: ' .. path)
+assert(notified_method == 'workspace/didChangeConfiguration', 'lua_ls must push updated config settings')
+assert(notified_params and notified_params.settings == client.settings)
+for _, path in ipairs { vim.env.VIMRUNTIME, '${3rd}/luv/library', '${3rd}/busted/library' } do
+  assert(vim.tbl_contains(client.config.settings.Lua.workspace.library, path), 'Missing lua_ls library: ' .. path)
 end
 local project = {
   config = { settings = { Lua = { workspace = { library = { 'project-library' } } } } },

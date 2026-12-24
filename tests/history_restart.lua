@@ -13,6 +13,7 @@ vim.fn.writefile(lines, other)
 vim.fn.writefile({
   ('vim.opt.rtp:prepend(%q)'):format(vim.fn.getcwd()),
   ('vim.opt.viewdir = %q'):format(root .. '/view'),
+  'vim.g.custom_view_allow_temp = true',
   "require 'custom.autocmds'",
 }, init)
 

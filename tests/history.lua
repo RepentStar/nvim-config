@@ -7,6 +7,26 @@ vim.opt.viewdir = viewdir
 
 require 'custom.autocmds'
 
+-- Ephemeral temp files, git commit buffers and Codex editor drafts must not persist views.
+local ephemeral = vim.fn.tempname() .. '.txt'
+vim.fn.writefile({ 'one', 'two', 'three' }, ephemeral)
+vim.cmd.edit(vim.fn.fnameescape(ephemeral))
+vim.api.nvim_win_set_cursor(0, { 3, 0 })
+vim.cmd.enew()
+assert(#vim.fn.glob(viewdir .. '/*', false, true) == 0, 'temp files must not persist views by default')
+vim.fn.delete(ephemeral)
+
+vim.g.custom_view_allow_temp = true
+
+local gitcommit = vim.fn.tempname() .. '.txt'
+vim.fn.writefile({ 'feat: message', '', 'body' }, gitcommit)
+vim.cmd.edit(vim.fn.fnameescape(gitcommit))
+vim.bo.filetype = 'gitcommit'
+vim.api.nvim_win_set_cursor(0, { 3, 0 })
+vim.cmd.enew()
+assert(#vim.fn.glob(viewdir .. '/*', false, true) == 0, 'gitcommit buffers must not persist views')
+vim.fn.delete(gitcommit)
+
 local path = vim.fn.tempname() .. '.txt'
 local lines = {}
 for index = 1, 100 do

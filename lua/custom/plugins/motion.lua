@@ -1,4 +1,4 @@
--- lua/custom/motion.lua
+-- lua/custom/plugins/motion.lua
 -- flash.nvim：快速跳转 / Treesitter 选择
 
 local gh = require('custom.util').gh
@@ -12,7 +12,7 @@ if ok then
     -- modes = { search = { enabled = true } },
     modes = {
       char = {
-        keys = { 'f', 'F', 'T', ';', ',' },
+        keys = { 'F', 'T', ';', ',' },
       },
     },
   }

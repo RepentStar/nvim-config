@@ -16,11 +16,10 @@ if toolchains.enabled 'java' then
   save_timeout_ms.java = 500
 end
 if toolchains.enabled 'npm' then
-  formatters_by_ft.markdown = function(bufnr)
-    local prettier = require('conform').get_formatter_info('prettierd', bufnr).available and 'prettierd' or 'prettier'
-    return { 'markdown_table_pipes', prettier }
+  formatters_by_ft.markdown = { 'markdown_table_pipes', 'prettier' }
+  for _, ft in ipairs { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'json', 'jsonc', 'yaml', 'html', 'css' } do
+    formatters_by_ft[ft] = { 'prettier' }
   end
-  formatters_by_ft.javascript = { 'prettierd', 'prettier', stop_after_first = true }
   save_timeout_ms.markdown = 5000
 end
 if toolchains.enabled 'python' then

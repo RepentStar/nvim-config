@@ -11,7 +11,7 @@ table.insert(lint.linters.markdownlint.args, '--disable')
 vim.list_extend(lint.linters.markdownlint.args, { 'MD007', 'MD012', 'MD041', 'MD013', 'MD022', 'MD031', 'MD024', 'MD032', 'MD058' })
 
 local lint_augroup = vim.api.nvim_create_augroup('lint', { clear = true })
-vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWritePost', 'InsertLeave' }, {
+vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWritePost' }, {
   group = lint_augroup,
   callback = function(args)
     local buf = args.buf

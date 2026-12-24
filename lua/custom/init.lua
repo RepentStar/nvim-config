@@ -40,7 +40,7 @@ local plugins = {
   'terminal',
   'runner',
   'quickfix',
-  'spectre',
+  'grug_far',
   'treesitter_context',
 }
 

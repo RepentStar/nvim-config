@@ -46,6 +46,7 @@ local ok, err = xpcall(function()
     toggled = opts and opts.bufnr
   end
 
+  require('custom.plugins.illuminate').setup()
   client(101, first, true)
   client(102, first, true)
   client(103, first, false)

@@ -50,7 +50,49 @@ end
 -- window's scroll position and manual folds on subsequent visits.
 vim.opt.viewoptions = { 'folds', 'cursor' }
 
-local function is_regular_file(buf) return vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buftype == '' and vim.api.nvim_buf_get_name(buf) ~= '' end
+local is_win = vim.fn.has 'win32' == 1
+local skip_view_filetypes = {
+  gitcommit = true,
+  gitrebase = true,
+  hgcommit = true,
+  svn = true,
+}
+
+local function normalize_path(path)
+  path = vim.fs.normalize(vim.uv.fs_realpath(path) or path):gsub('/+$', '')
+  return is_win and path:lower() or path
+end
+
+local function is_ephemeral_path(path)
+  local normalized = normalize_path(path)
+  for _, pattern in ipairs {
+    '/%.git/commit_editmsg$',
+    '/%.git/merge_msg$',
+    '/%.git/squash_msg$',
+    '/%.git/tag_editmsg$',
+    '/%.git/rebase%-merge/',
+    '/%.git/rebase%-apply/',
+    '/%.codex/editor/',
+    '/qoder%-cli%-edit%-',
+  } do
+    if normalized:match(pattern) then return true end
+  end
+  if vim.g.custom_view_allow_temp then return false end
+  local tmpdir = vim.uv.os_tmpdir()
+  if tmpdir and tmpdir ~= '' then
+    local root = normalize_path(tmpdir)
+    if normalized == root or normalized:sub(1, #root + 1) == root .. '/' then return true end
+  end
+  if not is_win and (normalized:sub(1, 5) == '/tmp/' or normalized:sub(1, 13) == '/private/tmp/') then return true end
+  return false
+end
+
+local function is_regular_file(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= '' then return false end
+  if skip_view_filetypes[vim.bo[buf].filetype] then return false end
+  local name = vim.api.nvim_buf_get_name(buf)
+  return name ~= '' and not is_ephemeral_path(name)
+end
 
 local function save_view(win)
   local buf = vim.api.nvim_win_get_buf(win)
@@ -192,8 +234,8 @@ local function protected_spans(lines)
   return spans
 end
 
-local function pangu_prose()
-  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+local function pangu_prose(buf)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   -- Reserved placeholders or unavailable grammars must never risk rewriting code.
   for _, line in ipairs(lines) do
     if line:find '[\1\2]' then return end
@@ -201,7 +243,7 @@ local function pangu_prose()
   local ok, spans = pcall(protected_spans, lines)
   if not ok then return end
 
-  local view, hidden, masked = vim.fn.winsaveview(), {}, {}
+  local hidden, masked = {}, {}
   for row, line in ipairs(lines) do
     local ranges = spans[row] or {}
     -- Preserve draft links with empty destinations even when the grammar treats
@@ -233,15 +275,27 @@ local function pangu_prose()
     parts[#parts + 1] = line:sub(cursor)
     masked[row] = table.concat(parts)
   end
-  if next(hidden) then vim.api.nvim_buf_set_lines(0, 0, -1, false, masked) end
-  vim.cmd '%call PanGuSpacingCore("RANGE")'
+
+  -- Run Pangu in an isolated scratch buffer so unchanged saves or midway
+  -- errors never touch the user's buffer or leak placeholder characters.
+  local scratch = vim.api.nvim_create_buf(false, true)
+  local ran, formatted = pcall(vim.api.nvim_buf_call, scratch, function()
+    vim.api.nvim_buf_set_lines(scratch, 0, -1, false, masked)
+    vim.cmd '%call PanGuSpacingCore("RANGE")'
+    return vim.api.nvim_buf_get_lines(scratch, 0, -1, false)
+  end)
+  if vim.api.nvim_buf_is_valid(scratch) then vim.api.nvim_buf_delete(scratch, { force = true }) end
+  if not ran then error(formatted) end
+
   if next(hidden) then
-    local formatted = vim.api.nvim_buf_get_lines(0, 0, -1, false)
     for row, line in ipairs(formatted) do
       formatted[row] = line:gsub('\1(%d+)\2', function(index) return assert(hidden[tonumber(index)], 'Pangu lost a protected Markdown span') end)
     end
-    vim.api.nvim_buf_set_lines(0, 0, -1, false, formatted)
   end
+  if vim.deep_equal(formatted, lines) then return end
+
+  local view = vim.fn.winsaveview()
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, formatted)
   vim.fn.winrestview(view)
 end
 
@@ -252,16 +306,8 @@ vim.api.nvim_create_autocmd('BufWritePre', {
   callback = function(event)
     local opts = vim.bo[event.buf]
     if opts.filetype ~= 'markdown' or opts.buftype ~= '' or opts.binary or not opts.modifiable then return end
+    if vim.api.nvim_buf_get_name(event.buf):lower():match '%.ipynb$' then return end
     if vim.fn.exists '*PanGuSpacingCore' ~= 1 then return end
-    local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
-    local view = vim.fn.winsaveview()
-    local ok, err = pcall(pangu_prose)
-    if not ok then
-      -- Never leave hidden Markdown placeholders in a user's file when
-      -- Pangu fails midway through formatting.
-      vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-      vim.fn.winrestview(view)
-      error(err)
-    end
+    pangu_prose(event.buf)
   end,
 })

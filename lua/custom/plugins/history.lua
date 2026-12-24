@@ -1,12 +1,21 @@
+-- Built-in Neovim undotree (nvim.undotree).
+local M = {}
 local initialized = false
-local function toggle_undotree()
-  if not initialized then
-    pcall(vim.api.nvim_del_user_command, 'UndotreeToggle')
-    vim.pack.add { require('custom.util').gh 'mbbill/undotree' }
-    initialized = true
-  end
-  vim.cmd.UndotreeToggle()
+
+function M.setup()
+  if initialized then return end
+  pcall(vim.api.nvim_del_user_command, 'Undotree')
+  vim.cmd.packadd 'nvim.undotree'
+  initialized = true
 end
 
-vim.keymap.set('n', '<leader>tu', toggle_undotree, { desc = '[T]oggle [U]ndo tree' })
-vim.api.nvim_create_user_command('UndotreeToggle', toggle_undotree, { desc = 'Toggle undo tree (lazy)' })
+function M.toggle()
+  M.setup()
+  require('undotree').open()
+end
+
+vim.keymap.set('n', '<leader>tu', M.toggle, { desc = '[T]oggle [U]ndo tree' })
+vim.api.nvim_create_user_command('Undotree', M.toggle, { desc = 'Toggle undo tree (lazy)' })
+vim.api.nvim_create_user_command('UndotreeToggle', M.toggle, { desc = 'Toggle undo tree (lazy)' })
+
+return M
