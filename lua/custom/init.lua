@@ -33,6 +33,7 @@ local plugins = {
   'minimap',
   'motion',
   'navigation',
+  'neotree',
   'notebook',
   'sessions',
   'history',

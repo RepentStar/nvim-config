@@ -8,7 +8,7 @@
    - 保持 `init.lua` 和 `lua/kickstart/**` 的上游结构、注释与既有 `custom` 挂载点，便于执行 `git merge upstream/master`。
    - 新增功能、行为覆盖与平台适配统一放在 `lua/custom/` 中实现；仅在上游变更挂载方式时同步调整 `init.lua`。
 2. **轻量与内置优先**
-   - 优先使用 Neovim 原生能力（`vim.pack`、`vim.lsp.config/enable`、`nvim.undotree`、`vim.ui.clipboard.osc52`、原生 directory buffer）与已安装的 `mini.nvim` 模块。
+   - 优先使用 Neovim 原生能力（`vim.pack`、`vim.lsp.config/enable`、`nvim.undotree`、`vim.ui.clipboard.osc52`）与已安装的 `mini.nvim` 模块。
    - 启动期只加载核心基础能力；其余插件按 `BufReadPost`/`BufNewFile`、`InsertEnter`、`FileType`、按键或用户命令懒加载，并确保首次触发即对当前缓冲区生效（含必要的 `ftplugin` 补载或刷新）。
    - 引入新插件前核验官方或活跃可信仓库，确认具备明确增量价值；移除插件时通过 `vim.pack.del` 清理磁盘与 `nvim-pack-lock.json`。
 3. **跨设备兼容与零硬编码**
@@ -46,7 +46,7 @@
 - **补全**：`blink.cmp` 采用 `super-tab` 预设（`Tab` 确认，`<Up>`/`<Down>`/`<C-j>`/`<C-k>` 选词，命令行模式继承），搭配 `LuaSnip` 与 `InsertEnter` 懒加载的 `friendly-snippets`。
 - **黑洞寄存器边界**：`lua/custom/keymaps.lua` 中无剪贴板覆盖映射刻意限定为 `n/x` 模式的 `d`/`c` 与 `n` 模式的 `D`/`C`/`cc`/`S`；保留 `x`/`X` 与 Visual `D`/`C`/`S`/`p` 的原生寄存器行为，用户明确要求前保持此边界不变。
 - **持久化清洗宏**：`@l`/`@d`/`@m`/`@s` 以字符模式 `'c'` 写入，并在 `VimEnter` 重设以防被 ShaDa 覆盖。
-- **文件管理与检索**：主力文件管理为懒加载的 `yazi.nvim`（`<leader>y`/`<leader>Y`），`neo-tree` 仅作 `\` 懒加载备用；项目查找替换使用仅依赖 `rg` 的 `grug-far.nvim`（`<leader>sR`）。
+- **文件管理与检索**：日常文件管理为懒加载的 `yazi.nvim`（`<leader>y`/`<leader>Y`），`neo-tree` 在编辑目录（如 `nvim .`、`:edit <dir>`）或按 `\` 时按需加载；项目查找替换使用仅依赖 `rg` 的 `grug-far.nvim`（`<leader>sR`）。
 - **中文写作与 Notebook 隔离**：
   - Windows 下 `lua/custom/platform/rime.lua` 在离开插入模式、启动和聚焦回普通模式时自动切 Weasel 到 ASCII。
   - Markdown 保存前由 `pangu.vim` 在隔离 scratch buffer 中规范化正文，跳过代码块、行内代码、链接、反斜杠与 `.ipynb`；内容无变动时跳过写回。

@@ -205,9 +205,9 @@ Quickfix 窗口由 `nvim-bqf` 增强预览和筛选；`vim-illuminate` 自动高
 | `<Space>tu`                             | 切换 UndoTree                          |
 | `<Space>tS`                             | 切换当前窗口的拼写检查                 |
 
-`nvim .` 使用 Neovim 0.13 内置 directory buffer；`\` 打开 Neo-tree，`<Space>y` / `<Space>Y` 打开 Yazi，`<Space>sR` 打开 GrugFar。
+`nvim .` 或 `:edit <目录>` 自动加载并打开 Neo-tree；`\` 随时切换 Neo-tree，`<Space>y` / `<Space>Y` 打开 Yazi，`<Space>sR` 打开 GrugFar。
 Yazi 使用 `mikavilpas/yazi.nvim`（需要 `yazi` 在 PATH 中）；UndoTree 使用 Neovim 内置 `nvim.undotree`；项目级查找替换使用 `MagicDuck/grug-far.nvim`（仅依赖 `rg`）。
-以上工具和 Neo-tree 均在首次调用时按需加载，Windows 下可用 `:checkhealth yazi` 检查 Yazi 环境。
+以上工具和 Neo-tree 均按需加载（打开普通文件或空白启动时不加载 Neo-tree），Windows 下可用 `:checkhealth yazi` 检查 Yazi 环境。
 
 会话由 `mini.sessions` 保存在 `stdpath('data')/session`，不生成项目目录中的 `Session.vim`。
 读取会话前会检查未保存的 listed buffers，退出或切换会话时自动更新当前会话。`mini.visits`
@@ -347,7 +347,7 @@ Rust 的 rustfmt 使用项目工具链，需通过 `rustup component add rustfmt
 已有内容的 Python 文件在保存时由 Black 格式化；仅向空 Python 缓冲区粘贴时
 自动运行 Black。
 
-Telescope、Markdown、Notebook、Diffview、GrugFar、Neo-tree、UndoTree、Yazi、终端和运行器在首次调用时初始化；
+Telescope、Markdown、Notebook、Diffview、GrugFar、Neo-tree、UndoTree、Yazi、终端和运行器在首次调用时初始化（Neo-tree 在编辑目录时也会自动初始化）；
 indent-blankline、git-conflict、vim-illuminate 和 treesitter-context 在首次打开文件时加载，
 nvim-autopairs 和 friendly-snippets 在首次进入插入模式时加载，nvim-bqf 在首次打开 Quickfix 窗口时加载。
 `:Telescope`、`:GrugFar`、`:Neotree`、`:Undotree`、`:JupyterSetup`、`:JupyterNew`

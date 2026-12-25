@@ -27,6 +27,13 @@ vim.cmd.enew()
 assert(#vim.fn.glob(viewdir .. '/*', false, true) == 0, 'gitcommit buffers must not persist views')
 vim.fn.delete(gitcommit)
 
+local dir = vim.fn.tempname()
+vim.fn.mkdir(dir, 'p')
+vim.cmd.edit(vim.fn.fnameescape(dir))
+vim.cmd.enew()
+assert(#vim.fn.glob(viewdir .. '/*', false, true) == 0, 'directory buffers must not persist views')
+vim.fn.delete(dir, 'rf')
+
 local path = vim.fn.tempname() .. '.txt'
 local lines = {}
 for index = 1, 100 do

@@ -17,14 +17,6 @@ function M.setup_insert()
   require('luasnip.loaders.from_vscode').lazy_load()
 end
 
-local neotree_initialized = false
-function M.setup_neotree()
-  if neotree_initialized then return end
-  neotree_initialized = true
-  pcall(vim.api.nvim_del_user_command, 'Neotree')
-  require 'kickstart.plugins.neo-tree'
-end
-
 local group = vim.api.nvim_create_augroup('custom-kickstart-lazy', { clear = true })
 vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufNewFile' }, {
   group = group,
@@ -36,15 +28,5 @@ vim.api.nvim_create_autocmd('InsertEnter', {
   once = true,
   callback = M.setup_insert,
 })
-
-vim.keymap.set('n', '\\', function()
-  M.setup_neotree()
-  vim.cmd 'Neotree reveal'
-end, { desc = 'NeoTree reveal', silent = true })
-
-vim.api.nvim_create_user_command('Neotree', function(opts)
-  M.setup_neotree()
-  util.forward_command(opts)
-end, { nargs = '*', desc = 'Neo-tree (lazy)' })
 
 return M

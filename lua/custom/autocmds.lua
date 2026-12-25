@@ -91,7 +91,7 @@ local function is_regular_file(buf)
   if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= '' then return false end
   if skip_view_filetypes[vim.bo[buf].filetype] then return false end
   local name = vim.api.nvim_buf_get_name(buf)
-  return name ~= '' and not is_ephemeral_path(name)
+  return name ~= '' and vim.fn.isdirectory(name) == 0 and not is_ephemeral_path(name)
 end
 
 local function save_view(win)

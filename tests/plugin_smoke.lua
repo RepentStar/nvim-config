@@ -101,4 +101,16 @@ vim.cmd.edit(vim.fn.tempname() .. '.qmd')
 assert(vim.bo.filetype == 'quarto' and vim.b.slime_cell_delimiter == '```', 'The first Quarto file must run its ftplugin')
 assert(require('otter.keeper').has_raft(vim.api.nvim_get_current_buf()), 'Otter must attach to the first Quarto file')
 
+local dir = vim.fn.tempname()
+vim.fn.mkdir(dir, 'p')
+vim.cmd.edit(vim.fn.fnameescape(dir))
+local neotree_opened = vim.wait(1000, function()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == 'neo-tree' then return true end
+  end
+  return false
+end)
+assert(neotree_opened and package.loaded['neo-tree'], 'Opening a directory must lazy-load and display Neo-tree')
+vim.fn.delete(dir, 'rf')
+
 print 'Plugin smoke tests passed'
