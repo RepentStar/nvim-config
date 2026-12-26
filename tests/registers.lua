@@ -55,4 +55,22 @@ for _, setting in ipairs { '', 'unnamedplus', 'unnamed' } do
     assert(vim.fn.getreg '+' == 'CLIPBOARD' and vim.fn.getreg '*' == 'PRIMARY', 'A quote outside a register prefix must not leak: ' .. command)
   end
 end
+
+-- Middle mouse clicks must not paste in editor or command-line modes.
+vim.o.mouse = 'a'
+for _, key in ipairs { '<MiddleMouse>', '<2-MiddleMouse>', '<3-MiddleMouse>', '<4-MiddleMouse>' } do
+  for _, mode in ipairs { 'n', 'x', 's', 'o', 'i', 'c' } do
+    assert(vim.fn.maparg(key, mode) == '<Nop>', mode .. ': ' .. key .. ' must be disabled')
+  end
+end
+reset()
+keys '<MiddleMouse><2-MiddleMouse>i<MiddleMouse><Esc>'
+assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), { 'delete me', 'keep me', 'last line' }), 'Middle mouse must not paste into buffers')
+local cmdline_text
+vim.api.nvim_create_autocmd('CmdlineLeave', {
+  once = true,
+  callback = function() cmdline_text = vim.fn.getcmdline() end,
+})
+keys ':<MiddleMouse><2-MiddleMouse><Esc>'
+assert(cmdline_text == '', 'Middle mouse must not paste into the command line')
 print 'delete/change register tests passed'

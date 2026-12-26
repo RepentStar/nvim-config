@@ -69,6 +69,11 @@ for _, mapping in ipairs {
   assert(vim.fn.maparg(mapping, 'n') ~= '', mapping .. ' must be mapped')
 end
 assert(vim.fn.maparg('<leader>bc', 'n') == '' and vim.fn.maparg('<leader>bC', 'n') == '')
+for _, key in ipairs { '<MiddleMouse>', '<2-MiddleMouse>', '<3-MiddleMouse>', '<4-MiddleMouse>' } do
+  for _, mode in ipairs { 'n', 'x', 's', 'o', 'i', 'c' } do
+    assert(vim.fn.maparg(key, mode) == '<Nop>', mode .. ': ' .. key .. ' must remain disabled')
+  end
+end
 
 -- Persistent cleanup macros must be characterwise (no trailing newline).
 for _, reg in ipairs { 'l', 'd', 'm', 's' } do

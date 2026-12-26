@@ -4,6 +4,12 @@ local map = vim.keymap.set
 
 map('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic location list' })
 
+-- Disable middle-click pasting (including multi-click variants) to prevent
+-- accidental pastes when pressing the scroll wheel.
+for _, key in ipairs { '<MiddleMouse>', '<2-MiddleMouse>', '<3-MiddleMouse>', '<4-MiddleMouse>' } do
+  map({ '', 'i', 'c' }, key, '<Nop>', { desc = 'Disable middle-click paste' })
+end
+
 -- Restrict search match starts to the last visual selection.
 map('x', '<leader>/', '<Esc>/\\%V', { desc = 'Search forward in selection' })
 map('x', '<leader>?', '<Esc>?\\%V', { desc = 'Search backward in selection' })

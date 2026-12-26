@@ -216,6 +216,8 @@ Yazi 使用 `mikavilpas/yazi.nvim`（需要 `yazi` 在 PATH 中）；UndoTree �
 拼写检查默认关闭，`<Space>tS` 切换当前窗口的检查状态；启用后使用 `en_us,cjk`。
 `zg` 把单词写入 `spell/en.utf-8.add`，该文件随 Git 同步。启动时若本机 `.spl` 文件缺失或比词表旧，会自动重新编译。
 
+已屏蔽鼠标中键（含多击变体）的默认粘贴行为，避免按压滚轮时误粘贴。
+
 ## 补全
 
 Blink 使用 LSP、路径、LuaSnip 和当前可见 buffer 的单词作为补全源，Rust fuzzy 保持不变。
