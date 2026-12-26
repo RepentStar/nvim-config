@@ -81,8 +81,9 @@ nvim --headless -u NONE -i NONE -n -l tests/history.lua
 nvim --headless -i NONE -n -c "luafile tests/plugin_smoke.lua" +qa!
 nvim --headless -i NONE -n -c "luafile tests/lsp_events.lua" +qa!
 
-# 3. 嵌入式 UI 历史位置回归（需要含 msgpack 的 Python，可用 Neovim Jupyter 环境）
+# 3. 嵌入式 UI 历史位置与中键块选回归（需要含 msgpack 的 Python，可用 Neovim Jupyter 环境）
 & "$env:LOCALAPPDATA\nvim-data\jupyter\Scripts\python.exe" tests/history_ui.py
+& "$env:LOCALAPPDATA\nvim-data\jupyter\Scripts\python.exe" tests/mouse_ui.py
 ```
 
 Linux/POSIX CI（`.github/workflows/linux.yml`）覆盖的跨平台用例集也需保持在无 Windows 依赖环境下全绿。

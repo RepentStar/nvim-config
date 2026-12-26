@@ -69,9 +69,16 @@ for _, mapping in ipairs {
   assert(vim.fn.maparg(mapping, 'n') ~= '', mapping .. ' must be mapped')
 end
 assert(vim.fn.maparg('<leader>bc', 'n') == '' and vim.fn.maparg('<leader>bC', 'n') == '')
-for _, key in ipairs { '<MiddleMouse>', '<2-MiddleMouse>', '<3-MiddleMouse>', '<4-MiddleMouse>' } do
-  for _, mode in ipairs { 'n', 'x', 's', 'o', 'i', 'c' } do
-    assert(vim.fn.maparg(key, mode) == '<Nop>', mode .. ': ' .. key .. ' must remain disabled')
+for _, prefix in ipairs { '', '2-', '3-', '4-' } do
+  for _, mode in ipairs { 's', 'o', 'i', 'c' } do
+    assert(vim.fn.maparg('<' .. prefix .. 'MiddleMouse>', mode) == '<Nop>', mode .. ': <' .. prefix .. 'MiddleMouse> paste must remain disabled')
+  end
+  for _, mode in ipairs { 'n', 'x' } do
+    for _, event in ipairs { 'MiddleMouse', 'MiddleDrag', 'MiddleRelease' } do
+      local key = '<' .. prefix .. event .. '>'
+      local info = vim.fn.maparg(key, mode, false, true)
+      assert(type(info.callback) == 'function' and info.expr == 1, mode .. ': ' .. key .. ' must be mapped as an expr callback')
+    end
   end
 end
 

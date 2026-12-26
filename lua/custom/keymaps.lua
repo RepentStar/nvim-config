@@ -4,10 +4,27 @@ local map = vim.keymap.set
 
 map('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic location list' })
 
--- Disable middle-click pasting (including multi-click variants) to prevent
--- accidental pastes when pressing the scroll wheel.
-for _, key in ipairs { '<MiddleMouse>', '<2-MiddleMouse>', '<3-MiddleMouse>', '<4-MiddleMouse>' } do
-  map({ '', 'i', 'c' }, key, '<Nop>', { desc = 'Disable middle-click paste' })
+-- Disable middle-click pasting. In normal/visual modes, middle-clicking only
+-- positions the cursor (or drags window borders/statuslines), and dragging on
+-- buffer text performs a blockwise selection (like Alt+drag).
+local middle_block_drag
+local function middle_press()
+  middle_block_drag = vim.fn.getmousepos().line > 0
+  return '<LeftMouse>'
+end
+local function middle_drag()
+  if middle_block_drag == false then return '<LeftDrag>' end
+  return (vim.api.nvim_get_mode().mode == '\22' and '' or '<C-v>') .. '<LeftDrag>'
+end
+local function middle_release()
+  middle_block_drag = nil
+  return '<LeftRelease>'
+end
+for _, prefix in ipairs { '', '2-', '3-', '4-' } do
+  map({ 's', 'o', 'i', 'c' }, '<' .. prefix .. 'MiddleMouse>', '<Nop>', { desc = 'Disable middle-click paste' })
+  map({ 'n', 'x' }, '<' .. prefix .. 'MiddleMouse>', middle_press, { expr = true, desc = 'Move cursor to middle click (no paste)' })
+  map({ 'n', 'x' }, '<' .. prefix .. 'MiddleDrag>', middle_drag, { expr = true, desc = 'Blockwise selection (middle-drag)' })
+  map({ 'n', 'x' }, '<' .. prefix .. 'MiddleRelease>', middle_release, { expr = true, desc = 'Finish middle-drag selection' })
 end
 
 -- Restrict search match starts to the last visual selection.

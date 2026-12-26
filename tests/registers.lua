@@ -56,16 +56,35 @@ for _, setting in ipairs { '', 'unnamedplus', 'unnamed' } do
   end
 end
 
--- Middle mouse clicks must not paste in editor or command-line modes.
+-- Middle mouse clicks must not paste; middle-drag performs blockwise selection.
 vim.o.mouse = 'a'
-for _, key in ipairs { '<MiddleMouse>', '<2-MiddleMouse>', '<3-MiddleMouse>', '<4-MiddleMouse>' } do
-  for _, mode in ipairs { 'n', 'x', 's', 'o', 'i', 'c' } do
-    assert(vim.fn.maparg(key, mode) == '<Nop>', mode .. ': ' .. key .. ' must be disabled')
+for _, prefix in ipairs { '', '2-', '3-', '4-' } do
+  for _, mode in ipairs { 's', 'o', 'i', 'c' } do
+    assert(vim.fn.maparg('<' .. prefix .. 'MiddleMouse>', mode) == '<Nop>', mode .. ': <' .. prefix .. 'MiddleMouse> must stay disabled')
+  end
+  for _, mode in ipairs { 'n', 'x' } do
+    for _, event in ipairs { 'MiddleMouse', 'MiddleDrag', 'MiddleRelease' } do
+      local key = '<' .. prefix .. event .. '>'
+      local info = vim.fn.maparg(key, mode, false, true)
+      assert(type(info.callback) == 'function' and info.expr == 1, mode .. ': ' .. key .. ' must be mapped as an expr callback')
+    end
   end
 end
+local drag_cb = vim.fn.maparg('<MiddleDrag>', 'n', false, true).callback
+local x_drag_cb = vim.fn.maparg('<MiddleDrag>', 'x', false, true).callback
+local release_cb = vim.fn.maparg('<MiddleRelease>', 'n', false, true).callback
+assert(drag_cb() == '<C-v><LeftDrag>', 'First middle-drag must start blockwise selection')
 reset()
-keys '<MiddleMouse><2-MiddleMouse>i<MiddleMouse><Esc>'
+keys '<C-v>'
+assert(x_drag_cb() == '<LeftDrag>', 'Subsequent middle-drag in block visual must extend selection directly')
+keys '<Esc>'
+assert(release_cb() == '<LeftRelease>', 'Middle release must finish drag via <LeftRelease>')
+reset()
+vim.o.clipboard = ''
+vim.fn.setreg('"', 'UNNAMED_BEFORE')
+keys '<MiddleMouse><MiddleRelease><2-MiddleMouse><2-MiddleRelease>i<MiddleMouse><Esc>'
 assert(vim.deep_equal(vim.api.nvim_buf_get_lines(0, 0, -1, false), { 'delete me', 'keep me', 'last line' }), 'Middle mouse must not paste into buffers')
+assert(vim.fn.getreg '"' == 'UNNAMED_BEFORE', 'Middle mouse must not paste unnamed register')
 local cmdline_text
 vim.api.nvim_create_autocmd('CmdlineLeave', {
   once = true,
