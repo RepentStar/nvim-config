@@ -13,4 +13,11 @@ assert(blink.completion.menu.border == 'single', 'blink menu border must be sing
 assert(blink.completion.documentation.window.border == 'single', 'blink documentation border must be single')
 assert(blink.signature.window.border == 'single', 'blink signature border must be single')
 
+local function hl(name) return vim.api.nvim_get_hl(0, { name = name, link = false }) end
+assert(hl('LspInlayHint').bg, 'inlay hints must keep a shaded background')
+for _, group in ipairs { 'IlluminatedWordText', 'IlluminatedWordRead', 'IlluminatedWordWrite', 'LspReferenceText', 'LspReferenceRead', 'LspReferenceWrite' } do
+  assert(hl(group).bg and not hl(group).fg, group .. ' must shade background without changing text color')
+end
+assert(hl('Function').fg ~= hl('String').fg, 'functions and strings must use distinct colors')
+
 print 'UI style tests passed'

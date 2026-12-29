@@ -182,6 +182,7 @@ LspAttach、LSP 服务器与 Mason 工具、Conform、blink.cmp、Treesitter，�
 - 主题：`ellisonleao/gruvbox.nvim`（`contrast = 'soft'` 护眼、不透明、注释无斜体），位于 `init.lua` 主题块。
 - `lua/custom/plugins/ui.lua`（启动即载）：`winborder = 'single'`、`pumblend = 0`、`winblend = 0`，诊断浮窗实体边框；状态栏沿用 `init.lua` 的 mini.statusline 配置。
 - blink.cmp 菜单/文档/签名与 toggleterm 浮窗统一 `single` 实体边框。
+- 高亮覆盖（`ui.lua`，随 ColorScheme 重应用）：`LspInlayHint` 灰色底纹区分自动类型注解；`IlluminatedWord*`/`LspReference*` 用底纹凸出同词引用而不改字色；函数改水色与字符串的绿分开，操作符/括号退为浅色。
 - 回归测试：`nvim --headless -i NONE -n -c "luafile tests/ui_style.lua" +qa!`。
 
 合并上游时若 `init.lua` 主题块冲突，保留本仓库的 gruvbox 主题。tokyonight 已通过 `vim.pack.del` 清理。
