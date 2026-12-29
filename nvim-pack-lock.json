@@ -205,10 +205,6 @@
       "rev": "9a88eae817ef395952e08650b3283726786fb5fb",
       "src": "https://github.com/akinsho/toggleterm.nvim"
     },
-    "tokyonight.nvim": {
-      "rev": "590951094a8f0b422b17c45788500fd719de86aa",
-      "src": "https://github.com/folke/tokyonight.nvim"
-    },
     "vim-illuminate": {
       "rev": "1cc33d347c574c3bd21a4852fc9ffed677c1c58c",
       "src": "https://github.com/RRethy/vim-illuminate"
