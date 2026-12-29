@@ -180,7 +180,7 @@ LspAttach、LSP 服务器与 Mason 工具、Conform、blink.cmp、Treesitter，�
 当前主题为暖色复古风格（gruvbox），已并入 `main`：
 
 - 主题：`ellisonleao/gruvbox.nvim`（`contrast = 'soft'` 护眼、不透明、注释无斜体），位于 `init.lua` 主题块。
-- `lua/custom/plugins/ui.lua`（启动即载）：`winborder = 'single'`、`pumblend = 0`、`winblend = 0`，诊断浮窗实体边框，mini.statusline 二次 setup。
+- `lua/custom/plugins/ui.lua`（启动即载）：`winborder = 'single'`、`pumblend = 0`、`winblend = 0`，诊断浮窗实体边框；状态栏沿用 `init.lua` 的 mini.statusline 配置。
 - blink.cmp 菜单/文档/签名与 toggleterm 浮窗统一 `single` 实体边框。
 - 回归测试：`nvim --headless -i NONE -n -c "luafile tests/ui_style.lua" +qa!`。
 

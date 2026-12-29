@@ -370,6 +370,8 @@ do
   }
 
   -- Load the colorscheme here.
+  -- Like many other themes, this one has different styles; adjust the contrast
+  -- in the setup call above, such as 'soft', 'hard', or the default ''.
   vim.cmd.colorscheme 'gruvbox'
 
   -- Highlight todo, notes, etc in comments
