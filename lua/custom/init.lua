@@ -43,6 +43,7 @@ local plugins = {
   'quickfix',
   'grug_far',
   'treesitter_context',
+  'ui',
 }
 
 if toolchains.enabled 'node' then

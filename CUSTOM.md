@@ -175,6 +175,17 @@ LspAttach、LSP 服务器与 Mason 工具、Conform、blink.cmp、Treesitter，�
 合并时采用上游的注释和通用实现，同时保留这些 `custom` 调用。各挂载点的具体行为在对应模块中审查，
 发生冲突时也以相关模块为检查入口。完成合并后运行完整测试集与 StyLua 检查。
 
+## 界面风格分支
+
+本分支 `style/gruvbox-retro` 为暖色复古风格，从 `main` 切出，不合回 `main`：
+
+- 主题：`ellisonleao/gruvbox.nvim`（`contrast = 'soft'` 护眼、不透明、注释无斜体），替换 `init.lua` 主题块中的 tokyonight。
+- `lua/custom/plugins/ui.lua`（启动即载）：`winborder = 'single'`、`pumblend = 0`、`winblend = 0`，诊断浮窗实体边框，mini.statusline 二次 setup。
+- blink.cmp 菜单/文档/签名与 toggleterm 浮窗统一 `single` 实体边框。
+- 回归测试：`nvim --headless -i NONE -n -c "luafile tests/ui_style.lua" +qa!`。
+
+合并上游时若 `init.lua` 主题块冲突，保留本分支的 gruvbox 主题。tokyonight 仍留在共享 pack 目录供 `main` 使用，勿在本分支 `vim.pack.del`。
+
 ## Git diff 与导航
 
 Diffview、Quickfix 预览、Treesitter 上下文和引用高亮通过 `vim.pack` 安装并启用。

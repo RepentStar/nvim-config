@@ -26,7 +26,7 @@ function M.setup()
     close_on_exit = false,
     shell = vim.o.shell,
     float_opts = {
-      border = 'curved',
+      border = 'single',
       width = function() return math.floor(vim.o.columns * 0.85) end,
       height = function() return math.floor(vim.o.lines * 0.8) end,
     },

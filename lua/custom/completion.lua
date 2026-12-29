@@ -14,13 +14,14 @@ return {
   },
   appearance = { nerd_font_variant = 'mono' },
   completion = {
-    documentation = { auto_show = false, auto_show_delay_ms = 500 },
+    menu = { border = 'single' },
+    documentation = { auto_show = false, auto_show_delay_ms = 500, window = { border = 'single' } },
   },
   sources = { default = { 'lsp', 'path', 'snippets', 'buffer' } },
   snippets = { preset = 'luasnip' },
   fuzzy = { implementation = 'prefer_rust_with_warning' },
   signature = {
     enabled = true,
-    window = { border = 'rounded', show_documentation = true },
+    window = { border = 'single', show_documentation = true },
   },
 }
