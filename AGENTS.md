@@ -15,7 +15,7 @@
    - 保持 Windows（PowerShell / Windows Terminal）与 Linux/macOS（POSIX Shell）开箱可用。
    - 禁止提交本机绝对路径或特定机器环境假设；语言工具链的启停、LSP、DAP、formatter、linter 与首批 Treesitter parser 统一收口到 `lua/custom/toolchains.lua` 自动探测。
    - 机器级差异通过 `NVIM_TOOLCHAINS`、`vim.g.custom_toolchains` 或环境变量（如 `JDTLS_JAVA_HOME`、`NVIM_JUPYTER_PYTHON`）覆写。
-   - 平台专属逻辑隔离在 `lua/custom/platform/`（Shell、Rime/Weasel、Qoder 等）。
+   - 平台专属逻辑隔离在 `lua/custom/platform/`（Shell、Rime/Weasel 等）。
 4. **简洁、显式与根因导向**
    - 在 `lua/custom/init.lua` 显式列出个人插件模块的加载顺序，避免依赖目录遍历顺序。
    - 排障先复现条件并做控制变量定位根因，再编写最小、清晰、可维护的修复；优先调用插件公开 API。
@@ -35,7 +35,7 @@
 | `lua/custom/{toolchains,tools,lsp,lsp_attach,completion,formatting,treesitter}.lua` | 工具链探测、LSP、补全、格式化与 Treesitter 策略 |
 | `lua/custom/{gitsigns,which_key,hex,compiler,java*,markdown,notebook,telescope,util}.lua` | 独立子系统与共享辅助模块 |
 | `lua/custom/plugins/*.lua` | 按功能域拆分的插件声明、懒加载入口、键位与自动命令 |
-| `lua/custom/platform/*.lua` | Windows / POSIX Shell、Weasel Rime、Qoder 平台适配 |
+| `lua/custom/platform/*.lua` | Windows / POSIX Shell、Weasel Rime 平台适配 |
 | `tests/` | 独立单元测试、全配置冒烟测试与嵌入式 UI 回归测试 |
 | `nvim-pack-lock.json` | `vim.pack` 插件版本锁文件，插件变更后一并提交 |
 | `CUSTOM.md` | 面向用户的配置、快捷键、依赖与合并指南 |
@@ -50,7 +50,7 @@
 - **中文写作与 Notebook 隔离**：
   - Windows 下 `lua/custom/platform/rime.lua` 在离开插入模式、启动和聚焦回普通模式时自动切 Weasel 到 ASCII。
   - Markdown 保存前由 `pangu.vim` 在隔离 scratch buffer 中规范化正文，跳过代码块、行内代码、链接、反斜杠与 `.ipynb`；内容无变动时跳过写回。
-  - 视图持久化（`mkview`/`loadview`）跳过 `gitcommit`/`gitrebase`/`hgcommit`/`svn`、Git 提交路径、`.codex/editor/`、`qoder-cli-edit-` 与系统临时目录。
+  - 视图持久化（`mkview`/`loadview`）跳过 `gitcommit`/`gitrebase`/`hgcommit`/`svn`、Git 提交路径、`.codex/editor/` 与系统临时目录。
   - `.ipynb` 经 Jupytext 映射为 Markdown 视图时，统一在 gitsigns、conform、paste-format、markdownlint 与 Pangu 中排除。
 
 ## 4. 代码规范与验证命令

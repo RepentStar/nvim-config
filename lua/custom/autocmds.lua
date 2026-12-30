@@ -27,22 +27,18 @@ vim.api.nvim_create_autocmd('PackChanged', {
   end,
 })
 
-if vim.fn.has 'win32' == 1 then
-  -- Only Qoder's Ctrl+X scratch file needs a console input handoff.
-  local file = vim.v.vim_did_enter == 0 and vim.fn.argc() == 1 and vim.fn.argv(0)
-  if file and file:match '[/\\]qoder%-cli%-edit%-[^/\\]+[/\\]buffer%.md$' then require('custom.platform.qoder').release_input() end
+local is_win = vim.fn.has 'win32' == 1
 
-  -- Codex may leave Win32 key reports enabled in the Windows Terminal pane.
-  -- Use VT keys while editing and leave them enabled for the next TUI.
-  if vim.env.WT_SESSION then
-    vim.api.nvim_create_autocmd({ 'UIEnter', 'VimLeavePre' }, {
-      group = group,
-      desc = 'Disable Win32 key reports in Windows Terminal',
-      callback = function()
-        if vim.api.nvim_ui_send then vim.api.nvim_ui_send '\027[?9001l' end
-      end,
-    })
-  end
+-- Codex may leave Win32 key reports enabled in the Windows Terminal pane.
+-- Use VT keys while editing and leave them enabled for the next TUI.
+if is_win and vim.env.WT_SESSION then
+  vim.api.nvim_create_autocmd({ 'UIEnter', 'VimLeavePre' }, {
+    group = group,
+    desc = 'Disable Win32 key reports in Windows Terminal',
+    callback = function()
+      if vim.api.nvim_ui_send then vim.api.nvim_ui_send '\027[?9001l' end
+    end,
+  })
 end
 
 -- Remember where regular files were being read without involving a session
@@ -50,7 +46,6 @@ end
 -- window's scroll position and manual folds on subsequent visits.
 vim.opt.viewoptions = { 'folds', 'cursor' }
 
-local is_win = vim.fn.has 'win32' == 1
 local skip_view_filetypes = {
   gitcommit = true,
   gitrebase = true,
@@ -73,7 +68,6 @@ local function is_ephemeral_path(path)
     '/%.git/rebase%-merge/',
     '/%.git/rebase%-apply/',
     '/%.codex/editor/',
-    '/qoder%-cli%-edit%-',
   } do
     if normalized:match(pattern) then return true end
   end
